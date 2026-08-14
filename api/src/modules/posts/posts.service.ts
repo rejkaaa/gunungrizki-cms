@@ -1,6 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PostStatus, Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { PostStatus } from '@prisma/client';
+import { CreatePostDto } from './dto/create-post.dto';
+import { UpdatePostDto } from './dto/update-post.dto';
+import { slugify } from '../../common/utils/slug.util';
+import { cleanHtml } from '../../common/utils/sanitize.util';
 
 @Injectable()
 export class PostsService {
@@ -57,5 +66,106 @@ export class PostsService {
     }
 
     return post;
+  }
+
+  private async generateUniqueSlug(title: string, ignoreId?: string) {
+    const base = slugify(title);
+
+    if (!base) {
+      throw new BadRequestException('Judul tidak bisa dijadikan slug');
+    }
+
+    let slug = base;
+    let counter = 1;
+
+    while (true) {
+      const existing = await this.prisma.post.findUnique({ where: { slug } });
+
+      if (!existing || existing.id === ignoreId) break;
+
+      counter += 1;
+      slug = `${base}-${counter}`;
+    }
+
+    return slug;
+  }
+
+  async create(dto: CreatePostDto, userId: string) {
+    const slug = await this.generateUniqueSlug(dto.slug || dto.title);
+    const status = dto.status ?? PostStatus.DRAFT;
+
+    return this.prisma.post.create({
+      data: {
+        title: dto.title,
+        slug,
+        excerpt: dto.excerpt,
+        content: cleanHtml(dto.content),
+        status,
+        publishedAt: status === PostStatus.PUBLISHED ? new Date() : null,
+        authorId: userId,
+      },
+      include: {
+        author: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  async update(id: string, dto: UpdatePostDto, userId: string, userRole: Role) {
+    const post = await this.prisma.post.findUnique({ where: { id } });
+
+    if (!post) {
+      throw new NotFoundException('Artikel tidak ditemukan');
+    }
+
+    if (userRole !== Role.ADMIN && post.authorId !== userId) {
+      throw new ForbiddenException('Anda hanya bisa mengubah artikel sendiri');
+    }
+
+    const data: any = {};
+
+    if (dto.title) {
+      data.title = dto.title;
+    }
+
+    const slugSource = dto.slug || dto.title;
+
+    if (slugSource && (dto.slug || dto.title !== post.title)) {
+      data.slug = await this.generateUniqueSlug(slugSource, id);
+    }
+
+    if (dto.excerpt !== undefined) data.excerpt = dto.excerpt;
+    if (dto.content) data.content = cleanHtml(dto.content);
+
+    if (dto.status) {
+      data.status = dto.status;
+
+      if (dto.status === PostStatus.PUBLISHED && !post.publishedAt) {
+        data.publishedAt = new Date();
+      }
+    }
+
+    return this.prisma.post.update({
+      where: { id },
+      data,
+      include: {
+        author: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  async remove(id: string, userId: string, userRole: Role) {
+    const post = await this.prisma.post.findUnique({ where: { id } });
+
+    if (!post) {
+      throw new NotFoundException('Artikel tidak ditemukan');
+    }
+
+    if (userRole !== Role.ADMIN && post.authorId !== userId) {
+      throw new ForbiddenException('Anda hanya bisa menghapus artikel sendiri');
+    }
+
+    await this.prisma.post.delete({ where: { id } });
+
+    return { message: 'Artikel berhasil dihapus' };
   }
 }
