@@ -4,6 +4,8 @@ import {
   IsString,
   MaxLength,
   MinLength,
+  IsArray,
+  IsUUID,
 } from 'class-validator';
 import { PostStatus } from '@prisma/client';
 
@@ -29,4 +31,13 @@ export class CreatePostDto {
   @IsOptional()
   @IsEnum(PostStatus, { message: 'Status harus DRAFT atau PUBLISHED' })
   status?: PostStatus;
+
+  @IsOptional()
+  @IsUUID()
+  featuredImageId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  galleryIds?: string[];
 }

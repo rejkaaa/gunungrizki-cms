@@ -27,7 +27,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  posts Post[]
+  posts         Post[]
+  uploadedMedia Media[]
 
   @@map("users")
 }
@@ -46,6 +47,43 @@ model Post {
   authorId String
   author   User   @relation(fields: [authorId], references: [id])
 
+  featuredImageId String?
+  featuredImage   Media?  @relation("PostFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
+
+  gallery PostMedia[]
+
   @@index([status, publishedAt])
   @@map("posts")
+}
+
+model Media {
+  id         String   @id @default(uuid())
+  filename   String // nama asli: "WhatsApp Image 2026-08-10.jpeg"
+  storedName String   @unique // nama acak di disk, tanpa ekstensi
+  mimeType   String // selalu "image/webp" setelah konversi
+  size       Int // ukuran versi penuh, dalam byte
+  width      Int?
+  height     Int?
+  alt        String? // teks alternatif untuk aksesibilitas & SEO
+  createdAt  DateTime @default(now())
+
+  uploadedById String?
+  uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  featuredFor Post[]      @relation("PostFeaturedImage")
+  inGalleries PostMedia[]
+
+  @@map("media")
+}
+
+model PostMedia {
+  postId  String
+  mediaId String
+  order   Int    @default(0)
+
+  post  Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([postId, mediaId])
+  @@map("post_media")
 }

@@ -17,6 +17,17 @@ async function main() {
     },
   });
 
+  await prisma.user.upsert({
+    where: { email: 'editor@gunungrizki.co.id' },
+    update: {},
+    create: {
+      name: 'Editor Konten',
+      email: 'editor@gunungrizki.co.id',
+      password,
+      role: Role.EDITOR,
+    },
+  });
+
   const articles = [
     {
       title: 'Banking Day BPR Gunung Rizki bersama PAUD/TK Nurul Quran',

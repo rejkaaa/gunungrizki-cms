@@ -47,6 +47,11 @@ export class PostsService {
       orderBy: { publishedAt: 'desc' },
       include: {
         author: { select: { id: true, name: true } },
+        featuredImage: true,
+        gallery: {
+          orderBy: { order: 'asc' },
+          include: { media: true },
+        },
       },
     });
   }
@@ -56,6 +61,11 @@ export class PostsService {
       where: { slug },
       include: {
         author: { select: { id: true, name: true } },
+        featuredImage: true,
+        gallery: {
+          orderBy: { order: 'asc' },
+          include: { media: true },
+        },
       },
     });
 
@@ -103,9 +113,24 @@ export class PostsService {
         status,
         publishedAt: status === PostStatus.PUBLISHED ? new Date() : null,
         authorId: userId,
+
+        featuredImageId: dto.featuredImageId ?? null,
+        gallery: dto.galleryIds?.length
+          ? {
+              create: dto.galleryIds.map((mediaId, index) => ({
+                mediaId,
+                order: index,
+              })),
+            }
+          : undefined,
       },
       include: {
         author: { select: { id: true, name: true } },
+        featuredImage: true,
+        gallery: {
+          orderBy: { order: 'asc' },
+          include: { media: true },
+        },
       },
     });
   }
@@ -144,11 +169,33 @@ export class PostsService {
       }
     }
 
+    if (dto.featuredImageId !== undefined) {
+      data.featuredImageId = dto.featuredImageId || null;
+    }
+
+    if (dto.galleryIds) {
+      await this.prisma.postMedia.deleteMany({
+        where: { postId: id },
+      });
+
+      data.gallery = {
+        create: dto.galleryIds.map((mediaId, index) => ({
+          mediaId,
+          order: index,
+        })),
+      };
+    }
+
     return this.prisma.post.update({
       where: { id },
       data,
       include: {
         author: { select: { id: true, name: true } },
+        featuredImage: true,
+        gallery: {
+          orderBy: { order: 'asc' },
+          include: { media: true },
+        },
       },
     });
   }
