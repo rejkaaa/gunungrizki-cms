@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
-import { FeaturedImagePicker } from "@/features/media/FeaturedImagePicker";
+import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
 import {
   usePost,
   useCreatePost,
@@ -10,6 +10,9 @@ import {
   type Media,
 } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
+import { RevisionPanel } from "@/components/revisions/RevisionPanel";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCategories } from "@/features/categories/useCategories";
 
 export function PostFormPage() {
   const { id } = useParams();
@@ -27,6 +30,11 @@ export function PostFormPage() {
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
   const [error, setError] = useState("");
 
+  const queryClient = useQueryClient();
+
+  const { data: categories } = useCategories();
+  const [categoryId, setCategoryId] = useState("");
+
   useEffect(() => {
     if (!post) return;
 
@@ -35,6 +43,7 @@ export function PostFormPage() {
     setContent(post.content);
     setStatus(post.status);
     setFeaturedImage(post.featuredImage);
+    setCategoryId(post.category?.id ?? "");
   }, [post]);
 
   async function save(nextStatus: "DRAFT" | "PUBLISHED") {
@@ -46,6 +55,7 @@ export function PostFormPage() {
       excerpt: excerpt || undefined,
       status: nextStatus,
       featuredImageId: featuredImage?.id ?? null,
+      categoryId: categoryId || null,
     };
 
     try {
@@ -132,7 +142,33 @@ export function PostFormPage() {
               onChange={setFeaturedImage}
             />
           </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Kategori
+            </label>
 
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+            >
+              <option value="">Tanpa kategori</option>
+              {categories?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
+            {categories && categories.length === 0 && (
+              <p className="mt-2 text-xs text-slate-500">
+                Belum ada kategori.{" "}
+                <Link to="/kategori" className="text-brand-600 hover:underline">
+                  Buat kategori
+                </Link>
+              </p>
+            )}
+          </div>
           <div className="rounded-lg border border-slate-200 bg-white p-4">
             <p className="mb-1 text-sm font-medium text-slate-700">Status</p>
             <p className="mb-3 text-xs text-slate-500">
@@ -158,6 +194,21 @@ export function PostFormPage() {
               </button>
             </div>
           </div>
+
+          {isEdit && id && (
+            <div className="rounded-lg border border-slate-200 bg-white p-4">
+              <p className="mb-3 text-sm font-medium text-slate-700">
+                Riwayat perubahan
+              </p>
+              <RevisionPanel
+                postId={id}
+                isiSekarang={content}
+                onRestored={() => {
+                  queryClient.invalidateQueries({ queryKey: ["posts", id] });
+                }}
+              />
+            </div>
+          )}
         </aside>
       </div>
     </div>

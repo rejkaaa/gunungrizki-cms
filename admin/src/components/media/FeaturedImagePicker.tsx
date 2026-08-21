@@ -74,7 +74,7 @@ export function FeaturedImagePicker({ value, onChange }: Props) {
   );
 }
 
-function MediaDialog({
+export function MediaDialog({
   onClose,
   onSelect,
 }: {

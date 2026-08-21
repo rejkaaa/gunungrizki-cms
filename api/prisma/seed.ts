@@ -28,6 +28,20 @@ async function main() {
     },
   });
 
+  const kategori = [
+    { name: 'Event & Kegiatan', slug: 'event-kegiatan', order: 0 },
+    { name: 'Tips Finansial', slug: 'tips-finansial', order: 1 },
+    { name: 'Pengumuman', slug: 'pengumuman', order: 2 },
+  ];
+
+  for (const k of kategori) {
+    await prisma.category.upsert({
+      where: { slug: k.slug },
+      update: {},
+      create: k,
+    });
+  }
+
   const articles = [
     {
       title: 'Banking Day BPR Gunung Rizki bersama PAUD/TK Nurul Quran',
@@ -73,3 +87,5 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
+
+  

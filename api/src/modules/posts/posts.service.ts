@@ -10,40 +10,50 @@ import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { slugify } from '../../common/utils/slug.util';
 import { cleanHtml } from '../../common/utils/sanitize.util';
+import { RevisionsService } from '../revisions/revisions.service';
+import { AuditAction } from '@prisma/client';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class PostsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private revisions: RevisionsService,
+    private audit: AuditService,
+  ) {}
 
-  async findAll(page = 1, limit = 10) {
+  async findAll(page = 1, limit = 10, categoryId?: string) {
     const skip = (page - 1) * limit;
+
+    const where = categoryId ? { categoryId } : {};
 
     const [data, total] = await Promise.all([
       this.prisma.post.findMany({
+        where,
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
           author: { select: { id: true, name: true } },
+          featuredImage: true,
+          category: { select: { id: true, name: true, slug: true } },
         },
       }),
-      this.prisma.post.count(),
+      this.prisma.post.count({ where }),
     ]);
 
     return {
       data,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
 
-  async findPublished() {
+  async findPublished(categorySlug?: string) {
     return this.prisma.post.findMany({
-      where: { status: PostStatus.PUBLISHED },
+      where: {
+        status: PostStatus.PUBLISHED,
+        ...(categorySlug ? { category: { slug: categorySlug } } : {}),
+      },
       orderBy: { publishedAt: 'desc' },
       include: {
         author: { select: { id: true, name: true } },
@@ -52,6 +62,7 @@ export class PostsService {
           orderBy: { order: 'asc' },
           include: { media: true },
         },
+        category: { select: { id: true, name: true, slug: true } },
       },
     });
   }
@@ -66,6 +77,7 @@ export class PostsService {
           orderBy: { order: 'asc' },
           include: { media: true },
         },
+        category: { select: { id: true, name: true, slug: true } },
       },
     });
 
@@ -75,6 +87,19 @@ export class PostsService {
       );
     }
 
+    return post;
+  }
+
+  async findOne(id: string) {
+    const post = await this.prisma.post.findUnique({
+      where: { id },
+      include: {
+        author: { select: { id: true, name: true } },
+        featuredImage: true,
+        category: { select: { id: true, name: true, slug: true } },
+      },
+    });
+    if (!post) throw new NotFoundException('Artikel tidak ditemukan');
     return post;
   }
 
@@ -104,7 +129,7 @@ export class PostsService {
     const slug = await this.generateUniqueSlug(dto.slug || dto.title);
     const status = dto.status ?? PostStatus.DRAFT;
 
-    return this.prisma.post.create({
+    const post = await this.prisma.post.create({
       data: {
         title: dto.title,
         slug,
@@ -115,6 +140,8 @@ export class PostsService {
         authorId: userId,
 
         featuredImageId: dto.featuredImageId ?? null,
+        categoryId: dto.categoryId ?? null,
+
         gallery: dto.galleryIds?.length
           ? {
               create: dto.galleryIds.map((mediaId, index) => ({
@@ -131,8 +158,20 @@ export class PostsService {
           orderBy: { order: 'asc' },
           include: { media: true },
         },
+        category: { select: { id: true, name: true, slug: true } },
       },
     });
+    await this.audit.catat({
+      action: AuditAction.CREATE,
+      entity: 'Post',
+      entityId: post.id,
+      summary:
+        status === PostStatus.PUBLISHED
+          ? `Membuat dan menerbitkan artikel: ${post.title}`
+          : `Membuat draf artikel: ${post.title}`,
+      userId,
+    });
+    return post;
   }
 
   async update(id: string, dto: UpdatePostDto, userId: string, userRole: Role) {
@@ -186,7 +225,13 @@ export class PostsService {
       };
     }
 
-    return this.prisma.post.update({
+    if (dto.categoryId !== undefined) {
+      data.categoryId = dto.categoryId || null;
+    }
+
+    await this.revisions.snapshot(id, userId);
+
+    const hasil = await this.prisma.post.update({
       where: { id },
       data,
       include: {
@@ -196,22 +241,40 @@ export class PostsService {
           orderBy: { order: 'asc' },
           include: { media: true },
         },
+        category: { select: { id: true, name: true, slug: true } },
       },
     });
+    const baruTerbit =
+      dto.status === PostStatus.PUBLISHED && post.status === PostStatus.DRAFT;
+
+    const baruJadiDraf =
+      dto.status === PostStatus.DRAFT && post.status === PostStatus.PUBLISHED;
+
+    await this.audit.catat({
+      action: AuditAction.UPDATE,
+      entity: 'Post',
+      entityId: id,
+      summary: baruTerbit
+        ? `Menerbitkan artikel: ${hasil.title}`
+        : baruJadiDraf
+          ? `Menarik artikel dari publikasi: ${hasil.title}`
+          : `Mengubah artikel: ${hasil.title}`,
+      userId,
+    });
+
+    return hasil;
   }
 
   async remove(id: string, userId: string, userRole: Role) {
-    const post = await this.prisma.post.findUnique({ where: { id } });
+    const post = await this.prisma.post.delete({ where: { id } });
 
-    if (!post) {
-      throw new NotFoundException('Artikel tidak ditemukan');
-    }
-
-    if (userRole !== Role.ADMIN && post.authorId !== userId) {
-      throw new ForbiddenException('Anda hanya bisa menghapus artikel sendiri');
-    }
-
-    await this.prisma.post.delete({ where: { id } });
+    await this.audit.catat({
+      action: AuditAction.DELETE,
+      entity: 'Post',
+      entityId: id,
+      summary: `Menghapus artikel: ${post.title}`,
+      userId,
+    });
 
     return { message: 'Artikel berhasil dihapus' };
   }

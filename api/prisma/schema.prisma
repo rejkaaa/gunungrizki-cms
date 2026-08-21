@@ -17,18 +17,48 @@ enum PostStatus {
   PUBLISHED
 }
 
+enum ProductType {
+  TABUNGAN
+  DEPOSITO
+  KREDIT
+}
+
+enum DocumentCategory {
+  LAPORAN_TAHUNAN
+  LAPORAN_KEUANGAN
+  GCG
+  KEBERLANJUTAN
+  PIAGAM_AUDIT
+  LAINNYA
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGIN_FAILED
+  RESTORE
+}
+
 model User {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  password  String
-  role      Role     @default(EDITOR)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String    @id @default(uuid())
+  name        String
+  email       String    @unique
+  password    String
+  role        Role      @default(EDITOR)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  lastLoginAt DateTime?
 
   posts         Post[]
   uploadedMedia Media[]
+  revisions     PostRevision[]
+  pages         Page[]
+  documents     Document[]
+  auditLogs     AuditLog[]
+  refreshTokens RefreshToken[]
 
   @@map("users")
 }
@@ -50,7 +80,11 @@ model Post {
   featuredImageId String?
   featuredImage   Media?  @relation("PostFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
 
-  gallery PostMedia[]
+  gallery   PostMedia[]
+  revisions PostRevision[]
+
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([status, publishedAt])
   @@map("posts")
@@ -73,6 +107,10 @@ model Media {
   featuredFor Post[]      @relation("PostFeaturedImage")
   inGalleries PostMedia[]
 
+  featuredForPages    Page[]    @relation("PageFeaturedImage")
+  featuredForProducts Product[] @relation("ProductImage")
+  sliders             Slider[]  @relation("SliderImage")
+
   @@map("media")
 }
 
@@ -86,4 +124,157 @@ model PostMedia {
 
   @@id([postId, mediaId])
   @@map("post_media")
+}
+
+model PostRevision {
+  id        String   @id @default(uuid())
+  title     String
+  slug      String
+  excerpt   String?
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  editedById String?
+  editedBy   User?   @relation(fields: [editedById], references: [id], onDelete: SetNull)
+
+  @@index([postId, createdAt])
+  @@map("post_revisions")
+}
+
+model Page {
+  id      String     @id @default(uuid())
+  title   String
+  slug    String     @unique
+  content String     @db.Text
+  status  PostStatus @default(DRAFT)
+  order   Int        @default(0)
+
+  metaTitle       String?
+  metaDescription String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parentId String?
+  parent   Page?   @relation("PageHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Page[]  @relation("PageHierarchy")
+
+  featuredImageId String?
+  featuredImage   Media?  @relation("PageFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
+
+  authorId String?
+  author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([status, order])
+  @@map("pages")
+}
+
+model Product {
+  id      String      @id @default(uuid())
+  type    ProductType
+  name    String
+  slug    String      @unique
+  summary String?
+  content String      @db.Text
+  status  PostStatus  @default(DRAFT)
+  order   Int         @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  featuredImageId String?
+  featuredImage   Media?  @relation("ProductImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
+
+  @@index([status, type, order])
+  @@map("products")
+}
+
+model Document {
+  id       String           @id @default(uuid())
+  title    String
+  category DocumentCategory
+  year     Int
+
+  filename   String // nama asli: "Laporan Tahunan 2025.pdf"
+  storedName String     @unique
+  size       Int
+  status     PostStatus @default(DRAFT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  uploadedById String?
+  uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([status, category, year])
+  @@map("documents")
+}
+
+model Slider {
+  id       String  @id @default(uuid())
+  title    String?
+  subtitle String?
+  linkUrl  String?
+  linkText String?
+  order    Int     @default(0)
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  imageId String
+  image   Media  @relation("SliderImage", fields: [imageId], references: [id], onDelete: Cascade)
+
+  @@index([isActive, order])
+  @@map("sliders")
+}
+
+model Category {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+  order       Int     @default(0)
+
+  createdAt DateTime @default(now())
+
+  posts Post[]
+
+  @@map("categories")
+}
+
+model AuditLog {
+  id       String      @id @default(uuid())
+  action   AuditAction
+  entity   String // "Post", "Page", "Product", "User", ...
+  entityId String?
+  summary  String? // "Menerbitkan artikel: Banking Day"
+
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+  @@index([userId])
+  @@map("audit_logs")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
 }

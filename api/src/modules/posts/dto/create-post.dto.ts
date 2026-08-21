@@ -40,4 +40,8 @@ export class CreatePostDto {
   @IsArray()
   @IsUUID('4', { each: true })
   galleryIds?: string[];
+
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string | null;
 }

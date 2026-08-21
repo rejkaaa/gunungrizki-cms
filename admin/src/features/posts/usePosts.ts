@@ -12,6 +12,7 @@ export type Post = {
   createdAt: string;
   author: { id: string; name: string };
   featuredImage: Media | null;
+  category: { id: string; name: string; slug: string } | null;
 };
 
 export type Media = {
@@ -31,11 +32,13 @@ export type PostPayload = {
   featuredImageId?: string | null;
 };
 
-export function usePosts(page: number) {
+export function usePosts(page: number, categoryId?: string) {
   return useQuery({
-    queryKey: ["posts", page],
+    queryKey: ["posts", page, categoryId],
     queryFn: async () => {
-      const res = await api.get("/posts", { params: { page, limit: 10 } });
+      const res = await api.get("/posts", {
+        params: { page, limit: 10, categoryId: categoryId || undefined },
+      });
       return res.data as {
         data: Post[];
         meta: { page: number; total: number; totalPages: number };

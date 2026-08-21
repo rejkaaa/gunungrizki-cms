@@ -5,6 +5,13 @@ import { LoginPage } from "@/routes/LoginPage";
 import { PostListPage } from "@/routes/posts/PostListPage";
 import { PostFormPage } from "@/routes/posts/PostFormPage";
 import { MediaPage } from "@/routes/media/MediaPage";
+import { PageListPage } from "./routes/pages/PageListPage";
+import { PageFormPage } from "./routes/pages/PageFormPage";
+import { ProductListPage } from "@/routes/products/ProductListPage";
+import { ProductFormPage } from "@/routes/products/ProductFormPage";
+import { DocumentListPage } from "@/routes/documents/DocumentListPage";
+import { SliderListPage } from "@/routes/sliders/SliderListPage";
+import { CategoryListPage } from "@/routes/categories/CategoryListPage";
 
 export default function App() {
   return (
@@ -18,6 +25,15 @@ export default function App() {
           <Route path="/artikel/baru" element={<PostFormPage />} />
           <Route path="/artikel/:id" element={<PostFormPage />} />
           <Route path="/media" element={<MediaPage />} />
+          <Route path="/halaman" element={<PageListPage />} />
+          <Route path="/halaman/baru" element={<PageFormPage />} />
+          <Route path="/halaman/:id" element={<PageFormPage />} />
+          <Route path="/produk" element={<ProductListPage />} />
+          <Route path="/produk/baru" element={<ProductFormPage />} />
+          <Route path="/produk/:id" element={<ProductFormPage />} />
+          <Route path="/laporan" element={<DocumentListPage />} />
+          <Route path="/slider" element={<SliderListPage />} />
+          <Route path="/kategori" element={<CategoryListPage />} />
         </Route>
       </Route>
     </Routes>

@@ -25,8 +25,8 @@ export class PostsController {
   // --- Publik ---
 
   @Get('published')
-  findPublished() {
-    return this.postsService.findPublished();
+  findPublished(@Query('kategori') kategori?: string) {
+    return this.postsService.findPublished(kategori);
   }
 
   @Get('slug/:slug')
@@ -34,14 +34,24 @@ export class PostsController {
     return this.postsService.findBySlug(slug);
   }
 
+  @Get(':id')
+  @UseGuards(JwtAuthGuard)
+  findOne(@Param('id') id: string) {
+    return this.postsService.findOne(id);
+  }
   // perlu login
 
   @Get()
   @UseGuards(JwtAuthGuard)
-  findAll(@Query('page') page?: string, @Query('limit') limit?: string) {
+  findAll(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('categoryId') categoryId?: string,
+  ) {
     return this.postsService.findAll(
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
+      categoryId,
     );
   }
 

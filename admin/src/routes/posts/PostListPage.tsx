@@ -3,10 +3,14 @@ import { Link } from "react-router-dom";
 import { Plus, Trash2, Pencil } from "lucide-react";
 import { usePosts, useDeletePost } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
+import { useCategories } from "@/features/categories/useCategories";
 
 export function PostListPage() {
   const [page, setPage] = useState(1);
-  const { data, isLoading, isError, error } = usePosts(page);
+  const [filterKategori, setFilterKategori] = useState("");
+
+  const { data, isLoading, isError, error } = usePosts(page, filterKategori);
+  const { data: categories } = useCategories();
   const deletePost = useDeletePost();
 
   async function handleDelete(id: string, title: string) {
@@ -35,6 +39,35 @@ export function PostListPage() {
           <Plus size={16} />
           Tulis artikel
         </Link>
+      </div>
+      <div className="mb-4 flex items-center gap-3">
+        <select
+          value={filterKategori}
+          onChange={(e) => {
+            setFilterKategori(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+        >
+          <option value="">Semua kategori</option>
+          {categories?.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name} ({c._count?.posts ?? 0})
+            </option>
+          ))}
+        </select>
+
+        {filterKategori && (
+          <button
+            onClick={() => {
+              setFilterKategori("");
+              setPage(1);
+            }}
+            className="text-sm text-slate-500 hover:text-slate-700"
+          >
+            Hapus penyaring
+          </button>
+        )}
       </div>
 
       {isLoading && <p className="text-sm text-slate-500">Memuat artikel...</p>}
@@ -74,7 +107,16 @@ export function PostListPage() {
                 <tr key={post.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <p className="font-medium text-slate-800">{post.title}</p>
-                    <p className="text-xs text-slate-400">/{post.slug}</p>
+                    <div className="mt-0.5 flex items-center gap-2">
+                      <span className="text-xs text-slate-400">
+                        /{post.slug}
+                      </span>
+                      {post.category && (
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
+                          {post.category.name}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <span
