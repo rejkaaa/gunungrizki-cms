@@ -6,26 +6,35 @@ import {
   type PageSummary,
 } from "@/features/pages/usePages";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 export function PageListPage() {
   const { data: pages, isLoading, isError, error } = usePages();
   const deletePage = useDeletePage();
 
+  const confirm = useConfirm();
+
   async function handleDelete(page: PageSummary) {
     const jumlahAnak = page.children?.length ?? 0;
 
-    const pesan =
-      jumlahAnak > 0
-        ? `Hapus halaman "${page.title}"? ${jumlahAnak} sub-halaman akan menjadi halaman tingkat atas.`
-        : `Hapus halaman "${page.title}"?`;
+    const setuju = await confirm({
+      judul: "Hapus halaman",
+      pesan:
+        jumlahAnak > 0
+          ? `"${page.title}" akan dihapus. ${jumlahAnak} sub-halaman akan naik menjadi halaman tingkat atas.`
+          : `"${page.title}" akan dihapus permanen.`,
+      teksSetuju: "Hapus",
+      berbahaya: true,
+    });
 
-    if (!confirm(pesan)) return;
+    if (!setuju) return;
 
     try {
       const res = await deletePage.mutateAsync(page.id);
-      alert(res.data.message);
+      toast.success(res.data.message);
     } catch (err) {
-      alert(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 

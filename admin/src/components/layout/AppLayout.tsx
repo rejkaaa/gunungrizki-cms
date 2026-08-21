@@ -1,23 +1,33 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { FileText, Image, LogOut, Package, FileArchive } from "lucide-react";
+import {
+  FileText,
+  Image,
+  LogOut,
+  Package,
+  FileArchive,
+  ScrollText,
+  FileStack,
+  GalleryHorizontal,
+  Tags,
+} from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
-import { FileStack } from "lucide-react";
-import { GalleryHorizontal } from "lucide-react";
-import { Tags } from "lucide-react";
-
-const menu = [
-  { to: "/artikel", label: "Artikel", icon: FileText },
-  { to: "/media", label: "Media", icon: Image },
-  { to: "/halaman", label: "Halaman", icon: FileStack },
-  { to: "/produk", label: "Produk", icon: Package },
-  { to: "/laporan", label: "Laporan", icon: FileArchive },
-  { to: "/slider", label: "Slider", icon: GalleryHorizontal },
-  { to: "/kategori", label: "Kategori", icon: Tags },
-];
 
 export function AppLayout() {
   const { user, logout } = useAuth();
 
+  const menu = [
+    { to: "/artikel", label: "Artikel", icon: FileText },
+    { to: "/media", label: "Media", icon: Image },
+    { to: "/halaman", label: "Halaman", icon: FileStack },
+    { to: "/produk", label: "Produk", icon: Package },
+    { to: "/laporan", label: "Laporan", icon: FileArchive },
+    { to: "/slider", label: "Slider", icon: GalleryHorizontal },
+    { to: "/kategori", label: "Kategori", icon: Tags },
+  ];
+
+  if (user?.role === "ADMIN") {
+    menu.push({ to: "/aktivitas", label: "Aktivitas", icon: ScrollText });
+  }
   return (
     <div className="flex min-h-screen bg-slate-50">
       <aside className="flex w-60 flex-col border-r border-slate-200 bg-white">

@@ -4,6 +4,8 @@ import { Plus, Trash2, Pencil } from "lucide-react";
 import { usePosts, useDeletePost } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
 import { useCategories } from "@/features/categories/useCategories";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 export function PostListPage() {
   const [page, setPage] = useState(1);
@@ -12,18 +14,23 @@ export function PostListPage() {
   const { data, isLoading, isError, error } = usePosts(page, filterKategori);
   const { data: categories } = useCategories();
   const deletePost = useDeletePost();
+  const confirm = useConfirm();
 
   async function handleDelete(id: string, title: string) {
-    if (
-      !confirm(`Hapus artikel "${title}"? Tindakan ini tidak bisa dibatalkan.`)
-    ) {
-      return;
-    }
+    const setuju = await confirm({
+      judul: "Hapus artikel",
+      pesan: `"${title}" akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.`,
+      teksSetuju: "Hapus",
+      berbahaya: true,
+    });
+
+    if (!setuju) return;
 
     try {
       await deletePost.mutateAsync(id);
+      toast.success("Artikel dihapus");
     } catch (err) {
-      alert(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 

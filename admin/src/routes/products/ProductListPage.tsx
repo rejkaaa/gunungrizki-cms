@@ -8,20 +8,31 @@ import {
   type ProductType,
 } from "@/features/products/useProducts";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 const URUTAN_TIPE: ProductType[] = ["TABUNGAN", "DEPOSITO", "KREDIT"];
 
 export function ProductListPage() {
   const { data: products, isLoading, isError, error } = useProducts();
   const deleteProduct = useDeleteProduct();
+  const confirm = useConfirm();
 
   async function handleDelete(product: Product) {
-    if (!confirm(`Hapus produk "${product.name}"?`)) return;
+    const setuju = await confirm({
+      judul: "Hapus produk",
+      pesan: `"${product.name}" akan dihapus permanen dari daftar produk.`,
+      teksSetuju: "Hapus",
+      berbahaya: true,
+    });
+
+    if (!setuju) return;
 
     try {
       await deleteProduct.mutateAsync(product.id);
+      toast.success("Produk dihapus");
     } catch (err) {
-      alert(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 

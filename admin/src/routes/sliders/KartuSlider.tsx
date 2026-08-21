@@ -15,6 +15,8 @@ import {
 import { MediaDialog } from "@/components/media/FeaturedImagePicker";
 import { mediaUrl } from "@/features/media/useMedia";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 type Props = {
   slider: Slider;
@@ -28,7 +30,7 @@ export function KartuSlider({ slider, index, total, onGeser }: Props) {
   const deleteSlider = useDeleteSlider();
 
   const [gantiGambar, setGantiGambar] = useState(false);
-
+  const confirm = useConfirm();
   const [title, setTitle] = useState(slider.title ?? "");
   const [subtitle, setSubtitle] = useState(slider.subtitle ?? "");
   const [linkUrl, setLinkUrl] = useState(slider.linkUrl ?? "");
@@ -52,7 +54,7 @@ export function KartuSlider({ slider, index, total, onGeser }: Props) {
     try {
       await updateSlider.mutateAsync({ id: slider.id, ...payload });
     } catch (err) {
-      alert(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
@@ -68,12 +70,20 @@ export function KartuSlider({ slider, index, total, onGeser }: Props) {
   }
 
   async function hapus() {
-    if (!confirm("Hapus banner ini?")) return;
+    const setuju = await confirm({
+      judul: "Hapus banner",
+      pesan: "Banner ini akan dihapus dari beranda secara permanen.",
+      teksSetuju: "Hapus",
+      berbahaya: true,
+    });
+
+    if (!setuju) return;
 
     try {
       await deleteSlider.mutateAsync(slider.id);
+      toast.success("Banner dihapus");
     } catch (err) {
-      alert(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
@@ -178,11 +188,14 @@ export function KartuSlider({ slider, index, total, onGeser }: Props) {
           </button>
 
           <button
-            onClick={() => simpan({ isActive: !slider.isActive })}
-            title={slider.isActive ? "Sembunyikan" : "Tampilkan"}
-            className={`rounded p-2 hover:bg-slate-100 ${
-              slider.isActive ? "text-emerald-600" : "text-slate-400"
-            }`}
+            className="rounded p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+            onClick={async () => {
+              const aktifBaru = !slider.isActive;
+              await simpan({ isActive: aktifBaru });
+              toast.success(
+                aktifBaru ? "Banner ditampilkan" : "Banner disembunyikan",
+              );
+            }}
           >
             {slider.isActive ? <Eye size={16} /> : <EyeOff size={16} />}
           </button>

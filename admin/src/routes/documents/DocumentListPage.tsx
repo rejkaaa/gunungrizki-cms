@@ -11,6 +11,8 @@ import {
   type DocumentItem,
 } from "@/features/documents/useDocuments";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 export function DocumentListPage() {
   const { data: documents, isLoading } = useDocuments();
@@ -85,24 +87,36 @@ export function DocumentListPage() {
 function BarisDokumen({ doc }: { doc: DocumentItem }) {
   const updateDoc = useUpdateDocument(doc.id);
   const deleteDoc = useDeleteDocument();
+  const confirm = useConfirm();
 
   async function ubahStatus(status: "DRAFT" | "PUBLISHED") {
     try {
       await updateDoc.mutateAsync({ status });
+      toast.success(
+        status === "PUBLISHED"
+          ? "Dokumen diterbitkan"
+          : "Dokumen dikembalikan ke draf",
+      );
     } catch (err) {
-      alert(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
   async function hapus() {
-    if (!confirm(`Hapus laporan "${doc.title}"? Berkas PDF ikut terhapus.`)) {
-      return;
-    }
+    const setuju = await confirm({
+      judul: "Hapus dokumen",
+      pesan: `"${doc.title}" akan dihapus permanen beserta berkas PDF-nya.`,
+      teksSetuju: "Hapus",
+      berbahaya: true,
+    });
+
+    if (!setuju) return;
 
     try {
       await deleteDoc.mutateAsync(doc.id);
+      toast.success("Dokumen dihapus");
     } catch (err) {
-      alert(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
@@ -151,7 +165,6 @@ function FormUnggah({ onTutup }: { onTutup: () => void }) {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<DocumentCategory>("LAPORAN_TAHUNAN");
   const [year, setYear] = useState(new Date().getFullYear());
-  const [error, setError] = useState("");
 
   function pilihBerkas(f: File | undefined) {
     if (!f) return;
@@ -166,17 +179,16 @@ function FormUnggah({ onTutup }: { onTutup: () => void }) {
 
   async function simpan(status: "DRAFT" | "PUBLISHED") {
     if (!file) {
-      setError("Pilih berkas PDF terlebih dahulu");
+      toast.error("Pilih berkas PDF terlebih dahulu");
       return;
     }
 
-    setError("");
-
     try {
       await createDoc.mutateAsync({ file, title, category, year, status });
+      toast.success(`"${title}" berhasil diunggah`);
       onTutup();
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
@@ -205,12 +217,6 @@ function FormUnggah({ onTutup }: { onTutup: () => void }) {
         </div>
 
         <div className="space-y-4 p-4">
-          {error && (
-            <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-
           <div>
             <input
               ref={fileInput}
@@ -318,6 +324,7 @@ function FormUnggah({ onTutup }: { onTutup: () => void }) {
           </button>
         </div>
       </div>
+      //{" "}
     </div>
   );
 }

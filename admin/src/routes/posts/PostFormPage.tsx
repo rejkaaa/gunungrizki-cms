@@ -13,6 +13,7 @@ import { getApiErrorMessage } from "@/lib/api";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCategories } from "@/features/categories/useCategories";
+import { toast } from "sonner";
 
 export function PostFormPage() {
   const { id } = useParams();
@@ -28,7 +29,6 @@ export function PostFormPage() {
   const [content, setContent] = useState("");
   const [status, setStatus] = useState<"DRAFT" | "PUBLISHED">("DRAFT");
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
-  const [error, setError] = useState("");
 
   const queryClient = useQueryClient();
 
@@ -47,15 +47,12 @@ export function PostFormPage() {
   }, [post]);
 
   async function save(nextStatus: "DRAFT" | "PUBLISHED") {
-    setError("");
-
     const payload = {
       title,
       content,
       excerpt: excerpt || undefined,
       status: nextStatus,
       featuredImageId: featuredImage?.id ?? null,
-      categoryId: categoryId || null,
     };
 
     try {
@@ -65,9 +62,12 @@ export function PostFormPage() {
         await createPost.mutateAsync(payload);
       }
 
+      toast.success(
+        nextStatus === "PUBLISHED" ? "Artikel diterbitkan" : "Draf tersimpan",
+      );
       navigate("/artikel");
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
@@ -90,12 +90,6 @@ export function PostFormPage() {
       <h1 className="mb-6 text-xl font-semibold text-slate-800">
         {isEdit ? "Ubah artikel" : "Tulis artikel"}
       </h1>
-
-      {error && (
-        <p className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="space-y-4">

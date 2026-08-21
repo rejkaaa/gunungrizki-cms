@@ -7,6 +7,7 @@ import {
   useRestoreRevision,
 } from "@/features/posts/useRevisions";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
 
 type Props = {
   postId: string;
@@ -97,7 +98,6 @@ function RevisionDialog({
 }) {
   const { data: revision, isLoading } = useRevision(revisionId);
   const restore = useRestoreRevision(postId);
-  const [error, setError] = useState("");
 
   async function handleRestore() {
     if (
@@ -108,13 +108,12 @@ function RevisionDialog({
       return;
     }
 
-    setError("");
 
     try {
       await restore.mutateAsync(revisionId);
       onRestored();
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
@@ -151,11 +150,11 @@ function RevisionDialog({
           </button>
         </div>
 
-        {error && (
+        {/* {error && (
           <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">
             {error}
           </p>
-        )}
+        )} */}
 
         <div className="flex-1 overflow-y-auto p-4">
           {isLoading && (

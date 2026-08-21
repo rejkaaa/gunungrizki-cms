@@ -12,6 +12,7 @@ import { ProductFormPage } from "@/routes/products/ProductFormPage";
 import { DocumentListPage } from "@/routes/documents/DocumentListPage";
 import { SliderListPage } from "@/routes/sliders/SliderListPage";
 import { CategoryListPage } from "@/routes/categories/CategoryListPage";
+import { AuditLogPage } from "./routes/audit/AuditLogPage";
 
 export default function App() {
   return (
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/laporan" element={<DocumentListPage />} />
           <Route path="/slider" element={<SliderListPage />} />
           <Route path="/kategori" element={<CategoryListPage />} />
+          <Route path="/aktivitas" element={<AuditLogPage />} />
         </Route>
       </Route>
     </Routes>

@@ -11,6 +11,7 @@ import {
 } from "@/features/pages/usePages";
 import type { Media } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
 
 export function PageFormPage() {
   const { id } = useParams();
@@ -30,7 +31,6 @@ export function PageFormPage() {
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!page) return;
@@ -53,8 +53,6 @@ export function PageFormPage() {
   );
 
   async function save(status: "DRAFT" | "PUBLISHED") {
-    setError("");
-
     const payload = {
       title,
       content,
@@ -73,10 +71,12 @@ export function PageFormPage() {
       } else {
         await createPage.mutateAsync(payload);
       }
-
+      toast.success(
+        status === "PUBLISHED" ? "Halaman diterbitkan" : "Draf tersimpan",
+      );
       navigate("/halaman");
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
@@ -99,12 +99,6 @@ export function PageFormPage() {
       <h1 className="mb-6 text-xl font-semibold text-slate-800">
         {isEdit ? "Ubah halaman" : "Buat halaman"}
       </h1>
-
-      {error && (
-        <p className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="space-y-4">

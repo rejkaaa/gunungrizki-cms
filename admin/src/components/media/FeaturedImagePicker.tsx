@@ -7,6 +7,7 @@ import {
   mediaUrl,
 } from "@/features/media/useMedia";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
 
 type Props = {
   value: Media | null;
@@ -85,19 +86,17 @@ export function MediaDialog({
   const { data, isLoading } = useMediaList(1, search);
   const upload = useUploadMedia();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState("");
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setError("");
-
     try {
       const media = await upload.mutateAsync(file);
+      toast.success("Gambar diunggah");
       onSelect(media);
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
@@ -140,12 +139,6 @@ export function MediaDialog({
             <X size={18} />
           </button>
         </div>
-
-        {error && (
-          <p className="border-b border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">
-            {error}
-          </p>
-        )}
 
         <div className="flex-1 overflow-y-auto p-4">
           {isLoading && (

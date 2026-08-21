@@ -8,6 +8,8 @@ import {
   type Category,
 } from "@/features/categories/useCategories";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 export function CategoryListPage() {
   const { data: categories, isLoading } = useCategories();
@@ -15,12 +17,9 @@ export function CategoryListPage() {
 
   const [nama, setNama] = useState("");
   const [deskripsi, setDeskripsi] = useState("");
-  const [error, setError] = useState("");
 
   async function tambah() {
     if (!nama.trim()) return;
-
-    setError("");
 
     try {
       await createCategory.mutateAsync({
@@ -29,16 +28,18 @@ export function CategoryListPage() {
         order: categories?.length ?? 0,
       });
 
+      toast.success(`Kategori "${nama.trim()}" ditambahkan`);
       setNama("");
       setDeskripsi("");
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
   function BarisKategori({ category }: { category: Category }) {
     const updateCategory = useUpdateCategory();
     const deleteCategory = useDeleteCategory();
+    const confirm = useConfirm();
 
     const [edit, setEdit] = useState(false);
     const [nama, setNama] = useState(category.name);
@@ -54,7 +55,7 @@ export function CategoryListPage() {
 
         setEdit(false);
       } catch (err) {
-        alert(getApiErrorMessage(err));
+        toast.error(getApiErrorMessage(err));
       }
     }
 
@@ -67,18 +68,23 @@ export function CategoryListPage() {
     async function hapus() {
       const jumlah = category._count?.posts ?? 0;
 
-      const pesan =
-        jumlah > 0
-          ? `Hapus kategori "${category.name}"? ${jumlah} artikel akan kehilangan kategorinya, tapi artikelnya tetap ada.`
-          : `Hapus kategori "${category.name}"?`;
+      const setuju = await confirm({
+        judul: "Hapus kategori",
+        pesan:
+          jumlah > 0
+            ? `"${category.name}" akan dihapus. ${jumlah} artikel akan kehilangan kategorinya, tapi artikelnya tetap ada.`
+            : `"${category.name}" akan dihapus permanen.`,
+        teksSetuju: "Hapus",
+        berbahaya: true,
+      });
 
-      if (!confirm(pesan)) return;
+      if (!setuju) return;
 
       try {
         const res = await deleteCategory.mutateAsync(category.id);
-        alert(res.data.message);
+        toast.success(res.data.message);
       } catch (err) {
-        alert(getApiErrorMessage(err));
+        toast.error(getApiErrorMessage(err));
       }
     }
 
@@ -180,12 +186,6 @@ export function CategoryListPage() {
         <p className="mb-3 text-sm font-medium text-slate-700">
           Tambah kategori
         </p>
-
-        {error && (
-          <p className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
-        )}
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <input

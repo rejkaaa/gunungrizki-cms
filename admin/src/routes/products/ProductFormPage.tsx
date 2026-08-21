@@ -12,6 +12,7 @@ import {
 } from "@/features/products/useProducts";
 import type { Media } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
 
 export function ProductFormPage() {
   const { id } = useParams();
@@ -29,7 +30,6 @@ export function ProductFormPage() {
   const [content, setContent] = useState("");
   const [order, setOrder] = useState(0);
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!product) return;
@@ -44,8 +44,6 @@ export function ProductFormPage() {
   }, [product]);
 
   async function save(status: "DRAFT" | "PUBLISHED") {
-    setError("");
-
     const payload = {
       type,
       name,
@@ -63,10 +61,12 @@ export function ProductFormPage() {
       } else {
         await createProduct.mutateAsync(payload);
       }
-
+      toast.success(
+        status === 'PUBLISHED' ? 'Produk diterbitkan' : 'Draf tersimpan',
+      );
       navigate("/produk");
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
     }
   }
 
@@ -89,12 +89,6 @@ export function ProductFormPage() {
       <h1 className="mb-6 text-xl font-semibold text-slate-800">
         {isEdit ? "Ubah produk" : "Tambah produk"}
       </h1>
-
-      {error && (
-        <p className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="space-y-4">

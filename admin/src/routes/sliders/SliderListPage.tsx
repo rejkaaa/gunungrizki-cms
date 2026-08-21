@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import { ImagePlus } from 'lucide-react';
+import { useState } from "react";
+import { ImagePlus } from "lucide-react";
 import {
   useSliders,
   useCreateSlider,
   useReorderSliders,
-} from '@/features/sliders/useSliders';
-import { MediaDialog } from '@/components/media/FeaturedImagePicker';
-import { getApiErrorMessage } from '@/lib/api';
-import { KartuSlider } from './KartuSlider';
+} from "@/features/sliders/useSliders";
+import { MediaDialog } from "@/components/media/FeaturedImagePicker";
+import { getApiErrorMessage } from "@/lib/api";
+import { KartuSlider } from "./KartuSlider";
+import { toast } from "sonner";
 
 export function SliderListPage() {
   const { data: sliders, isLoading, isError, error } = useSliders();
@@ -34,7 +35,9 @@ export function SliderListPage() {
     <div className="p-8">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-800">Slider Beranda</h1>
+          <h1 className="text-xl font-semibold text-slate-800">
+            Slider Beranda
+          </h1>
           <p className="mt-1 text-sm text-slate-500">
             Banner yang tampil bergantian di bagian atas beranda.
           </p>
@@ -96,8 +99,9 @@ export function SliderListPage() {
 
             try {
               await createSlider.mutateAsync({ imageId: media.id });
+              toast.success("Slider berhasil dibuat");
             } catch (err) {
-              alert(getApiErrorMessage(err));
+              toast.error(getApiErrorMessage(err));
             }
           }}
         />
