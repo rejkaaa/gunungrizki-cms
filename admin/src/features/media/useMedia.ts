@@ -35,6 +35,9 @@ export function useUploadMedia() {
       const res = await api.post("/media/upload", form);
       return res.data as Media;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["media"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }

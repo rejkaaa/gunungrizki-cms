@@ -29,6 +29,11 @@ export class PostsController {
     return this.postsService.findPublished(kategori);
   }
 
+  @Get('preview/:token')
+  findByPreviewToken(@Param('token') token: string) {
+    return this.postsService.findByPreviewToken(token);
+  }
+
   @Get('slug/:slug')
   findBySlug(@Param('slug') slug: string) {
     return this.postsService.findBySlug(slug);
@@ -69,6 +74,21 @@ export class PostsController {
     @CurrentUser() user: { id: string; role: Role },
   ) {
     return this.postsService.update(id, dto, user.id, user.role);
+  }
+
+  @Post(':id/preview-token')
+  @UseGuards(JwtAuthGuard)
+  generatePreviewToken(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.postsService.generatePreviewToken(id, user.id, user.role);
+  }
+
+  @Delete(':id/preview-token')
+  @UseGuards(JwtAuthGuard)
+  revokePreviewToken(@Param('id') id: string) {
+    return this.postsService.revokePreviewToken(id);
   }
 
   @Delete(':id')

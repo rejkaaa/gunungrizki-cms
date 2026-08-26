@@ -101,6 +101,24 @@ async function fetchJson<T>(path: string): Promise<T | null> {
   }
 }
 
+async function fetchJsonNoCache<T>(path: string): Promise<T | null> {
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+    });
+
+    if (!res.ok) return null;
+
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export function getPostByPreviewToken(token: string) {
+  return fetchJsonNoCache<Post>(`/posts/preview/${token}`);
+}
+
 export function getPublishedPosts(kategori?: string) {
   const qs = kategori ? `?kategori=${encodeURIComponent(kategori)}` : "";
   return fetchJson<Post[]>(`/posts/published${qs}`);

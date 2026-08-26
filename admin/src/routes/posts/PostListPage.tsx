@@ -180,14 +180,14 @@ export function PostListPage() {
             <button
               onClick={() => setPage((p) => p - 1)}
               disabled={page === 1}
-              className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40"
+              className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40 hover:bg-slate-100"
             >
               Sebelumnya
             </button>
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page >= data.meta.totalPages}
-              className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40"
+              className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40 hover:bg-slate-100"
             >
               Berikutnya
             </button>

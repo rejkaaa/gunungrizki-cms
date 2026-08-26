@@ -13,6 +13,7 @@ import { DocumentListPage } from "@/routes/documents/DocumentListPage";
 import { SliderListPage } from "@/routes/sliders/SliderListPage";
 import { CategoryListPage } from "@/routes/categories/CategoryListPage";
 import { AuditLogPage } from "./routes/audit/AuditLogPage";
+import { DashboardPage } from "@/routes/dashboard/DashboardPage";
 
 export default function App() {
   return (
@@ -21,7 +22,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<Navigate to="/artikel" replace />} />
+          <Route path="/" element={<DashboardPage />} />
           <Route path="/artikel" element={<PostListPage />} />
           <Route path="/artikel/baru" element={<PostFormPage />} />
           <Route path="/artikel/:id" element={<PostFormPage />} />

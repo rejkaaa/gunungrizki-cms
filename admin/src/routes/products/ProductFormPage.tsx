@@ -13,6 +13,13 @@ import {
 import type { Media } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
+import {
+  useAutosave,
+  ambilDraft,
+  hapusDraft,
+  useBeforeUnload,
+} from "@/hooks/useAutosave";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 
 export function ProductFormPage() {
   const { id } = useParams();
@@ -62,12 +69,60 @@ export function ProductFormPage() {
         await createProduct.mutateAsync(payload);
       }
       toast.success(
-        status === 'PUBLISHED' ? 'Produk diterbitkan' : 'Draf tersimpan',
+        status === "PUBLISHED" ? "Produk diterbitkan" : "Draf tersimpan",
       );
       navigate("/produk");
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
+  }
+
+  const kunciDraft = id ?? "artikel-baru";
+  const [adaPerubahan, setAdaPerubahan] = useState(false);
+  const [tawaranDraft, setTawaranDraft] = useState<{
+    waktu: number;
+    data: any;
+  } | null>(null);
+
+  const isiForm = { title, excerpt, content, status, categoryId };
+
+  const { terakhirSimpan } = useAutosave(kunciDraft, isiForm, adaPerubahan);
+  useBeforeUnload(adaPerubahan);
+
+  // Tandai ada perubahan setiap field disentuh
+  useEffect(() => {
+    if (title || content || excerpt) setAdaPerubahan(true);
+  }, [title, content, excerpt]);
+
+  // Periksa draf tersimpan saat form dibuka
+  useEffect(() => {
+    const draft = ambilDraft<typeof isiForm>(kunciDraft);
+
+    if (!draft) return;
+
+    // Untuk mode edit, hanya tawarkan kalau draf lebih baru dari data server
+    if (isEdit && post) {
+      const waktuServer = new Date(post.updatedAt ?? 0).getTime();
+      if (draft.waktu <= waktuServer) {
+        hapusDraft(kunciDraft);
+        return;
+      }
+    }
+
+    setTawaranDraft(draft);
+  }, [kunciDraft, isEdit, post]);
+
+  function pulihkanDraft() {
+    if (!tawaranDraft) return;
+
+    const d = tawaranDraft.data;
+    setTitle(d.title ?? "");
+    setExcerpt(d.excerpt ?? "");
+    setContent(d.content ?? "");
+    setStatus(d.status ?? "DRAFT");
+    setCategoryId(d.categoryId ?? "");
+    setTawaranDraft(null);
+    toast.info("Draf dipulihkan");
   }
 
   const saving = createProduct.isPending || updateProduct.isPending;

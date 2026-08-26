@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-
 .article-body {
   color: #334155;
   line-height: 1.8;
@@ -49,4 +48,12 @@
   height: auto;
   border-radius: 0.5rem;
   margin: 1.5rem 0;
+}
+
+.galeri-strip {
+  scrollbar-width: none;
+}
+
+.galeri-strip::-webkit-scrollbar {
+  display: none;
 }

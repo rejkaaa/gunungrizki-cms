@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { getPostBySlug, mediaUrl } from "@/lib/api";
+import { GaleriArtikel } from "@/components/GaleriArtikel";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -81,27 +82,7 @@ export default async function ArtikelDetailPage({ params }: Props) {
       />
 
       {post.gallery && post.gallery.length > 0 && (
-        <section className="mt-12">
-          <h2 className="mb-4 text-lg font-semibold text-slate-800">
-            Dokumentasi
-          </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {post.gallery.map(({ media }) => (
-              <div
-                key={media.id}
-                className="relative aspect-square overflow-hidden rounded-md bg-slate-100"
-              >
-                <Image
-                  src={mediaUrl(media, "medium")}
-                  alt={media.alt ?? ""}
-                  fill
-                  sizes="(max-width: 640px) 50vw, 250px"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        </section>
+        <GaleriArtikel foto={post.gallery.map((g) => g.media)} />
       )}
     </article>
   );

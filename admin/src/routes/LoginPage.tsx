@@ -12,7 +12,7 @@ export function LoginPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to="/artikel" replace />;
+  if (user) return <Navigate to="/" replace />;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -21,7 +21,7 @@ export function LoginPage() {
 
     try {
       await login(email, password);
-      navigate("/artikel");
+      navigate("/");
     } catch (err) {
       setError(getApiErrorMessage(err));
     } finally {

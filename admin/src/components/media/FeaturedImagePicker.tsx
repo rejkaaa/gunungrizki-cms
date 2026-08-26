@@ -78,10 +78,15 @@ export function FeaturedImagePicker({ value, onChange }: Props) {
 export function MediaDialog({
   onClose,
   onSelect,
+  multi = false,
+  onSelectMulti,
 }: {
   onClose: () => void;
-  onSelect: (media: Media) => void;
+  onSelect?: (media: Media) => void;
+  multi?: boolean;
+  onSelectMulti?: (media: Media[]) => void;
 }) {
+  const [terpilih, setTerpilih] = useState<Media[]>([]);
   const [search, setSearch] = useState("");
   const { data, isLoading } = useMediaList(1, search);
   const upload = useUploadMedia();
@@ -94,10 +99,23 @@ export function MediaDialog({
     try {
       const media = await upload.mutateAsync(file);
       toast.success("Gambar diunggah");
-      onSelect(media);
+      onSelect?.(media);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
+  }
+
+  function klikMedia(media: Media) {
+    if (!multi) {
+      onSelect?.(media);
+      return;
+    }
+
+    setTerpilih((prev) =>
+      prev.find((m) => m.id === media.id)
+        ? prev.filter((m) => m.id !== media.id)
+        : [...prev, media],
+    );
   }
 
   return (
@@ -152,24 +170,63 @@ export function MediaDialog({
           )}
 
           <div className="grid grid-cols-4 gap-3">
-            {data?.data.map((media) => (
-              <button
-                key={media.id}
-                onClick={() => onSelect(media)}
-                className="group overflow-hidden rounded-md border border-slate-200 hover:border-brand-500"
-              >
-                <img
-                  src={mediaUrl(media, "thumb")}
-                  alt={media.alt ?? ""}
-                  className="aspect-square w-full object-cover"
-                />
-                <p className="truncate px-2 py-1 text-left text-xs text-slate-500">
-                  {media.filename}
-                </p>
-              </button>
-            ))}
+            {data?.data.map((media) => {
+              const urutan = terpilih.findIndex((m) => m.id === media.id);
+
+              return (
+                <button
+                  key={media.id}
+                  onClick={() => klikMedia(media)}
+                  className={`group relative overflow-hidden rounded-md border-2 ${
+                    urutan >= 0
+                      ? "border-brand-500"
+                      : "border-slate-200 hover:border-brand-300"
+                  }`}
+                >
+                  <img
+                    src={mediaUrl(media, "thumb")}
+                    alt={media.alt ?? ""}
+                    className="aspect-square w-full object-cover"
+                  />
+
+                  {urutan >= 0 && (
+                    <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-xs font-medium text-white">
+                      {urutan + 1}
+                    </span>
+                  )}
+
+                  <p className="truncate px-2 py-1 text-left text-xs text-slate-500">
+                    {media.filename}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         </div>
+
+        {multi && (
+          <div className="flex items-center justify-between border-t border-slate-200 p-4">
+            <p className="text-sm text-slate-500">
+              {terpilih.length} foto dipilih
+            </p>
+
+            <div className="flex gap-2">
+              <button
+                onClick={onClose}
+                className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                onClick={() => onSelectMulti?.(terpilih)}
+                disabled={terpilih.length === 0}
+                className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              >
+                Tambahkan
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -13,6 +13,7 @@ import { cleanHtml } from '../../common/utils/sanitize.util';
 import { RevisionsService } from '../revisions/revisions.service';
 import { AuditAction } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
+import { randomBytes } from 'crypto';
 
 @Injectable()
 export class PostsService {
@@ -97,6 +98,10 @@ export class PostsService {
         author: { select: { id: true, name: true } },
         featuredImage: true,
         category: { select: { id: true, name: true, slug: true } },
+        gallery: {
+          orderBy: { order: 'asc' },
+          include: { media: true },
+        },
       },
     });
     if (!post) throw new NotFoundException('Artikel tidak ditemukan');
@@ -277,5 +282,62 @@ export class PostsService {
     });
 
     return { message: 'Artikel berhasil dihapus' };
+  }
+
+  async generatePreviewToken(id: string, userId: string, userRole: Role) {
+    const post = await this.prisma.post.findUnique({ where: { id } });
+
+    if (!post) {
+      throw new NotFoundException('Artikel tidak ditemukan');
+    }
+
+    if (userRole !== Role.ADMIN && post.authorId !== userId) {
+      throw new ForbiddenException(
+        'Anda hanya bisa membagikan artikel sendiri',
+      );
+    }
+
+    if (post.previewToken) {
+      return { previewToken: post.previewToken };
+    }
+
+    const previewToken = randomBytes(24).toString('hex');
+
+    await this.prisma.post.update({
+      where: { id },
+      data: { previewToken },
+    });
+
+    return { previewToken };
+  }
+
+  async revokePreviewToken(id: string) {
+    await this.prisma.post.update({
+      where: { id },
+      data: { previewToken: null },
+    });
+
+    return { message: 'Tautan pratinjau dinonaktifkan' };
+  }
+
+  async findByPreviewToken(token: string) {
+    const post = await this.prisma.post.findUnique({
+      where: { previewToken: token },
+      include: {
+        author: { select: { id: true, name: true } },
+        featuredImage: true,
+        category: { select: { id: true, name: true, slug: true } },
+        gallery: {
+          orderBy: { order: 'asc' },
+          include: { media: true },
+        },
+      },
+    });
+
+    if (!post) {
+      throw new NotFoundException('Tautan pratinjau tidak berlaku');
+    }
+
+    return post;
   }
 }

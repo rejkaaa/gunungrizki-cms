@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
@@ -14,6 +14,16 @@ import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCategories } from "@/features/categories/useCategories";
 import { toast } from "sonner";
+import {
+  useAutosave,
+  ambilDraft,
+  hapusDraft,
+  useBeforeUnload,
+} from "@/hooks/useAutosave";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { slugify } from "@/lib/utils";
+import { GalleryPicker } from "@/components/media/GalleryPicker";
+import { api } from "@/lib/api";
 
 export function PostFormPage() {
   const { id } = useParams();
@@ -29,12 +39,73 @@ export function PostFormPage() {
   const [content, setContent] = useState("");
   const [status, setStatus] = useState<"DRAFT" | "PUBLISHED">("DRAFT");
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
+  const [gallery, setGallery] = useState<Media[]>([]);
+  const confirm = useConfirm();
 
   const queryClient = useQueryClient();
 
   const { data: categories } = useCategories();
   const [categoryId, setCategoryId] = useState("");
 
+  const [slug, setSlug] = useState("");
+  const [slugDisentuh, setSlugDisentuh] = useState(false);
+
+  const kunciDraft = id ?? "artikel-baru";
+  const sudahDisimpan = useRef(false);
+
+  const [adaPerubahan, setAdaPerubahan] = useState(false);
+  const [tawaranDraft, setTawaranDraft] = useState<{
+    waktu: number;
+    data: any;
+  } | null>(null);
+
+  const isiForm = { title, excerpt, content, status, categoryId };
+
+  const { terakhirSimpan } = useAutosave(
+    kunciDraft,
+    isiForm,
+    adaPerubahan && !sudahDisimpan.current,
+  );
+
+  useBeforeUnload(adaPerubahan);
+
+  // Tandai ada perubahan setiap field disentuh
+  useEffect(() => {
+    if (title || content || excerpt) setAdaPerubahan(true);
+  }, [title, content, excerpt]);
+
+  // Periksa draf tersimpan saat form dibuka
+  useEffect(() => {
+    const draft = ambilDraft<typeof isiForm>(kunciDraft);
+
+    if (!draft) return;
+
+    // Untuk mode edit, hanya tawarkan kalau draf lebih baru dari data server
+    if (isEdit && post) {
+      const waktuServer = new Date(post.updatedAt ?? 0).getTime();
+      if (draft.waktu <= waktuServer) {
+        hapusDraft(kunciDraft);
+        return;
+      }
+    }
+
+    setTawaranDraft(draft);
+  }, [kunciDraft, isEdit, post]);
+
+  function pulihkanDraft() {
+    if (!tawaranDraft) return;
+
+    const d = tawaranDraft.data;
+    setTitle(d.title ?? "");
+    setExcerpt(d.excerpt ?? "");
+    setContent(d.content ?? "");
+    setStatus(d.status ?? "DRAFT");
+    setCategoryId(d.categoryId ?? "");
+    setTawaranDraft(null);
+    toast.info("Draf dipulihkan");
+  }
+
+  // mengisi form dari data artikel
   useEffect(() => {
     if (!post) return;
 
@@ -44,15 +115,19 @@ export function PostFormPage() {
     setStatus(post.status);
     setFeaturedImage(post.featuredImage);
     setCategoryId(post.category?.id ?? "");
+    setGallery(post.gallery?.map((g) => g.media) ?? []);
   }, [post]);
 
   async function save(nextStatus: "DRAFT" | "PUBLISHED") {
     const payload = {
       title,
+      slug: slug || undefined,
       content,
       excerpt: excerpt || undefined,
       status: nextStatus,
+      categoryId: categoryId || null,
       featuredImageId: featuredImage?.id ?? null,
+      galleryIds: gallery.map((m) => m.id),
     };
 
     try {
@@ -61,6 +136,10 @@ export function PostFormPage() {
       } else {
         await createPost.mutateAsync(payload);
       }
+
+      sudahDisimpan.current = true;
+      hapusDraft(kunciDraft);
+      setAdaPerubahan(false);
 
       toast.success(
         nextStatus === "PUBLISHED" ? "Artikel diterbitkan" : "Draf tersimpan",
@@ -71,6 +150,26 @@ export function PostFormPage() {
     }
   }
 
+  async function kembali() {
+    if (adaPerubahan) {
+      const setuju = await confirm({
+        judul: "Tinggalkan halaman ini?",
+        pesan:
+          "Perubahan yang belum disimpan akan tetap tersimpan sebagai draf otomatis.",
+        teksSetuju: "Tinggalkan",
+      });
+
+      if (!setuju) return;
+    }
+
+    navigate("/artikel");
+  }
+
+  useEffect(() => {
+    if (isEdit || slugDisentuh) return;
+    setSlug(slugify(title));
+  }, [title, isEdit, slugDisentuh]);
+
   const saving = createPost.isPending || updatePost.isPending;
 
   if (isEdit && isLoading) {
@@ -80,7 +179,7 @@ export function PostFormPage() {
   return (
     <div className="p-8">
       <button
-        onClick={() => navigate("/artikel")}
+        onClick={kembali}
         className="mb-4 flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700"
       >
         <ArrowLeft size={16} />
@@ -104,7 +203,27 @@ export function PostFormPage() {
               className="w-full rounded-md border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
             />
           </div>
-
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Alamat artikel
+            </label>
+            <div className="flex items-center rounded-md border border-slate-300 focus-within:border-brand-500">
+              <span className="pl-3 text-sm text-slate-400">/artikel/</span>
+              <input
+                value={slug}
+                onChange={(e) => {
+                  setSlugDisentuh(true);
+                  setSlug(e.target.value);
+                }}
+                className="flex-1 bg-transparent px-1 py-2 text-sm outline-none"
+              />
+            </div>
+            {isEdit && (
+              <p className="mt-1 text-xs text-amber-700">
+                Mengubah ini akan memutus tautan lama yang sudah tersebar.
+              </p>
+            )}
+          </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
               Ringkasan
@@ -117,6 +236,38 @@ export function PostFormPage() {
               className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
           </div>
+          {tawaranDraft && (
+            <div className="mb-4 flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-4 py-3">
+              <p className="text-sm text-amber-900">
+                Ada tulisan yang belum tersimpan dari{" "}
+                {new Date(tawaranDraft.waktu).toLocaleString("id-ID", {
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+                .
+              </p>
+
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    hapusDraft(kunciDraft);
+                    setTawaranDraft(null);
+                  }}
+                  className="rounded-md px-3 py-1.5 text-sm text-amber-800 hover:bg-amber-100"
+                >
+                  Abaikan
+                </button>
+                <button
+                  onClick={pulihkanDraft}
+                  className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+                >
+                  Pulihkan
+                </button>
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
@@ -136,6 +287,14 @@ export function PostFormPage() {
               onChange={setFeaturedImage}
             />
           </div>
+
+          {/* Galeri */}
+          <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <p className="mb-3 text-sm font-medium text-slate-700">Galeri</p>
+
+            <GalleryPicker value={gallery} onChange={setGallery} />
+          </div>
+
           <div className="rounded-lg border border-slate-200 bg-white p-4">
             <label className="mb-1 block text-sm font-medium text-slate-700">
               Kategori
@@ -163,6 +322,24 @@ export function PostFormPage() {
               </p>
             )}
           </div>
+          {isEdit && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const res = await api.post(`/posts/${id}/preview-token`);
+                  const url = `${import.meta.env.VITE_SITE_URL}/pratinjau/${res.data.previewToken}`;
+                  await navigator.clipboard.writeText(url);
+                  toast.success("Tautan pratinjau disalin");
+                } catch (err) {
+                  toast.error(getApiErrorMessage(err));
+                }
+              }}
+              className="w-full rounded-md border border-slate-300 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            >
+              Salin tautan pratinjau
+            </button>
+          )}
           <div className="rounded-lg border border-slate-200 bg-white p-4">
             <p className="mb-1 text-sm font-medium text-slate-700">Status</p>
             <p className="mb-3 text-xs text-slate-500">
@@ -172,6 +349,16 @@ export function PostFormPage() {
             </p>
 
             <div className="space-y-2">
+              {terakhirSimpan && (
+                <p className="mb-2 text-xs text-slate-400">
+                  Tersimpan otomatis{" "}
+                  {terakhirSimpan.toLocaleTimeString("id-ID", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+              )}
+
               <button
                 onClick={() => save("DRAFT")}
                 disabled={saving || !title}

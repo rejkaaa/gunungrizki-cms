@@ -9,6 +9,7 @@ import {
   FileStack,
   GalleryHorizontal,
   Tags,
+  LayoutDashboard,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 
@@ -16,6 +17,7 @@ export function AppLayout() {
   const { user, logout } = useAuth();
 
   const menu = [
+    { to: "/", label: "Beranda", icon: LayoutDashboard },
     { to: "/artikel", label: "Artikel", icon: FileText },
     { to: "/media", label: "Media", icon: Image },
     { to: "/halaman", label: "Halaman", icon: FileStack },
@@ -41,6 +43,7 @@ export function AppLayout() {
             <NavLink
               key={to}
               to={to}
+              end={to === "/"}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
                   isActive

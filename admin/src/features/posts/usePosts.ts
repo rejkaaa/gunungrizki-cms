@@ -13,6 +13,8 @@ export type Post = {
   author: { id: string; name: string };
   featuredImage: Media | null;
   category: { id: string; name: string; slug: string } | null;
+  updatedAt: string;
+  gallery?: { order: number; media: Media }[];
 };
 
 export type Media = {
@@ -66,7 +68,10 @@ export function useCreatePost() {
       const res = await api.post("/posts", payload);
       return res.data as Post;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["posts"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }
 
@@ -78,7 +83,10 @@ export function useUpdatePost(id: string) {
       const res = await api.patch(`/posts/${id}`, payload);
       return res.data as Post;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["posts"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }
 
@@ -87,6 +95,9 @@ export function useDeletePost() {
 
   return useMutation({
     mutationFn: (id: string) => api.delete(`/posts/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["posts"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }

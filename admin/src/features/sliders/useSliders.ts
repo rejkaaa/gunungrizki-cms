@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
-import type { Media } from '@/features/posts/usePosts';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import type { Media } from "@/features/posts/usePosts";
 
 export type Slider = {
   id: string;
@@ -28,9 +28,9 @@ export type SliderPayload = {
 
 export function useSliders() {
   return useQuery({
-    queryKey: ['sliders'],
+    queryKey: ["sliders"],
     queryFn: async () => {
-      const res = await api.get('/sliders');
+      const res = await api.get("/sliders");
       return res.data as Slider[];
     },
   });
@@ -41,10 +41,13 @@ export function useCreateSlider() {
 
   return useMutation({
     mutationFn: async (payload: SliderPayload) => {
-      const res = await api.post('/sliders', payload);
+      const res = await api.post("/sliders", payload);
       return res.data as Slider;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sliders'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }
 
@@ -59,7 +62,10 @@ export function useUpdateSlider() {
       const res = await api.patch(`/sliders/${id}`, payload);
       return res.data as Slider;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sliders'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }
 
@@ -67,20 +73,20 @@ export function useReorderSliders() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: (ids: string[]) => api.patch('/sliders/reorder', { ids }),
+    mutationFn: (ids: string[]) => api.patch("/sliders/reorder", { ids }),
 
     // Perbarui tampilan lebih dulu agar tombol panah terasa responsif
     onMutate: async (ids) => {
-      await qc.cancelQueries({ queryKey: ['sliders'] });
+      await qc.cancelQueries({ queryKey: ["sliders"] });
 
-      const sebelumnya = qc.getQueryData<Slider[]>(['sliders']);
+      const sebelumnya = qc.getQueryData<Slider[]>(["sliders"]);
 
       if (sebelumnya) {
         const urutanBaru = ids
           .map((id) => sebelumnya.find((s) => s.id === id))
           .filter((s): s is Slider => Boolean(s));
 
-        qc.setQueryData(['sliders'], urutanBaru);
+        qc.setQueryData(["sliders"], urutanBaru);
       }
 
       return { sebelumnya };
@@ -88,11 +94,11 @@ export function useReorderSliders() {
 
     onError: (_err, _ids, context) => {
       if (context?.sebelumnya) {
-        qc.setQueryData(['sliders'], context.sebelumnya);
+        qc.setQueryData(["sliders"], context.sebelumnya);
       }
     },
 
-    onSettled: () => qc.invalidateQueries({ queryKey: ['sliders'] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["sliders"] }),
   });
 }
 
@@ -101,6 +107,9 @@ export function useDeleteSlider() {
 
   return useMutation({
     mutationFn: (id: string) => api.delete(`/sliders/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sliders'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }
