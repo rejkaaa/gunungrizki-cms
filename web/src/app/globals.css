@@ -57,3 +57,62 @@
 .galeri-strip::-webkit-scrollbar {
   display: none;
 }
+
+/* Sorotan teks */
+.article-body mark {
+  padding: 0.1em 0.2em;
+  border-radius: 0.2em;
+}
+
+/* Blok kode */
+.article-body pre {
+  background: #1e293b;
+  color: #e2e8f0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.4rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.article-body pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.article-body code {
+  background: #f1f5f9;
+  padding: 0.15em 0.35em;
+  border-radius: 0.25em;
+  font-size: 0.9em;
+}
+
+/* Garis pemisah */
+.article-body hr {
+  border: none;
+  border-top: 2px solid #e2e8f0;
+  margin: 1.5rem 0;
+}
+
+/* Tabel */
+.article-body table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  table-layout: fixed;
+}
+
+.article-body th,
+.article-body td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.7rem;
+  vertical-align: top;
+}
+
+.article-body th {
+  background: #f1f5f9;
+  font-weight: 600;
+  text-align: left;
+}

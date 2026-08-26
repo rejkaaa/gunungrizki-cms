@@ -1,0 +1,65 @@
+import StarterKit from "@tiptap/starter-kit";
+import Link from "@tiptap/extension-link";
+import Image from "@tiptap/extension-image";
+import TextAlign from "@tiptap/extension-text-align";
+import { TextStyle } from "@tiptap/extension-text-style";
+import Color from "@tiptap/extension-color";
+import Highlight from "@tiptap/extension-highlight";
+import Placeholder from "@tiptap/extension-placeholder";
+import CharacterCount from "@tiptap/extension-character-count";
+import { Table } from "@tiptap/extension-table";
+import TableRow from "@tiptap/extension-table-row";
+import TableCell from "@tiptap/extension-table-cell";
+import TableHeader from "@tiptap/extension-table-header";
+
+export const editorExtensions = [
+  StarterKit.configure({
+    heading: { levels: [2, 3, 4] },
+  }),
+
+  Link.configure({
+    openOnClick: false,
+    autolink: true,
+    protocols: ["http", "https", "mailto", "tel"],
+  }),
+
+  Image.configure({
+    inline: false,
+    HTMLAttributes: { class: "editor-image" },
+  }),
+
+  TextAlign.configure({
+    types: ["heading", "paragraph"],
+  }),
+
+  TextStyle,
+  Color,
+
+  Highlight.configure({ multicolor: true }),
+
+  Placeholder.configure({
+    placeholder: "Mulai menulis di sini...",
+  }),
+
+  CharacterCount,
+
+  Table.configure({ resizable: true }),
+  TableRow,
+  TableHeader,
+  TableCell,
+];
+
+export const WARNA_TEKS = [
+  { nama: "Hitam", nilai: "#1e293b" },
+  { nama: "Biru", nilai: "#1e6fbf" },
+  { nama: "Hijau", nilai: "#15803d" },
+  { nama: "Merah", nilai: "#b91c1c" },
+  { nama: "Abu", nilai: "#64748b" },
+];
+
+export const WARNA_SOROT = [
+  { nama: "Kuning", nilai: "#fef08a" },
+  { nama: "Hijau", nilai: "#bbf7d0" },
+  { nama: "Biru", nilai: "#bfdbfe" },
+  { nama: "Merah muda", nilai: "#fbcfe8" },
+];

@@ -1,4 +1,3 @@
-import { Dirent } from 'fs';
 import sanitizeHtml from 'sanitize-html';
 
 export function cleanHtml(dirty: string): string {
@@ -6,10 +5,18 @@ export function cleanHtml(dirty: string): string {
     allowedTags: [
       'p',
       'br',
+      'hr',
+      'div',
+      'span',
       'strong',
+      'b',
       'em',
+      'i',
       'u',
       's',
+      'mark',
+      'sub',
+      'sup',
       'h2',
       'h3',
       'h4',
@@ -17,19 +24,71 @@ export function cleanHtml(dirty: string): string {
       'ol',
       'li',
       'blockquote',
+      'pre',
+      'code',
       'a',
       'img',
+      'figure',
+      'figcaption',
       'table',
       'thead',
       'tbody',
       'tr',
       'th',
       'td',
+      'colgroup',
+      'col',
     ],
+
     allowedAttributes: {
-      a: ['href', 'target', 'rel'],
-      img: ['src', 'alt', 'width', 'height'],
+      a: ['href', 'target', 'rel', 'title'],
+      img: ['src', 'alt', 'width', 'height', 'title'],
+      td: ['colspan', 'rowspan', 'style'],
+      th: ['colspan', 'rowspan', 'style'],
+      col: ['style'],
+      p: ['style'],
+      h2: ['style'],
+      h3: ['style'],
+      h4: ['style'],
+      span: ['style'],
+      mark: ['style'],
+      pre: ['class'],
+      code: ['class'],
+      '*': ['class'],
     },
-    allowedSchemes: ['http', 'https', 'mailto'],
+
+    // Hanya properti CSS ini yang lolos, dengan nilai yang dibatasi pola
+    allowedStyles: {
+      '*': {
+        'text-align': [/^(left|right|center|justify)$/],
+        color: [
+          /^#[0-9a-fA-F]{3,6}$/,
+          /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/,
+        ],
+        'background-color': [
+          /^#[0-9a-fA-F]{3,6}$/,
+          /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/,
+        ],
+        width: [/^\d+(\.\d+)?(px|%)$/],
+      },
+    },
+
+    allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+    allowedSchemesByTag: { img: ['http', 'https', 'data'] },
+
+    // Tautan keluar dibuka di tab baru dengan pengaman
+    transformTags: {
+      a: (tagName, attribs) => {
+        const href = attribs.href ?? '';
+        const eksternal = /^https?:\/\//i.test(href);
+
+        return {
+          tagName,
+          attribs: eksternal
+            ? { ...attribs, target: '_blank', rel: 'noopener noreferrer' }
+            : attribs,
+        };
+      },
+    },
   });
 }

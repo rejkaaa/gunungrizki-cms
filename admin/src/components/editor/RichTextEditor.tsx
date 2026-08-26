@@ -1,20 +1,11 @@
-import { useEditor, EditorContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import Link from "@tiptap/extension-link";
-import Image from "@tiptap/extension-image";
-import { useEffect } from "react";
-import {
-  Bold,
-  Italic,
-  List,
-  ListOrdered,
-  Heading2,
-  Heading3,
-  Quote,
-  Link as LinkIcon,
-  Undo,
-  Redo,
-} from "lucide-react";
+import { useEffect, useState } from 'react';
+import { useEditor, EditorContent } from '@tiptap/react';
+import { Code2, Eye } from 'lucide-react';
+import { toast } from 'sonner';
+import { editorExtensions } from './extensions';
+import { EditorToolbar } from './EditorToolbar';
+import { MediaDialog } from '@/components/media/FeaturedImagePicker';
+import { mediaUrl } from '@/features/media/useMedia';
 
 type Props = {
   value: string;
@@ -22,140 +13,137 @@ type Props = {
 };
 
 export function RichTextEditor({ value, onChange }: Props) {
+  const [modeHtml, setModeHtml] = useState(false);
+  const [htmlMentah, setHtmlMentah] = useState('');
+  const [bukaMedia, setBukaMedia] = useState(false);
+
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({ heading: { levels: [2, 3] } }),
-      Link.configure({ openOnClick: false }),
-      Image,
-    ],
+    extensions: editorExtensions,
     content: value,
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
       attributes: {
-        class:
-          "prose-editor min-h-[320px] px-4 py-3 outline-none text-slate-800",
+        class: 'prose-editor min-h-[360px] px-4 py-3 outline-none',
       },
     },
   });
 
+  // Isi editor saat data selesai dimuat dari server
   useEffect(() => {
-    if (editor && value && editor.getHTML() !== value) {
+    if (!editor || modeHtml) return;
+    if (value && editor.getHTML() !== value) {
       editor.commands.setContent(value, { emitUpdate: false });
     }
-  }, [editor, value]);
+  }, [editor, value, modeHtml]);
+
+  function keModeHtml() {
+    if (!editor) return;
+    setHtmlMentah(rapikanHtml(editor.getHTML()));
+    setModeHtml(true);
+  }
+
+  function keModeVisual() {
+    if (!editor) return;
+
+    try {
+      editor.commands.setContent(htmlMentah, { emitUpdate: false });
+      onChange(editor.getHTML());
+      setModeHtml(false);
+    } catch {
+      toast.error('HTML tidak valid — periksa kembali tag yang terbuka');
+    }
+  }
 
   if (!editor) return null;
 
-  const buttons = [
-    {
-      icon: Bold,
-      action: () => editor.chain().focus().toggleBold().run(),
-      active: editor.isActive("bold"),
-      label: "Tebal",
-    },
-    {
-      icon: Italic,
-      action: () => editor.chain().focus().toggleItalic().run(),
-      active: editor.isActive("italic"),
-      label: "Miring",
-    },
-    {
-      icon: Heading2,
-      action: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-      active: editor.isActive("heading", { level: 2 }),
-      label: "Subjudul",
-    },
-    {
-      icon: Heading3,
-      action: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
-      active: editor.isActive("heading", { level: 3 }),
-      label: "Subjudul kecil",
-    },
-    {
-      icon: List,
-      action: () => editor.chain().focus().toggleBulletList().run(),
-      active: editor.isActive("bulletList"),
-      label: "Daftar",
-    },
-    {
-      icon: ListOrdered,
-      action: () => editor.chain().focus().toggleOrderedList().run(),
-      active: editor.isActive("orderedList"),
-      label: "Daftar bernomor",
-    },
-    {
-      icon: Quote,
-      action: () => editor.chain().focus().toggleBlockquote().run(),
-      active: editor.isActive("blockquote"),
-      label: "Kutipan",
-    },
-  ];
-
-  function addLink() {
-    const url = prompt(
-      "Alamat tautan:",
-      editor!.getAttributes("link").href ?? "",
-    );
-
-    if (url === null) return;
-
-    if (url === "") {
-      editor!.chain().focus().unsetLink().run();
-      return;
-    }
-
-    editor!.chain().focus().setLink({ href: url, target: "_blank" }).run();
-  }
+  const jumlahKata = editor.storage.characterCount?.words() ?? 0;
+  const jumlahKarakter = editor.storage.characterCount?.characters() ?? 0;
 
   return (
     <div className="overflow-hidden rounded-md border border-slate-300 bg-white focus-within:border-brand-500">
-      <div className="flex flex-wrap gap-0.5 border-b border-slate-200 bg-slate-50 p-1.5">
-        {buttons.map(({ icon: Icon, action, active, label }) => (
+      {modeHtml ? (
+        <>
+          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2">
+            <p className="text-xs text-slate-500">
+              Mode HTML — tag yang tidak diizinkan akan dibuang saat disimpan
+            </p>
+            <button
+              type="button"
+              onClick={keModeVisual}
+              className="flex items-center gap-1.5 rounded px-2 py-1 text-sm text-slate-600 hover:bg-slate-200"
+            >
+              <Eye size={15} />
+              Mode visual
+            </button>
+          </div>
+
+          <textarea
+            value={htmlMentah}
+            onChange={(e) => setHtmlMentah(e.target.value)}
+            spellCheck={false}
+            className="min-h-[360px] w-full resize-y bg-slate-900 px-4 py-3 font-mono text-sm text-slate-100 outline-none"
+          />
+        </>
+      ) : (
+        <>
+          <EditorToolbar
+            editor={editor}
+            onSisipGambar={() => setBukaMedia(true)}
+          />
+          <EditorContent editor={editor} />
+        </>
+      )}
+
+      <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-500">
+        <span>
+          {jumlahKata} kata &middot; {jumlahKarakter} karakter
+        </span>
+
+        {!modeHtml && (
           <button
-            key={label}
             type="button"
-            onClick={action}
-            title={label}
-            className={`rounded p-2 ${
-              active
-                ? "bg-brand-100 text-brand-700"
-                : "text-slate-600 hover:bg-slate-200"
-            }`}
+            onClick={keModeHtml}
+            className="flex items-center gap-1.5 rounded px-2 py-1 hover:bg-slate-200"
           >
-            <Icon size={16} />
+            <Code2 size={14} />
+            Mode HTML
           </button>
-        ))}
-
-        <button
-          type="button"
-          onClick={addLink}
-          title="Tautan"
-          className={`rounded p-2 ${editor.isActive("link") ? "bg-brand-100 text-brand-700" : "text-slate-600 hover:bg-slate-200"}`}
-        >
-          <LinkIcon size={16} />
-        </button>
-
-        <div className="mx-1 w-px bg-slate-300" />
-
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().undo().run()}
-          title="Batalkan"
-          className="rounded p-2 text-slate-600 hover:bg-slate-200"
-        >
-          <Undo size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={() => editor.chain().focus().redo().run()}
-          title="Ulangi"
-          className="rounded p-2 text-slate-600 hover:bg-slate-200"
-        >
-          <Redo size={16} />
-        </button>
+        )}
       </div>
 
-      <EditorContent editor={editor} />
+      {bukaMedia && (
+        <MediaDialog
+          onClose={() => setBukaMedia(false)}
+          onSelect={(media) => {
+            editor
+              .chain()
+              .focus()
+              .setImage({
+                src: mediaUrl(media, 'medium'),
+                alt: media.alt ?? '',
+              })
+              .run();
+            setBukaMedia(false);
+          }}
+        />
+      )}
     </div>
   );
+}
+
+/** Beri baris baru antar-blok agar HTML lebih mudah dibaca manusia. */
+function rapikanHtml(html: string) {
+  return html
+    .replace(
+      /></g,
+      (m, offset, str) => {
+        const setelah = str.slice(offset + 1, offset + 12);
+        return /^<\/?(p|h[234]|ul|ol|li|blockquote|pre|table|thead|tbody|tr|figure|hr|div)/.test(
+          setelah,
+        )
+          ? '>\n<'
+          : m;
+      },
+    )
+    .trim();
 }
