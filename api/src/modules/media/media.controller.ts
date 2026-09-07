@@ -9,11 +9,13 @@ import {
   Post,
   Query,
   UploadedFile,
+  UploadedFiles,
   UseGuards,
   UseInterceptors,
+  BadRequestException,
   MaxFileSizeValidator,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { Role } from '@prisma/client';
 import { MediaService } from './media.service';
 import { UpdateMediaDto } from './dto/update-media.dto';
@@ -23,12 +25,13 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { MAX_FILE_SIZE } from './media.constants';
 
-
 @Controller('media')
 @UseGuards(JwtAuthGuard)
 export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 
+  // ── Unggah SATU berkas — dipakai FeaturedImagePicker, GalleryPicker, dll.
+  // Jangan diubah. Field-nya bernama "file".
   @Post('upload')
   @UseInterceptors(FileInterceptor('file'))
   upload(
@@ -42,6 +45,43 @@ export class MediaController {
     @Body('alt') alt?: string,
   ) {
     return this.mediaService.upload(file, userId, alt);
+  }
+
+  // ── Unggah BANYAK berkas sekaligus. Field-nya bernama "files".
+  @Post('upload-multiple')
+  @UseInterceptors(FilesInterceptor('files', 20))
+  async uploadMany(
+    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser('id') userId: string,
+  ) {
+    if (!files || files.length === 0) {
+      throw new BadRequestException('Tidak ada berkas yang dikirim');
+    }
+
+    const berhasil: any[] = [];
+    const gagal: { filename: string; alasan: string }[] = [];
+
+    // Berurutan, bukan Promise.all — lihat penjelasan di bawah.
+    for (const file of files) {
+      if (file.size > MAX_FILE_SIZE) {
+        gagal.push({
+          filename: file.originalname,
+          alasan: `Ukuran melebihi ${Math.round(MAX_FILE_SIZE / 1024 / 1024)} MB`,
+        });
+        continue;
+      }
+
+      try {
+        berhasil.push(await this.mediaService.upload(file, userId));
+      } catch (err: any) {
+        gagal.push({
+          filename: file.originalname,
+          alasan: err?.message ?? 'Gagal diproses',
+        });
+      }
+    }
+
+    return { berhasil, gagal };
   }
 
   @Get()

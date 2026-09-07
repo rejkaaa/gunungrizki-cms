@@ -17,11 +17,23 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { UsersModule } from './modules/users/users.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { TrashModule } from './modules/trash/trash.module';
+import { validateEnv } from './common/utils/validate-env';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60000, limit: 100 }]),
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      // ConfigModule memuat .env lebih dulu, lalu validasi dijalankan
+      // sebelum module aplikasi lain diinisialisasi.
+      validate: (config) => {
+        validateEnv();
+        return config;
+      },
+    }),
     ServeStaticModule.forRoot({
       rootPath: join(process.cwd(), 'uploads'),
       serveRoot: '/uploads',
@@ -44,6 +56,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     AuditModule,
     UsersModule,
     DashboardModule,
+    TrashModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

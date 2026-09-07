@@ -1,9 +1,18 @@
 import type { MetadataRoute } from "next";
-import { getPublishedPosts } from "@/lib/api";
+import {
+  getPublishedPosts,
+  getCategories,
+  getPublishedProducts,
+} from "@/lib/api";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
-  const posts = await getPublishedPosts();
+
+  const [posts, categories, groupedProducts] = await Promise.all([
+    getPublishedPosts(),
+    getCategories(),
+    getPublishedProducts(),
+  ]);
 
   const halamanTetap = ["", "/artikel", "/produk", "/profil", "/laporan"].map(
     (path) => ({
@@ -14,6 +23,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   );
 
+  const halamanKategori = (categories ?? []).map((c) => ({
+    url: `${base}/artikel/kategori/${c.slug}`,
+    lastModified: new Date(),
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+  }));
+
   const halamanArtikel = (posts ?? []).map((post) => ({
     url: `${base}/artikel/${post.slug}`,
     lastModified: post.publishedAt ? new Date(post.publishedAt) : new Date(),
@@ -21,5 +37,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...halamanTetap, ...halamanArtikel];
+  const products = Object.values(groupedProducts ?? {}).flat();
+
+  const halamanProduk = products.map((product) => ({
+    url: `${base}/produk/${product.slug}`,
+    lastModified: new Date(),
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  }));
+
+  return [
+    ...halamanTetap,
+    ...halamanKategori,
+    ...halamanProduk,
+    ...halamanArtikel,
+  ];
 }

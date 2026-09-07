@@ -24,6 +24,9 @@ export type Media = {
   alt: string | null;
   width: number | null;
   height: number | null;
+  size?: number;
+  createdAt?: string;
+  uploadedBy?: { id: string; name: string } | null;
 };
 
 export type PostPayload = {

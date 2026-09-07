@@ -12,6 +12,16 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/artikel",
+        has: [{ type: "query", key: "kategori", value: "(?<slug>.*)" }],
+        destination: "/artikel/kategori/:slug",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

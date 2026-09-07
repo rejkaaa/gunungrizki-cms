@@ -6,6 +6,8 @@ import {
   Post,
   UseGuards,
   Ip,
+  Param,
+  Delete,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -28,5 +30,17 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: any) {
     return user;
+  }
+
+  @Get('sessions')
+  @UseGuards(JwtAuthGuard)
+  sessions(@CurrentUser('id') userId: string) {
+    return this.authService.daftarSesi(userId);
+  }
+
+  @Delete('sessions/:id')
+  @UseGuards(JwtAuthGuard)
+  cabutSesi(@CurrentUser('id') userId: string, @Param('id') sessionId: string) {
+    return this.authService.cabutSesi(userId, sessionId);
   }
 }

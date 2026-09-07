@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PostStatus, Role } from '@prisma/client';
+import { PostStatus, Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
@@ -26,7 +26,10 @@ export class PostsService {
   async findAll(page = 1, limit = 10, categoryId?: string) {
     const skip = (page - 1) * limit;
 
-    const where = categoryId ? { categoryId } : {};
+    const where = {
+      deletedAt: null,
+      ...(categoryId ? { categoryId } : {}),
+    };
 
     const [data, total] = await Promise.all([
       this.prisma.post.findMany({
@@ -53,6 +56,7 @@ export class PostsService {
     return this.prisma.post.findMany({
       where: {
         status: PostStatus.PUBLISHED,
+        deletedAt: null,
         ...(categorySlug ? { category: { slug: categorySlug } } : {}),
       },
       orderBy: { publishedAt: 'desc' },
@@ -82,10 +86,8 @@ export class PostsService {
       },
     });
 
-    if (!post) {
-      throw new NotFoundException(
-        `Artikel dengan slug "${slug}" tidak ditemukan`,
-      );
+    if (!post || post.deletedAt || post.status !== PostStatus.PUBLISHED) {
+      throw new NotFoundException('Artikel tidak ditemukan');
     }
 
     return post;
@@ -104,7 +106,9 @@ export class PostsService {
         },
       },
     });
-    if (!post) throw new NotFoundException('Artikel tidak ditemukan');
+    if (!post || post.deletedAt) {
+      throw new NotFoundException('Artikel tidak ditemukan');
+    }
     return post;
   }
 
@@ -271,23 +275,36 @@ export class PostsService {
   }
 
   async remove(id: string, userId: string, userRole: Role) {
-    const post = await this.prisma.post.delete({ where: { id } });
+    const post = await this.prisma.post.findUnique({ where: { id } });
+
+    if (!post || post.deletedAt) {
+      throw new NotFoundException('Artikel tidak ditemukan');
+    }
+
+    if (userRole !== Role.ADMIN && post.authorId !== userId) {
+      throw new ForbiddenException('Anda hanya bisa menghapus artikel sendiri');
+    }
+
+    await this.prisma.post.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedById: userId },
+    });
 
     await this.audit.catat({
       action: AuditAction.DELETE,
       entity: 'Post',
       entityId: id,
-      summary: `Menghapus artikel: ${post.title}`,
+      summary: `Memindahkan artikel ke tempat sampah: ${post.title}`,
       userId,
     });
 
-    return { message: 'Artikel berhasil dihapus' };
+    return { message: 'Artikel dipindahkan ke tempat sampah' };
   }
 
   async generatePreviewToken(id: string, userId: string, userRole: Role) {
     const post = await this.prisma.post.findUnique({ where: { id } });
 
-    if (!post) {
+    if (!post || post.deletedAt) {
       throw new NotFoundException('Artikel tidak ditemukan');
     }
 
@@ -334,10 +351,160 @@ export class PostsService {
       },
     });
 
-    if (!post) {
+    if (!post || post.deletedAt) {
       throw new NotFoundException('Tautan pratinjau tidak berlaku');
     }
 
     return post;
+  }
+
+  // search artikel web
+  async searchPublished(params: {
+    q?: string;
+    categorySlug?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const page = params.page ?? 1;
+    const limit = params.limit ?? 9;
+    const skip = (page - 1) * limit;
+
+    const q = params.q?.trim();
+
+    const where: Prisma.PostWhereInput = {
+      status: PostStatus.PUBLISHED,
+      deletedAt: null,
+      ...(params.categorySlug
+        ? { category: { slug: params.categorySlug } }
+        : {}),
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: 'insensitive' } },
+              { excerpt: { contains: q, mode: 'insensitive' } },
+              { content: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+
+    const [data, total] = await Promise.all([
+      this.prisma.post.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { publishedAt: 'desc' },
+        include: {
+          author: { select: { id: true, name: true } },
+          featuredImage: true,
+          category: { select: { id: true, name: true, slug: true } },
+        },
+      }),
+      this.prisma.post.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async findRelated(postId: string, limit = 3) {
+    const post = await this.prisma.post.findUnique({
+      where: { id: postId },
+      select: { categoryId: true, deletedAt: true },
+    });
+
+    if (!post || post.deletedAt) return [];
+
+    const include = {
+      featuredImage: true,
+      author: { select: { id: true, name: true } },
+      category: { select: { id: true, name: true, slug: true } },
+    };
+
+    const sekategori = post.categoryId
+      ? await this.prisma.post.findMany({
+          where: {
+            status: PostStatus.PUBLISHED,
+            deletedAt: null,
+            categoryId: post.categoryId,
+            id: { not: postId },
+          },
+          orderBy: { publishedAt: 'desc' },
+          take: limit,
+          include,
+        })
+      : [];
+
+    if (sekategori.length >= limit) return sekategori;
+
+    const pelengkap = await this.prisma.post.findMany({
+      where: {
+        status: PostStatus.PUBLISHED,
+        deletedAt: null,
+        id: {
+          not: postId,
+          notIn: sekategori.map((item) => item.id),
+        },
+      },
+      orderBy: { publishedAt: 'desc' },
+      take: limit - sekategori.length,
+      include,
+    });
+    return [...sekategori, ...pelengkap];
+  }
+
+  async findTrash() {
+    return this.prisma.post.findMany({
+      where: { deletedAt: { not: null } },
+      orderBy: { deletedAt: 'desc' },
+      include: {
+        author: { select: { id: true, name: true } },
+      },
+    });
+  }
+
+  async restore(id: string, userId: string) {
+    const post = await this.prisma.post.findUnique({ where: { id } });
+
+    if (!post || !post.deletedAt) {
+      throw new NotFoundException('Artikel tidak ada di tempat sampah');
+    }
+
+    await this.prisma.post.update({
+      where: { id },
+      data: { deletedAt: null, deletedById: null },
+    });
+
+    await this.audit.catat({
+      action: AuditAction.RESTORE,
+      entity: 'Post',
+      entityId: id,
+      summary: `Memulihkan artikel: ${post.title}`,
+      userId,
+    });
+
+    return { message: 'Artikel dipulihkan' };
+  }
+
+  async hapusPermanen(id: string, userId: string) {
+    const post = await this.prisma.post.findUnique({ where: { id } });
+
+    if (!post || !post.deletedAt) {
+      throw new NotFoundException('Artikel tidak ada di tempat sampah');
+    }
+
+    await this.prisma.post.delete({ where: { id } });
+
+    await this.audit.catat({
+      action: AuditAction.DELETE,
+      entity: 'Post',
+      entityId: id,
+      summary: `Menghapus permanen artikel: ${post.title}`,
+      userId,
+    });
+
+    return { message: 'Artikel dihapus permanen' };
   }
 }

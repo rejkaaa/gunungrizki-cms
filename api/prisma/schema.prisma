@@ -39,6 +39,7 @@ enum AuditAction {
   LOGIN
   LOGIN_FAILED
   RESTORE
+  EXPORT
 }
 
 model User {
@@ -75,6 +76,9 @@ model Post {
   updatedAt    DateTime   @updatedAt
   previewToken String?    @unique
 
+  deletedAt   DateTime?
+  deletedById String?
+
   authorId String
   author   User   @relation(fields: [authorId], references: [id])
 
@@ -87,7 +91,7 @@ model Post {
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
-  @@index([status, publishedAt])
+  @@index([status, publishedAt, deletedAt])
   @@map("posts")
 }
 
@@ -156,6 +160,9 @@ model Page {
   metaTitle       String?
   metaDescription String?
 
+  deletedAt   DateTime?
+  deletedById String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -169,7 +176,7 @@ model Page {
   authorId String?
   author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
-  @@index([status, order])
+  @@index([status, order, deletedAt])
   @@map("pages")
 }
 
@@ -186,10 +193,13 @@ model Product {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  deletedAt   DateTime?
+  deletedById String?
+
   featuredImageId String?
   featuredImage   Media?  @relation("ProductImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
 
-  @@index([status, type, order])
+  @@index([status, type, order, deletedAt])
   @@map("products")
 }
 
@@ -207,10 +217,13 @@ model Document {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  deletedAt   DateTime?
+  deletedById String?
+
   uploadedById String?
   uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
 
-  @@index([status, category, year])
+  @@index([status, category, year, deletedAt])
   @@map("documents")
 }
 
@@ -267,11 +280,16 @@ model AuditLog {
 }
 
 model RefreshToken {
-  id        String    @id @default(uuid())
+  id String @id @default(uuid())
+
   tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime  @default(now())
+
+  userAgent String?
+  ipAddress String?
+
+  createdAt DateTime @default(now())
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

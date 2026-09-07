@@ -62,7 +62,7 @@ export function useCreatePage() {
       return res.data as PageDetail;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["pages"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
@@ -77,7 +77,7 @@ export function useUpdatePage(id: string) {
       return res.data as PageDetail;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["pages"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
@@ -89,7 +89,7 @@ export function useDeletePage() {
   return useMutation({
     mutationFn: (id: string) => api.delete(`/pages/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["pages"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });

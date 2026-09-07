@@ -20,6 +20,25 @@ export type Post = {
   category: { id: string; name: string; slug: string } | null;
 };
 
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  order: number;
+  _count?: { posts: number };
+};
+
+export type Paginated<T> = {
+  data: T[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
 export type PageNode = {
   id: string;
   title: string;
@@ -67,13 +86,6 @@ export type SliderItem = {
   order: number;
   isActive: boolean;
   image: Media;
-};
-
-export type Category = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
 };
 
 const API_URL = process.env.API_URL ?? "http://localhost:3000/api";
@@ -124,6 +136,10 @@ export function getPublishedPosts(kategori?: string) {
   return fetchJson<Post[]>(`/posts/published${qs}`);
 }
 
+export function getRelatedPosts(postId: string) {
+  return fetchJson<Post[]>(`/posts/${postId}/related`);
+}
+
 export function getPostBySlug(slug: string) {
   return fetchJson<Post>(`/posts/slug/${slug}`);
 }
@@ -161,4 +177,23 @@ export function getActiveSliders() {
 
 export function getCategories() {
   return fetchJson<Category[]>("/categories");
+}
+
+export function getCategoryBySlug(slug: string) {
+  return fetchJson<Category>(`/categories/slug/${slug}`);
+}
+
+export function searchPosts(params: {
+  q?: string;
+  kategori?: string;
+  page?: number;
+}) {
+  const qs = new URLSearchParams();
+
+  if (params.q) qs.set("q", params.q);
+  if (params.kategori) qs.set("kategori", params.kategori);
+  if (params.page && params.page > 1) qs.set("page", String(params.page));
+
+  const query = qs.toString();
+  return fetchJson<Paginated<Post>>(`/posts/search${query ? `?${query}` : ""}`);
 }

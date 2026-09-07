@@ -9,11 +9,16 @@ import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ALLOWED_FORMATS, FULL_WIDTH, IMAGE_SIZES } from './media.constants';
+import { ConflictException } from '@nestjs/common';
 
 @Injectable()
 export class MediaService {
   private readonly uploadDir = path.join(process.cwd(), 'uploads');
-  private readonly originalDir = path.join(this.uploadDir, 'originals');
+  private readonly originalDir = path.join(
+    process.cwd(),
+    'storage',
+    'originals',
+  );
 
   constructor(private prisma: PrismaService) {}
 
@@ -133,22 +138,18 @@ export class MediaService {
     });
   }
 
-  async remove(id: string) {
+  async remove(id: string, paksa = false) {
     const media = await this.findOne(id);
+    const { total, pemakaian } = await this.getUsage(id);
 
-    // Hapus baris database dulu, baru berkasnya
+    if (total > 0 && !paksa) {
+      throw new ConflictException({
+        message: `Gambar ini dipakai di ${total} tempat`,
+        pemakaian,
+      });
+    }
+
     await this.prisma.media.delete({ where: { id } });
-
-    const targets = [
-      path.join(this.uploadDir, `${media.storedName}.webp`),
-      ...Object.keys(IMAGE_SIZES).map((label) =>
-        path.join(this.uploadDir, `${media.storedName}-${label}.webp`),
-      ),
-    ];
-
-    await Promise.all(
-      targets.map((file) => fs.unlink(file).catch(() => undefined)),
-    );
 
     // Berkas asli bisa punya ekstensi apa saja
     for (const ext of ['jpg', 'png', 'webp']) {
@@ -158,5 +159,96 @@ export class MediaService {
     }
 
     return { message: 'Media berhasil dihapus' };
+  }
+  async getOriginalPath(id: string) {
+    const media = await this.findOne(id);
+
+    for (const ext of ['jpg', 'png', 'webp', 'heic']) {
+      const berkas = path.join(this.originalDir, `${media.storedName}.${ext}`);
+
+      try {
+        await fs.access(berkas);
+        return { path: berkas, filename: media.filename };
+      } catch {
+        continue;
+      }
+    }
+    throw new NotFoundException('Berkas asli tidak tersedia');
+  }
+  /** Cari di mana saja media ini dipakai. */
+  async getUsage(id: string) {
+    await this.findOne(id);
+
+    const [
+      sebagaiGambarArtikel,
+      diGaleriArtikel,
+      sebagaiGambarHalaman,
+      sebagaiGambarProduk,
+      diSlider,
+    ] = await Promise.all([
+      this.prisma.post.findMany({
+        where: { featuredImageId: id, deletedAt: null },
+        select: { id: true, title: true, status: true },
+      }),
+      this.prisma.postMedia.findMany({
+        where: {
+          mediaId: id,
+          post: { deletedAt: null },
+        },
+        select: { post: { select: { id: true, title: true, status: true } } },
+      }),
+      this.prisma.page.findMany({
+        where: { featuredImageId: id, deletedAt: null },
+        select: { id: true, title: true, status: true },
+      }),
+      this.prisma.product.findMany({
+        where: { featuredImageId: id, deletedAt: null },
+        select: { id: true, name: true, status: true },
+      }),
+      this.prisma.slider.findMany({
+        where: { imageId: id },
+        select: { id: true, title: true, isActive: true },
+      }),
+    ]);
+
+    const pemakaian = [
+      ...sebagaiGambarArtikel.map((p) => ({
+        jenis: 'Artikel' as const,
+        peran: 'Gambar utama',
+        id: p.id,
+        judul: p.title,
+        rute: `/artikel/${p.id}`,
+      })),
+      ...diGaleriArtikel.map((g) => ({
+        jenis: 'Artikel' as const,
+        peran: 'Galeri foto',
+        id: g.post.id,
+        judul: g.post.title,
+        rute: `/artikel/${g.post.id}`,
+      })),
+      ...sebagaiGambarHalaman.map((p) => ({
+        jenis: 'Halaman' as const,
+        peran: 'Gambar utama',
+        id: p.id,
+        judul: p.title,
+        rute: `/halaman/${p.id}`,
+      })),
+      ...sebagaiGambarProduk.map((p) => ({
+        jenis: 'Produk' as const,
+        peran: 'Gambar produk',
+        id: p.id,
+        judul: p.name,
+        rute: `/produk/${p.id}`,
+      })),
+      ...diSlider.map((s) => ({
+        jenis: 'Slider' as const,
+        peran: 'Gambar banner',
+        id: s.id,
+        judul: s.title ?? 'Banner tanpa judul',
+        rute: '/slider',
+      })),
+    ];
+
+    return { total: pemakaian.length, pemakaian };
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
@@ -35,8 +35,10 @@ export function ProductFormPage() {
   const [slug, setSlug] = useState("");
   const [summary, setSummary] = useState("");
   const [content, setContent] = useState("");
+  const [status, setStatus] = useState<"DRAFT" | "PUBLISHED">("DRAFT");
   const [order, setOrder] = useState(0);
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
+  const confirm = useConfirm();
 
   useEffect(() => {
     if (!product) return;
@@ -46,6 +48,7 @@ export function ProductFormPage() {
     setSlug(product.slug);
     setSummary(product.summary ?? "");
     setContent(product.content);
+    setStatus(product.status);
     setOrder(product.order);
     setFeaturedImage(product.featuredImage);
   }, [product]);
@@ -68,6 +71,9 @@ export function ProductFormPage() {
       } else {
         await createProduct.mutateAsync(payload);
       }
+      sudahDisimpan.current = true;
+      hapusDraft(kunciDraft);
+      setAdaPerubahan(false);
       toast.success(
         status === "PUBLISHED" ? "Produk diterbitkan" : "Draf tersimpan",
       );
@@ -77,22 +83,36 @@ export function ProductFormPage() {
     }
   }
 
-  const kunciDraft = id ?? "artikel-baru";
+  const kunciDraft = id ?? "produk-baru";
+  const sudahDisimpan = useRef(false);
   const [adaPerubahan, setAdaPerubahan] = useState(false);
   const [tawaranDraft, setTawaranDraft] = useState<{
     waktu: number;
     data: any;
   } | null>(null);
 
-  const isiForm = { title, excerpt, content, status, categoryId };
+  const isiForm = {
+    type,
+    name,
+    slug,
+    summary,
+    content,
+    status,
+    order,
+    featuredImageId: featuredImage?.id ?? null,
+  };
 
-  const { terakhirSimpan } = useAutosave(kunciDraft, isiForm, adaPerubahan);
+  const { terakhirSimpan } = useAutosave(
+    kunciDraft,
+    isiForm,
+    adaPerubahan && !sudahDisimpan.current,
+  );
   useBeforeUnload(adaPerubahan);
 
   // Tandai ada perubahan setiap field disentuh
   useEffect(() => {
-    if (title || content || excerpt) setAdaPerubahan(true);
-  }, [title, content, excerpt]);
+    if (name || content || summary || slug) setAdaPerubahan(true);
+  }, [name, content, summary, slug]);
 
   // Periksa draf tersimpan saat form dibuka
   useEffect(() => {
@@ -101,8 +121,8 @@ export function ProductFormPage() {
     if (!draft) return;
 
     // Untuk mode edit, hanya tawarkan kalau draf lebih baru dari data server
-    if (isEdit && post) {
-      const waktuServer = new Date(post.updatedAt ?? 0).getTime();
+    if (isEdit && product) {
+      const waktuServer = new Date(product.updatedAt ?? 0).getTime();
       if (draft.waktu <= waktuServer) {
         hapusDraft(kunciDraft);
         return;
@@ -110,19 +130,36 @@ export function ProductFormPage() {
     }
 
     setTawaranDraft(draft);
-  }, [kunciDraft, isEdit, post]);
+  }, [kunciDraft, isEdit, product]);
 
   function pulihkanDraft() {
     if (!tawaranDraft) return;
 
     const d = tawaranDraft.data;
-    setTitle(d.title ?? "");
-    setExcerpt(d.excerpt ?? "");
+    setType(d.type ?? "TABUNGAN");
+    setName(d.name ?? "");
+    setSlug(d.slug ?? "");
+    setSummary(d.summary ?? "");
     setContent(d.content ?? "");
     setStatus(d.status ?? "DRAFT");
-    setCategoryId(d.categoryId ?? "");
+    setOrder(d.order ?? 0);
     setTawaranDraft(null);
     toast.info("Draf dipulihkan");
+  }
+
+  async function kembali() {
+    if (adaPerubahan) {
+      const setuju = await confirm({
+        judul: "Tinggalkan halaman ini?",
+        pesan:
+          "Perubahan yang belum disimpan akan tetap tersimpan sebagai draf otomatis.",
+        teksSetuju: "Tinggalkan",
+      });
+
+      if (!setuju) return;
+    }
+
+    navigate("/produk");
   }
 
   const saving = createProduct.isPending || updateProduct.isPending;
@@ -134,7 +171,7 @@ export function ProductFormPage() {
   return (
     <div className="p-8">
       <button
-        onClick={() => navigate("/produk")}
+        onClick={kembali}
         className="mb-4 flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700"
       >
         <ArrowLeft size={16} />
@@ -191,6 +228,33 @@ export function ProductFormPage() {
             </p>
           </div>
 
+          {tawaranDraft && (
+            <div className="flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-4 py-3">
+              <p className="text-sm text-amber-900">
+                Ada draf produk yang belum tersimpan.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    hapusDraft(kunciDraft);
+                    setTawaranDraft(null);
+                  }}
+                  className="rounded-md px-3 py-1.5 text-sm text-amber-800 hover:bg-amber-100"
+                >
+                  Abaikan
+                </button>
+                <button
+                  type="button"
+                  onClick={pulihkanDraft}
+                  className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+                >
+                  Pulihkan
+                </button>
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
               Deskripsi lengkap
@@ -241,6 +305,14 @@ export function ProductFormPage() {
           </div>
 
           <div className="space-y-2">
+            {terakhirSimpan && (
+              <p className="text-xs text-slate-400">
+                Tersimpan otomatis {terakhirSimpan.toLocaleTimeString("id-ID", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </p>
+            )}
             <button
               onClick={() => save("DRAFT")}
               disabled={saving || !name}

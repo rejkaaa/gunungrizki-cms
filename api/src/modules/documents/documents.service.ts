@@ -72,13 +72,14 @@ export class DocumentsService {
   async findAll() {
     return this.prisma.document.findMany({
       orderBy: [{ year: 'desc' }, { category: 'asc' }],
+      where: { deletedAt: null },
     });
   }
 
   /** Dikelompokkan per tahun, terbaru dulu. */
   async findPublishedByYear() {
     const semua = await this.prisma.document.findMany({
-      where: { status: PostStatus.PUBLISHED },
+      where: { status: PostStatus.PUBLISHED, deletedAt: null },
       orderBy: [{ year: 'desc' }, { category: 'asc' }, { title: 'asc' }],
     });
 
@@ -93,7 +94,7 @@ export class DocumentsService {
   async findOne(id: string) {
     const doc = await this.prisma.document.findUnique({ where: { id } });
 
-    if (!doc) {
+    if (!doc || doc.deletedAt) {
       throw new NotFoundException('Dokumen tidak ditemukan');
     }
 
@@ -150,6 +151,59 @@ export class DocumentsService {
   async remove(id: string, userId: string) {
     const doc = await this.findOne(id);
 
+    await this.prisma.document.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedById: userId },
+    });
+
+    await this.audit.catat({
+      action: AuditAction.DELETE,
+      entity: 'Document',
+      entityId: id,
+      summary: `Memindahkan dokumen ke tempat sampah: ${doc.title} (${doc.year})`,
+      userId,
+    });
+
+    return { message: 'Dokumen dipindahkan ke tempat sampah' };
+  }
+
+  async findTrash() {
+    return this.prisma.document.findMany({
+      where: { deletedAt: { not: null } },
+      orderBy: { deletedAt: 'desc' },
+    });
+  }
+
+  async restore(id: string, userId: string) {
+    const doc = await this.prisma.document.findUnique({ where: { id } });
+
+    if (!doc || !doc.deletedAt) {
+      throw new NotFoundException('Dokumen tidak ada di tempat sampah');
+    }
+
+    await this.prisma.document.update({
+      where: { id },
+      data: { deletedAt: null, deletedById: null },
+    });
+
+    await this.audit.catat({
+      action: AuditAction.RESTORE,
+      entity: 'Document',
+      entityId: id,
+      summary: `Memulihkan dokumen: ${doc.title} (${doc.year})`,
+      userId,
+    });
+
+    return { message: 'Dokumen dipulihkan' };
+  }
+
+  async hapusPermanen(id: string, userId: string) {
+    const doc = await this.prisma.document.findUnique({ where: { id } });
+
+    if (!doc || !doc.deletedAt) {
+      throw new NotFoundException('Dokumen tidak ada di tempat sampah');
+    }
+
     await this.prisma.document.delete({ where: { id } });
 
     await fs
@@ -160,10 +214,10 @@ export class DocumentsService {
       action: AuditAction.DELETE,
       entity: 'Document',
       entityId: id,
-      summary: `Menghapus dokumen: ${doc.title} (${doc.year})`,
+      summary: `Menghapus permanen dokumen: ${doc.title} (${doc.year})`,
       userId,
     });
 
-    return { message: 'Dokumen berhasil dihapus' };
+    return { message: 'Dokumen dihapus permanen' };
   }
 }

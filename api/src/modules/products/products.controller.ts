@@ -31,6 +31,12 @@ export class ProductsController {
     return this.productsService.findBySlug(slug);
   }
 
+  @Get('trash')
+  @UseGuards(JwtAuthGuard)
+  findTrash() {
+    return this.productsService.findTrash();
+  }
+
   @Get()
   @UseGuards(JwtAuthGuard)
   findAll() {
@@ -57,6 +63,25 @@ export class ProductsController {
     @CurrentUser('id') userId: string,
   ) {
     return this.productsService.update(id, dto, userId);
+  }
+
+  @Post(':id/restore')
+  @UseGuards(JwtAuthGuard)
+  restore(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.productsService.restore(id, userId);
+  }
+
+  @Delete(':id/permanent')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  hapusPermanen(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.productsService.hapusPermanen(id, userId);
   }
 
   @Delete(':id')

@@ -63,7 +63,7 @@ export class PagesService {
       where: { id: parentId },
     });
 
-    if (!parent) {
+    if (!parent || parent.deletedAt) {
       throw new BadRequestException('Halaman induk tidak ditemukan');
     }
 
@@ -73,7 +73,7 @@ export class PagesService {
 
     if (selfId) {
       const punyaAnak = await this.prisma.page.count({
-        where: { parentId: selfId },
+        where: { parentId: selfId, deletedAt: null },
       });
 
       if (punyaAnak > 0) {
@@ -119,6 +119,7 @@ export class PagesService {
   /** Daftar bertingkat untuk panel admin. */
   async findTree() {
     const semua = await this.prisma.page.findMany({
+      where: { deletedAt: null },
       orderBy: [{ order: 'asc' }, { title: 'asc' }],
       select: RINGKAS,
     });
@@ -134,7 +135,7 @@ export class PagesService {
   /** Hanya halaman terbit, untuk navigasi situs publik. */
   async findPublishedTree() {
     const semua = await this.prisma.page.findMany({
-      where: { status: PostStatus.PUBLISHED },
+      where: { status: PostStatus.PUBLISHED, deletedAt: null },
       orderBy: [{ order: 'asc' }, { title: 'asc' }],
       select: RINGKAS,
     });
@@ -156,7 +157,7 @@ export class PagesService {
       },
     });
 
-    if (!page) {
+    if (!page || page.deletedAt) {
       throw new NotFoundException('Halaman tidak ditemukan');
     }
 
@@ -170,14 +171,21 @@ export class PagesService {
         featuredImage: true,
         parent: { select: { id: true, title: true, slug: true } },
         children: {
-          where: { status: PostStatus.PUBLISHED },
+          where: {
+            status: PostStatus.PUBLISHED,
+            deletedAt: null,
+          },
           orderBy: { order: 'asc' },
           select: { id: true, title: true, slug: true },
         },
       },
     });
 
-    if (!page || page.status !== PostStatus.PUBLISHED) {
+    if (
+      !page ||
+      page.deletedAt ||
+      page.status !== PostStatus.PUBLISHED
+    ) {
       throw new NotFoundException('Halaman tidak ditemukan');
     }
 
@@ -187,7 +195,7 @@ export class PagesService {
   async update(id: string, dto: UpdatePageDto, userId: string) {
     const page = await this.prisma.page.findUnique({ where: { id } });
 
-    if (!page) {
+    if (!page || page.deletedAt) {
       throw new NotFoundException('Halaman tidak ditemukan');
     }
 
@@ -240,23 +248,84 @@ export class PagesService {
       throw new NotFoundException('Halaman tidak ditemukan');
     }
 
-    await this.prisma.page.delete({ where: { id } });
+    await this.prisma.page.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedById: userId },
+    });
     await this.audit.catat({
       action: AuditAction.DELETE,
       entity: 'Page',
       entityId: id,
       summary:
         page._count.children > 0
-          ? `Menghapus halaman: ${page.title} (${page._count.children} sub-halaman naik ke tingkat atas)`
-          : `Menghapus halaman: ${page.title}`,
+        ? `Memindahkan halaman ke tempat sampah: ${page.title} (${page._count.children} sub-halaman naik ke tingkat atas)`
+        : `Memindahkan halaman ke tempat sampah: ${page.title}`,
       userId,
     });
 
     return {
       message:
         page._count.children > 0
-          ? `Halaman dihapus. ${page._count.children} sub-halaman kini menjadi halaman tingkat atas.`
-          : 'Halaman berhasil dihapus',
+          ? `Halaman dipindahkan ke tempat sampah. ${page._count.children} sub-halaman kini menjadi halaman tingkat atas.`
+          : 'Halaman dipindahkan ke tempat sampah',
     };
+  }
+
+  async findTrash() {
+    return this.prisma.page.findMany({
+      where: { deletedAt: { not: null } },
+      orderBy: { deletedAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        deletedAt: true,
+        deletedById: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  async restore(id: string, userId: string) {
+    const page = await this.prisma.page.findUnique({ where: { id } });
+
+    if (!page || !page.deletedAt) {
+      throw new NotFoundException('Halaman tidak ada di tempat sampah');
+    }
+
+    await this.prisma.page.update({
+      where: { id },
+      data: { deletedAt: null, deletedById: null },
+    });
+
+    await this.audit.catat({
+      action: AuditAction.RESTORE,
+      entity: 'Page',
+      entityId: id,
+      summary: `Memulihkan halaman: ${page.title}`,
+      userId,
+    });
+
+    return { message: 'Halaman dipulihkan' };
+  }
+
+  async hapusPermanen(id: string, userId: string) {
+    const page = await this.prisma.page.findUnique({ where: { id } });
+
+    if (!page || !page.deletedAt) {
+      throw new NotFoundException('Halaman tidak ada di tempat sampah');
+    }
+
+    await this.prisma.page.delete({ where: { id } });
+
+    await this.audit.catat({
+      action: AuditAction.DELETE,
+      entity: 'Page',
+      entityId: id,
+      summary: `Menghapus permanen halaman: ${page.title}`,
+      userId,
+    });
+
+    return { message: 'Halaman dihapus permanen' };
   }
 }

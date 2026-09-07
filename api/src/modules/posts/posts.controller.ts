@@ -39,6 +39,31 @@ export class PostsController {
     return this.postsService.findBySlug(slug);
   }
 
+  //searchArtikel
+  @Get('search')
+  search(
+    @Query('q') q?: string,
+    @Query('kategori') kategori?: string,
+    @Query('page') page?: string,
+  ) {
+    return this.postsService.searchPublished({
+      q,
+      categorySlug: kategori,
+      page: page ? parseInt(page, 10) : 1,
+    });
+  }
+
+  @Get('trash')
+  @UseGuards(JwtAuthGuard)
+  findTrash() {
+    return this.postsService.findTrash();
+  }
+
+  @Get(':id/related')
+  findRelated(@Param('id') id: string) {
+    return this.postsService.findRelated(id);
+  }
+  
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   findOne(@Param('id') id: string) {
@@ -89,6 +114,25 @@ export class PostsController {
   @UseGuards(JwtAuthGuard)
   revokePreviewToken(@Param('id') id: string) {
     return this.postsService.revokePreviewToken(id);
+  }
+
+  @Post(':id/restore')
+  @UseGuards(JwtAuthGuard)
+  restore(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.postsService.restore(id, userId);
+  }
+
+  @Delete(':id/permanent')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  hapusPermanen(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.postsService.hapusPermanen(id, userId);
   }
 
   @Delete(':id')

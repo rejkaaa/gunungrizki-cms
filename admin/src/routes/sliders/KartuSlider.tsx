@@ -53,8 +53,10 @@ export function KartuSlider({ slider, index, total, onGeser }: Props) {
   async function simpan(payload: Record<string, unknown>) {
     try {
       await updateSlider.mutateAsync({ id: slider.id, ...payload });
+      return true;
     } catch (err) {
       toast.error(getApiErrorMessage(err));
+      return false;
     }
   }
 
@@ -191,7 +193,9 @@ export function KartuSlider({ slider, index, total, onGeser }: Props) {
             className="rounded p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
             onClick={async () => {
               const aktifBaru = !slider.isActive;
-              await simpan({ isActive: aktifBaru });
+              const berhasil = await simpan({ isActive: aktifBaru });
+              if (!berhasil) return;
+
               toast.success(
                 aktifBaru ? "Banner ditampilkan" : "Banner disembunyikan",
               );

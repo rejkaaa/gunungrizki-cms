@@ -33,6 +33,12 @@ export class PagesController {
     return this.pagesService.findBySlug(slug);
   }
 
+  @Get('trash')
+  @UseGuards(JwtAuthGuard)
+  findTrash() {
+    return this.pagesService.findTrash();
+  }
+
   // --- Perlu login ---
 
   @Get()
@@ -61,6 +67,25 @@ export class PagesController {
     @CurrentUser('id') userId: string,
   ) {
     return this.pagesService.update(id, dto, userId);
+  }
+
+  @Post(':id/restore')
+  @UseGuards(JwtAuthGuard)
+  restore(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.pagesService.restore(id, userId);
+  }
+
+  @Delete(':id/permanent')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  hapusPermanen(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.pagesService.hapusPermanen(id, userId);
   }
 
   @Delete(':id')

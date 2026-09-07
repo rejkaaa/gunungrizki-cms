@@ -32,7 +32,7 @@ export function ArticleCard({ post }: { post: Post }) {
             <time
               dateTime={post.publishedAt}
               className="text-xs text-slate-500"
-            >
+            > 
               {new Date(post.publishedAt).toLocaleDateString("id-ID", {
                 day: "numeric",
                 month: "long",

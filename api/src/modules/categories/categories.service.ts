@@ -8,7 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { slugify } from '../../common/utils/slug.util';
-import { AuditAction } from '@prisma/client';
+import { AuditAction, PostStatus } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 
 @Injectable()
@@ -55,12 +55,32 @@ export class CategoriesService {
   async findAll() {
     return this.prisma.category.findMany({
       orderBy: [{ order: 'asc' }, { name: 'asc' }],
-      include: { _count: { select: { posts: true } } },
+      include: {
+        _count: {
+          select: {
+            posts: { where: { deletedAt: null } },
+          },
+        },
+      },
     });
   }
 
-  async findBySlug(slug: string) {
-    const category = await this.prisma.category.findUnique({ where: { slug } });
+    async findBySlug(slug: string) {
+    const category = await this.prisma.category.findUnique({
+      where: { slug },
+      include: {
+        _count: {
+          select: {
+            posts: {
+              where: {
+                status: PostStatus.PUBLISHED,
+                deletedAt: null,
+              },
+            },
+          },
+        },
+      },
+    });
 
     if (!category) {
       throw new NotFoundException('Kategori tidak ditemukan');
@@ -144,4 +164,6 @@ export class CategoriesService {
           : 'Kategori berhasil dihapus',
     };
   }
+
+  
 }

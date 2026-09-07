@@ -67,7 +67,7 @@ export function useCreateDocument() {
       return res.data as DocumentItem;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["documents"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
@@ -89,7 +89,7 @@ export function useUpdateDocument(id: string) {
       return res.data as DocumentItem;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["documents"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
@@ -101,7 +101,7 @@ export function useDeleteDocument() {
   return useMutation({
     mutationFn: (id: string) => api.delete(`/documents/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["documents"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });

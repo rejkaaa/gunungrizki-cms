@@ -1,7 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import {
   FileText,
-  Image,
   LogOut,
   Package,
   FileArchive,
@@ -10,8 +9,10 @@ import {
   GalleryHorizontal,
   Tags,
   LayoutDashboard,
+  Trash2,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
+import { Monitor } from "lucide-react";
 
 export function AppLayout() {
   const { user, logout } = useAuth();
@@ -19,15 +20,17 @@ export function AppLayout() {
   const menu = [
     { to: "/", label: "Beranda", icon: LayoutDashboard },
     { to: "/artikel", label: "Artikel", icon: FileText },
-    { to: "/media", label: "Media", icon: Image },
+    // { to: "/media", label: "Media", icon: Image },
     { to: "/halaman", label: "Halaman", icon: FileStack },
     { to: "/produk", label: "Produk", icon: Package },
     { to: "/laporan", label: "Laporan", icon: FileArchive },
     { to: "/slider", label: "Slider", icon: GalleryHorizontal },
     { to: "/kategori", label: "Kategori", icon: Tags },
+    { to: "/sesi", label: "Sesi Aktif", icon: Monitor },
   ];
 
   if (user?.role === "ADMIN") {
+    menu.push({ to: "/tempat-sampah", label: "Tempat Sampah", icon: Trash2 });
     menu.push({ to: "/aktivitas", label: "Aktivitas", icon: ScrollText });
   }
   return (

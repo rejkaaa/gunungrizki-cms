@@ -1,11 +1,13 @@
 import { useState } from "react";
+import { Download } from "lucide-react";
 import {
   useAuditLogs,
   LABEL_AKSI,
   WARNA_AKSI,
   LABEL_ENTITAS,
 } from "@/features/audit/useAuditLogs";
-import { getApiErrorMessage } from "@/lib/api";
+import { exportAuditLogs, getApiErrorMessage } from "@/lib/api";
+import { toast } from "sonner";
 
 function formatWaktu(iso: string) {
   return new Date(iso).toLocaleString("id-ID", {
@@ -17,16 +19,60 @@ function formatWaktu(iso: string) {
   });
 }
 
+function tanggalHariIni() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function tanggalAwalTahun() {
+  return `${new Date().getFullYear()}-01-01`;
+}
+
 export function AuditLogPage() {
   const [page, setPage] = useState(1);
   const [entity, setEntity] = useState("");
   const [action, setAction] = useState("");
+  const [dari, setDari] = useState(tanggalAwalTahun);
+  const [sampai, setSampai] = useState(tanggalHariIni);
+  const [sedangEkspor, setSedangEkspor] = useState(false);
 
   const { data, isLoading, isError, error } = useAuditLogs({
     page,
     entity,
     action,
   });
+
+  async function unduhCsv() {
+    if (!dari || !sampai) {
+      toast.error("Tentukan tanggal mulai dan tanggal akhir");
+      return;
+    }
+
+    if (dari > sampai) {
+      toast.error("Tanggal mulai tidak boleh setelah tanggal akhir");
+      return;
+    }
+
+    setSedangEkspor(true);
+
+    try {
+      const response = await exportAuditLogs(dari, sampai);
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `audit-log-${dari}-sd-${sampai}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      toast.success("Audit log berhasil diekspor");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    } finally {
+      setSedangEkspor(false);
+    }
+  }
 
   return (
     <div className="p-8">
@@ -37,6 +83,42 @@ export function AuditLogPage() {
         <p className="mt-1 text-sm text-slate-500">
           Riwayat perubahan konten dan aktivitas masuk sistem.
         </p>
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-slate-600">
+            Dari tanggal
+          </label>
+          <input
+            type="date"
+            value={dari}
+            onChange={(e) => setDari(e.target.value)}
+            className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-slate-600">
+            Sampai tanggal
+          </label>
+          <input
+            type="date"
+            value={sampai}
+            onChange={(e) => setSampai(e.target.value)}
+            className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={unduhCsv}
+          disabled={sedangEkspor}
+          className="flex items-center gap-2 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+        >
+          <Download size={16} />
+          {sedangEkspor ? "Menyiapkan..." : "Ekspor CSV"}
+        </button>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

@@ -33,11 +33,38 @@ export function useUploadMedia() {
       form.append("file", file);
 
       const res = await api.post("/media/upload", form);
+
+      // Endpoint upload tunggal mengembalikan object Media langsung.
       return res.data as Media;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
-      qc.invalidateQueries({ queryKey: ["dashboard"] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["media"] }),
   });
 }
+
+export function useDeleteMedia() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, paksa }: { id: string; paksa?: boolean }) =>
+      api.delete(`/media/${id}`, {
+        params: { paksa: paksa ? "true" : undefined },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["media"] }),
+  });
+}
+
+/**
+ * Mengunggah SATU berkas ke endpoint upload-multiple.
+ * Sengaja satu per satu supaya kemajuan tiap berkas terlihat di UI.
+ * Tidak memakai useMutation karena dipanggil di dalam loop manual.
+ */
+export async function unggahSatuBerkas(file: File) {
+  const form = new FormData();
+  form.append("files", file);
+
+  const res = await api.post("/media/upload-multiple", form);
+  return res.data as {
+    berhasil: Media[];
+    gagal: { filename: string; alasan: string }[];
+  }
+};

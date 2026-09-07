@@ -45,7 +45,7 @@ export function useCreateSlider() {
       return res.data as Slider;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["sliders"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
@@ -63,7 +63,7 @@ export function useUpdateSlider() {
       return res.data as Slider;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["sliders"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
@@ -108,7 +108,7 @@ export function useDeleteSlider() {
   return useMutation({
     mutationFn: (id: string) => api.delete(`/sliders/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["sliders"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });

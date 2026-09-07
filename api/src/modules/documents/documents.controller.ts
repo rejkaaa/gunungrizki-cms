@@ -34,6 +34,12 @@ export class DocumentsController {
     return this.documentsService.findPublishedByYear();
   }
 
+  @Get('trash')
+  @UseGuards(JwtAuthGuard)
+  findTrash() {
+    return this.documentsService.findTrash();
+  }
+
   @Get(':id/download')
   async download(@Param('id') id: string, @Res() res: Response) {
     const { path, filename } = await this.documentsService.getFilePath(id);
@@ -70,6 +76,25 @@ export class DocumentsController {
     @CurrentUser('id') userId: string,
   ) {
     return this.documentsService.update(id, dto, userId);
+  }
+
+  @Post(':id/restore')
+  @UseGuards(JwtAuthGuard)
+  restore(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.documentsService.restore(id, userId);
+  }
+
+  @Delete(':id/permanent')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  hapusPermanen(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.documentsService.hapusPermanen(id, userId);
   }
 
   @Delete(':id')

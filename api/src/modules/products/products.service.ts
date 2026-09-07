@@ -80,6 +80,7 @@ export class ProductsService {
 
   async findAll() {
     return this.prisma.product.findMany({
+      where: { deletedAt: null },
       orderBy: [{ type: 'asc' }, { order: 'asc' }],
       include: { featuredImage: true },
     });
@@ -88,7 +89,7 @@ export class ProductsService {
   /** Dikelompokkan per jenis, untuk situs publik. */
   async findPublishedGrouped() {
     const semua = await this.prisma.product.findMany({
-      where: { status: PostStatus.PUBLISHED },
+      where: { status: PostStatus.PUBLISHED, deletedAt: null },
       orderBy: [{ order: 'asc' }, { name: 'asc' }],
       include: { featuredImage: true },
     });
@@ -106,7 +107,7 @@ export class ProductsService {
       include: { featuredImage: true },
     });
 
-    if (!product) {
+    if (!product || product.deletedAt) {
       throw new NotFoundException('Produk tidak ditemukan');
     }
 
@@ -119,7 +120,11 @@ export class ProductsService {
       include: { featuredImage: true },
     });
 
-    if (!product || product.status !== PostStatus.PUBLISHED) {
+    if (
+      !product ||
+      product.deletedAt ||
+      product.status !== PostStatus.PUBLISHED
+    ) {
       throw new NotFoundException('Produk tidak ditemukan');
     }
 
@@ -129,7 +134,7 @@ export class ProductsService {
   async update(id: string, dto: UpdateProductDto, userId: string) {
     const product = await this.prisma.product.findUnique({ where: { id } });
 
-    if (!product) {
+    if (!product || product.deletedAt) {
       throw new NotFoundException('Produk tidak ditemukan');
     }
 
@@ -188,16 +193,70 @@ export class ProductsService {
   async remove(id: string, userId: string) {
     const product = await this.findOne(id);
 
+    await this.prisma.product.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedById: userId },
+    });
+
+    await this.audit.catat({
+      action: AuditAction.DELETE,
+      entity: 'Product',
+      entityId: id,
+      summary: `Memindahkan produk ${LABEL_TIPE[product.type]} ke tempat sampah: ${product.name}`,
+      userId,
+    });
+
+    return { message: 'Produk dipindahkan ke tempat sampah' };
+  }
+
+  async findTrash() {
+    return this.prisma.product.findMany({
+      where: { deletedAt: { not: null } },
+      orderBy: { deletedAt: 'desc' },
+      include: { featuredImage: true },
+    });
+  }
+
+  async restore(id: string, userId: string) {
+    const product = await this.prisma.product.findUnique({ where: { id } });
+
+    if (!product || !product.deletedAt) {
+      throw new NotFoundException('Produk tidak ada di tempat sampah');
+    }
+
+    await this.prisma.product.update({
+      where: { id },
+      data: { deletedAt: null, deletedById: null },
+    });
+
+    await this.audit.catat({
+      action: AuditAction.RESTORE,
+      entity: 'Product',
+      entityId: id,
+      summary: `Memulihkan produk: ${product.name}`,
+      userId,
+    });
+
+    return { message: 'Produk dipulihkan' };
+  }
+
+  async hapusPermanen(id: string, userId: string) {
+    const product = await this.prisma.product.findUnique({ where: { id } });
+
+    if (!product || !product.deletedAt) {
+      throw new NotFoundException('Produk tidak ada di tempat sampah');
+    }
+
     await this.prisma.product.delete({ where: { id } });
 
     await this.audit.catat({
       action: AuditAction.DELETE,
       entity: 'Product',
       entityId: id,
-      summary: `Menghapus produk ${LABEL_TIPE[product.type]}: ${product.name}`,
+      summary: `Menghapus permanen produk: ${product.name}`,
       userId,
     });
 
-    return { message: 'Produk berhasil dihapus' };
+    return { message: 'Produk dihapus permanen' };
   }
 }

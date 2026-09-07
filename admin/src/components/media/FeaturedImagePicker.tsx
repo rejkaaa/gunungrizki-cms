@@ -14,6 +14,7 @@ type Props = {
   onChange: (media: Media | null) => void;
 };
 
+
 export function FeaturedImagePicker({ value, onChange }: Props) {
   const [open, setOpen] = useState(false);
 

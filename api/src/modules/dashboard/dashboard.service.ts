@@ -18,11 +18,21 @@ export class DashboardService {
       sliderAktif,
       artikelTerbaru,
     ] = await Promise.all([
-      this.prisma.post.count({ where: { status: PostStatus.PUBLISHED } }),
-      this.prisma.post.count({ where: { status: PostStatus.DRAFT } }),
-      this.prisma.page.count({ where: { status: PostStatus.PUBLISHED } }),
-      this.prisma.product.count({ where: { status: PostStatus.PUBLISHED } }),
-      this.prisma.document.count({ where: { status: PostStatus.PUBLISHED } }),
+      this.prisma.post.count({
+        where: { status: PostStatus.PUBLISHED, deletedAt: null },
+      }),
+      this.prisma.post.count({
+        where: { status: PostStatus.DRAFT, deletedAt: null },
+      }),
+      this.prisma.page.count({
+        where: { status: PostStatus.PUBLISHED, deletedAt: null },
+      }),
+      this.prisma.product.count({
+        where: { status: PostStatus.PUBLISHED, deletedAt: null },
+      }),
+      this.prisma.document.count({
+        where: { status: PostStatus.PUBLISHED, deletedAt: null },
+      }),
       this.prisma.media.count(),
       this.prisma.slider.count({ where: { isActive: true } }),
       this.prisma.post.findMany({
@@ -34,6 +44,7 @@ export class DashboardService {
           status: true,
           updatedAt: true,
         },
+        where: { deletedAt: null },
       }),
     ]);
 

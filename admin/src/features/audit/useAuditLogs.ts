@@ -7,7 +7,8 @@ export type AuditAction =
   | "DELETE"
   | "LOGIN"
   | "LOGIN_FAILED"
-  | "RESTORE";
+  | "RESTORE"
+  | "EXPORT";
 
 export type AuditLog = {
   id: string;
@@ -27,6 +28,7 @@ export const LABEL_AKSI: Record<AuditAction, string> = {
   LOGIN: "Masuk",
   LOGIN_FAILED: "Gagal masuk",
   RESTORE: "Memulihkan",
+  EXPORT: "Ekspor",
 };
 
 export const WARNA_AKSI: Record<AuditAction, string> = {
@@ -36,6 +38,7 @@ export const WARNA_AKSI: Record<AuditAction, string> = {
   LOGIN: "bg-slate-100 text-slate-600",
   LOGIN_FAILED: "bg-red-50 text-red-700",
   RESTORE: "bg-amber-50 text-amber-700",
+  EXPORT: "bg-violet-50 text-violet-700",
 };
 
 export const LABEL_ENTITAS: Record<string, string> = {
