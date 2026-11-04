@@ -1,53 +1,286 @@
+/* =====================================================================
+   globals.css — fondasi tampilan BPR Gunung Rizki (situs publik)
+   ---------------------------------------------------------------------
+   Isi file ini:
+   1. Tailwind (v4) — dipertahankan agar utilitas Tailwind tetap bisa dipakai.
+   2. Token desain (warna, jarak, easing) dengan awalan --gr-.
+   3. Gaya dasar body, seleksi teks, dan fokus keyboard.
+
+   Utility lintas halaman dan layout kategori produk ada di homepage.css.
+   Gaya section, header, footer, dan halaman artikel ada di CSS Modules.
+   Kedua stylesheet global diimpor di layout.tsx.
+
+   Palet berasal dari logo: biru #2B388F dan oranye #F48121.
+   Biru = suasana (tinta, garis kontur, footer). Oranye = satu-satunya penanda.
+   Oranye di latar terang SELALU memakai --gr-accent (#A75200); #F48121 asli
+   hanya untuk bidang kecil berisi (kontras di atas latar kabut cuma 2,2:1).
+
+   Token --gr mempertahankan palet terang situs yang sudah ada. Komponen desain
+   baru memakai token --rz di styles/tokens.css, termasuk dukungan tema gelap
+   dari preferensi sistem dan logo putih pada header.
+
+   Catatan: jika proyek memakai Tailwind v3, ganti baris @import pertama
+   dengan tiga direktif @tailwind (base, components, utilities).
+   ===================================================================== */
+
 @import "tailwindcss";
 
-.article-body {
-  color: #334155;
-  line-height: 1.8;
+:root {
+  /* ---- latar dan tinta ---- */
+  --gr-bg: #ecedef;           /* Fog Ground */
+  --gr-bg-2: #e1e3e7;         /* Fog Deep */
+  --gr-ink: #0c142d;          /* Navy Ink — 15,5:1 di atas Fog Ground */
+  --gr-ink-2: #50586c;        /* Navy Muted — 6,1:1 */
+  --gr-hair: rgba(12, 20, 45, 0.18);
+  --gr-hair-strong: rgba(12, 20, 45, 0.42);
+
+  /* ---- merek ---- */
+  --gr-brand-blue: #2b388f;   /* biru logo */
+  --gr-brand-orange: #f48121; /* oranye logo: bidang berisi saja */
+  --gr-accent: #a75200;       /* Orange Ink: teks/garis oranye di latar terang (4,7:1) */
+  --gr-on-accent: #ffffff;
+  --gr-line: #2b388f;         /* garis kontur */
+  --gr-link: #2b388f;         /* teks tautan (8,7:1) */
+
+  /* ---- tipografi (font dimuat lewat stylesheet di layout.tsx) ---- */
+  --font-archivo: "Archivo";
+  --font-dm-mono: "DM Mono";
+  --font-plus-jakarta: "Plus Jakarta Sans";
+  --gr-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --gr-mono: var(--font-dm-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ---- gerak dan jarak ---- */
+  --gr-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --gr-gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --gr-header-h: 3.5rem;
 }
+
+/* Agar utilitas Tailwind (font-sans, font-mono, text-brand-blue, dll.) sejalan. */
+@theme inline {
+  --font-sans: var(--gr-sans);
+  --font-mono: var(--gr-mono);
+  --font-serif: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --color-fog: var(--gr-bg);
+  --color-navy-ink: var(--gr-ink);
+  --color-brand-blue: var(--gr-brand-blue);
+  --color-brand-orange: var(--gr-brand-orange);
+  --color-orange-ink: var(--gr-accent);
+  /* Compatibility aliases for existing CMS pages and article layouts. */
+  --color-kertas: var(--gr-bg);
+  --color-basalt: var(--gr-ink);
+  --color-kabut: var(--gr-ink-2);
+  --color-navy: var(--gr-brand-blue);
+  --color-oranye-tombol: var(--gr-accent);
+}
+
+html {
+  color-scheme: light dark;
+  scroll-behavior: smooth; /* dipasangkan dengan data-scroll-behavior="smooth" di <html> (layout.tsx) */
+  scroll-padding-top: calc(var(--gr-header-h) + 1rem);
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--gr-ink-2) var(--gr-bg);
+  overflow-x: clip; /* menjaga elemen visual lebar penuh tetap di dalam viewport */
+}
+
+body {
+  margin: 0;
+  background: var(--gr-bg);
+  color: var(--gr-ink);
+  font-family: var(--gr-sans);
+  font-size: 1rem;
+  font-weight: 350;
+  line-height: 1.6;
+  caret-color: var(--gr-accent);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--gr-accent);
+  color: var(--gr-on-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gr-accent);
+  outline-offset: 4px;
+}
+
+/* Shared public-page shell. Tailwind max-width utilities remain available on the same element. */
+.editorial-shell,
+.static-page-shell {
+  width: min(100% - 2 * var(--gr-gutter), 72rem);
+  margin-inline: auto;
+}
+
+.editorial-shell.max-w-2xl,
+.static-page-shell.max-w-2xl {
+  max-width: 42rem;
+}
+
+.editorial-shell.max-w-4xl,
+.static-page-shell.max-w-4xl {
+  max-width: 56rem;
+}
+
+.editorial-shell.max-w-6xl,
+.static-page-shell.max-w-6xl {
+  max-width: 72rem;
+}
+
+.static-page-shell-layout {
+  /* Page Builder layouts use the full public viewport as their scaling reference. */
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.technical-label {
+  color: var(--gr-ink-2);
+  font-family: var(--gr-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Rich text from CMS: retain its semantic hierarchy and readable line length. */
+.article-body {
+  max-width: 72ch;
+  color: var(--gr-ink-2);
+  font-family: var(--font-plus-jakarta), "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
 .article-body p {
   margin: 1rem 0;
 }
+
+.article-body h2,
+.article-body h3,
+.article-body h4 {
+  color: var(--gr-ink);
+  font-family: var(--gr-sans);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
 .article-body h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin: 2rem 0 0.75rem;
-  color: #1e293b;
+  margin: 2.5rem 0 0.85rem;
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  font-weight: 500;
 }
+
 .article-body h3 {
-  font-size: 1.2rem;
-  font-weight: 600;
-  margin: 1.5rem 0 0.5rem;
-  color: #1e293b;
+  margin: 2rem 0 0.65rem;
+  font-size: 1.35rem;
+  font-weight: 500;
 }
+
+.article-body h4 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.article-body ul,
+.article-body ol {
+  margin: 1rem 0;
+  padding-inline-start: 1.5rem;
+}
+
 .article-body ul {
   list-style: disc;
-  padding-left: 1.5rem;
-  margin: 1rem 0;
 }
+
 .article-body ol {
   list-style: decimal;
-  padding-left: 1.5rem;
-  margin: 1rem 0;
 }
+
 .article-body li {
   margin: 0.35rem 0;
+  padding-inline-start: 0.2rem;
 }
+
 .article-body blockquote {
-  border-left: 3px solid #7dd3fc;
-  padding-left: 1.25rem;
-  color: #475569;
-  font-style: italic;
   margin: 1.5rem 0;
+  padding: 0.2rem 0 0.2rem 1.1rem;
+  border-inline-start: 2px solid var(--gr-brand-blue);
+  color: var(--gr-ink);
+  font-style: italic;
 }
+
 .article-body a {
-  color: #0369a1;
+  color: var(--gr-brand-blue);
   text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
-.article-body img {
+
+.article-body img,
+.article-body video {
   max-width: 100%;
   height: auto;
-  border-radius: 0.5rem;
+}
+
+.article-body img {
   margin: 1.5rem 0;
+}
+
+.article-body mark {
+  padding: 0.1em 0.2em;
+  background: #fce5d1;
+  color: var(--gr-ink);
+}
+
+.article-body pre {
+  margin: 1rem 0;
+  padding: 1rem;
+  overflow-x: auto;
+  background: var(--gr-ink);
+  color: var(--gr-bg);
+  font-family: var(--gr-mono);
+  font-size: 0.85em;
+}
+
+.article-body pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+.article-body code {
+  padding: 0.15em 0.3em;
+  background: var(--gr-bg-2);
+  font-family: var(--gr-mono);
+  font-size: 0.9em;
+}
+
+.article-body hr {
+  margin: 1.75rem 0;
+  border: 0;
+  border-top: 1px solid var(--gr-hair);
+}
+
+.article-body table {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.article-body th,
+.article-body td {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--gr-hair);
+  vertical-align: top;
+}
+
+.article-body th {
+  background: var(--gr-bg-2);
+  color: var(--gr-ink);
+  font-weight: 600;
 }
 
 .galeri-strip {
@@ -56,63 +289,4 @@
 
 .galeri-strip::-webkit-scrollbar {
   display: none;
-}
-
-/* Sorotan teks */
-.article-body mark {
-  padding: 0.1em 0.2em;
-  border-radius: 0.2em;
-}
-
-/* Blok kode */
-.article-body pre {
-  background: #1e293b;
-  color: #e2e8f0;
-  padding: 0.9rem 1rem;
-  border-radius: 0.4rem;
-  font-family: ui-monospace, monospace;
-  font-size: 0.85em;
-  overflow-x: auto;
-  margin: 1rem 0;
-}
-
-.article-body pre code {
-  background: none;
-  padding: 0;
-  color: inherit;
-}
-
-.article-body code {
-  background: #f1f5f9;
-  padding: 0.15em 0.35em;
-  border-radius: 0.25em;
-  font-size: 0.9em;
-}
-
-/* Garis pemisah */
-.article-body hr {
-  border: none;
-  border-top: 2px solid #e2e8f0;
-  margin: 1.5rem 0;
-}
-
-/* Tabel */
-.article-body table {
-  border-collapse: collapse;
-  width: 100%;
-  margin: 1rem 0;
-  table-layout: fixed;
-}
-
-.article-body th,
-.article-body td {
-  border: 1px solid #cbd5e1;
-  padding: 0.5rem 0.7rem;
-  vertical-align: top;
-}
-
-.article-body th {
-  background: #f1f5f9;
-  font-weight: 600;
-  text-align: left;
 }

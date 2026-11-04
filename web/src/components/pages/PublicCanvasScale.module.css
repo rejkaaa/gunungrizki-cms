@@ -1,0 +1,22 @@
+.viewport {
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  display: flex;
+  justify-content: center;
+  container-name: public-canvas-scale;
+  container-type: inline-size;
+}
+
+.canvas {
+  --public-canvas-width: 1920;
+  flex: 0 0 auto;
+  width: 1920px;
+}
+
+@container public-canvas-scale (max-width: 45.4375rem) {
+  .canvas {
+    --public-canvas-width: 390;
+    width: 390px;
+  }
+}

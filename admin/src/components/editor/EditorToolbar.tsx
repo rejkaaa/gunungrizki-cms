@@ -66,28 +66,28 @@ export function EditorToolbar({ editor, onSisipGambar }: Props) {
     <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 p-1.5">
       <Tombol
         aktif={editor.isActive('bold')}
-        onClick={() => editor.chain().focus().toggleBold().run()}
+        onClick={() => editor.chain().focus().toggleMark('bold').run()}
         title="Tebal"
       >
         <Bold size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('italic')}
-        onClick={() => editor.chain().focus().toggleItalic().run()}
+        onClick={() => editor.chain().focus().toggleMark('italic').run()}
         title="Miring"
       >
         <Italic size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('underline')}
-        onClick={() => editor.chain().focus().toggleUnderline().run()}
+        onClick={() => editor.chain().focus().toggleMark('underline').run()}
         title="Garis bawah"
       >
         <Underline size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('strike')}
-        onClick={() => editor.chain().focus().toggleStrike().run()}
+        onClick={() => editor.chain().focus().toggleMark('strike').run()}
         title="Coret"
       >
         <Strikethrough size={16} />
@@ -97,21 +97,39 @@ export function EditorToolbar({ editor, onSisipGambar }: Props) {
 
       <Tombol
         aktif={editor.isActive('heading', { level: 2 })}
-        onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+        onClick={() =>
+          editor
+            .chain()
+            .focus()
+            .toggleNode('heading', 'paragraph', { level: 2 })
+            .run()
+        }
         title="Judul bagian"
       >
         <Heading2 size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('heading', { level: 3 })}
-        onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+        onClick={() =>
+          editor
+            .chain()
+            .focus()
+            .toggleNode('heading', 'paragraph', { level: 3 })
+            .run()
+        }
         title="Subjudul"
       >
         <Heading3 size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('heading', { level: 4 })}
-        onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
+        onClick={() =>
+          editor
+            .chain()
+            .focus()
+            .toggleNode('heading', 'paragraph', { level: 4 })
+            .run()
+        }
         title="Subjudul kecil"
       >
         <Heading4 size={16} />
@@ -121,34 +139,36 @@ export function EditorToolbar({ editor, onSisipGambar }: Props) {
 
       <Tombol
         aktif={editor.isActive('bulletList')}
-        onClick={() => editor.chain().focus().toggleBulletList().run()}
+        onClick={() => editor.chain().focus().toggleList('bulletList', 'listItem').run()}
         title="Daftar"
       >
         <List size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('orderedList')}
-        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        onClick={() => editor.chain().focus().toggleList('orderedList', 'listItem').run()}
         title="Daftar bernomor"
       >
         <ListOrdered size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('blockquote')}
-        onClick={() => editor.chain().focus().toggleBlockquote().run()}
+        onClick={() => editor.chain().focus().toggleWrap('blockquote').run()}
         title="Kutipan"
       >
         <Quote size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('codeBlock')}
-        onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+        onClick={() => editor.chain().focus().toggleNode('codeBlock', 'paragraph').run()}
         title="Blok kode"
       >
         <Code size={16} />
       </Tombol>
       <Tombol
-        onClick={() => editor.chain().focus().setHorizontalRule().run()}
+        onClick={() =>
+          editor.chain().focus().insertContent({ type: 'horizontalRule' }).run()
+        }
         title="Garis pemisah"
       >
         <Minus size={16} />

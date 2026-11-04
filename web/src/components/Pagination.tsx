@@ -27,13 +27,13 @@ export function Pagination({ halaman, totalHalaman, basePath, query }: Props) {
 
   return (
     <nav
-      className="mt-10 flex items-center justify-center gap-1"
+      className="mt-12 flex flex-wrap items-center justify-center gap-1"
       aria-label="Navigasi halaman"
     >
       {halaman > 1 && (
         <Link
           href={url(halaman - 1)}
-          className="flex items-center gap-1 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:border-sky-300 hover:text-sky-700"
+          className="flex items-center gap-1 border border-[#c8d0cb] px-3 py-2 text-xs text-kabut transition-colors hover:border-oranye-tombol hover:text-oranye-tombol"
           rel="prev"
         >
           <ChevronLeft size={16} />
@@ -43,7 +43,7 @@ export function Pagination({ halaman, totalHalaman, basePath, query }: Props) {
 
       {nomor[0] > 1 && (
         <>
-          <Link href={url(1)} className="rounded-md px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
+          <Link href={url(1)} className="px-3 py-2 text-sm text-kabut hover:text-oranye-tombol">
             1
           </Link>
           {nomor[0] > 2 && <span className="px-1 text-slate-400">…</span>}
@@ -55,10 +55,10 @@ export function Pagination({ halaman, totalHalaman, basePath, query }: Props) {
           key={n}
           href={url(n)}
           aria-current={n === halaman ? 'page' : undefined}
-          className={`rounded-md px-3 py-2 text-sm ${
+          className={`border-b px-3 py-2 text-sm ${
             n === halaman
-              ? 'bg-sky-700 font-medium text-white'
-              : 'text-slate-600 hover:bg-slate-100'
+              ? 'border-oranye-tombol font-medium text-basalt'
+              : 'border-transparent text-kabut hover:text-basalt'
           }`}
         >
           {n}
@@ -72,7 +72,7 @@ export function Pagination({ halaman, totalHalaman, basePath, query }: Props) {
           )}
           <Link
             href={url(totalHalaman)}
-            className="rounded-md px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
+            className="px-3 py-2 text-sm text-kabut hover:text-oranye-tombol"
           >
             {totalHalaman}
           </Link>
@@ -82,7 +82,7 @@ export function Pagination({ halaman, totalHalaman, basePath, query }: Props) {
       {halaman < totalHalaman && (
         <Link
           href={url(halaman + 1)}
-          className="flex items-center gap-1 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:border-sky-300 hover:text-sky-700"
+          className="flex items-center gap-1 border border-[#c8d0cb] px-3 py-2 text-xs text-kabut transition-colors hover:border-oranye-tombol hover:text-oranye-tombol"
           rel="next"
         >
           Berikutnya

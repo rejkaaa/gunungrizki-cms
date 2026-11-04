@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
@@ -5,7 +6,12 @@ import Link from "next/link";
 import { getPostBySlug, getRelatedPosts, mediaUrl } from "@/lib/api";
 import { GaleriArtikel } from "@/components/GaleriArtikel";
 import { ShareButtons } from "@/components/ShareButtons";
-import { ArticleCard } from "@/components/ArticleCard";
+import ContourArt from "@/components/home/ContourArt";
+import ArtikelCard from "@/components/artikel/ArtikelCard";
+import { ReadProgress, TocNav } from "@/components/artikel/ArtikelReader";
+import s from "@/components/artikel/ArtikelDetail.module.css";
+import { PALETTES } from "@/lib/home-data";
+import { withHeadingIds } from "@/lib/artikel-toc";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,23 +23,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: "Artikel tidak ditemukan" };
   }
 
+  const judul = post.metaTitle ?? post.title;
   const description =
-    post.excerpt ?? post.content.replace(/<[^>]*>/g, "").slice(0, 155);
+    post.metaDescription ??
+    post.excerpt ??
+    post.content.replace(/<[^>]*>/g, "").slice(0, 155);
+  const gambar = post.ogImage ?? post.featuredImage;
 
   return {
-    title: post.title,
+    title: judul,
     description,
+    alternates: {
+      canonical: `/artikel/${post.slug}`,
+    },
     openGraph: {
-      title: post.title,
+      title: judul,
       description,
       type: "article",
       publishedTime: post.publishedAt ?? undefined,
-      images: post.featuredImage
-        ? [{ url: mediaUrl(post.featuredImage, "large") }]
-        : [],
+      images: gambar ? [{ url: mediaUrl(gambar, "large") }] : [],
     },
   };
 }
+
+const hash = (t: string) =>
+  [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 export default async function ArtikelDetailPage({ params }: Props) {
   const { slug } = await params;
@@ -43,68 +57,112 @@ export default async function ArtikelDetailPage({ params }: Props) {
   const terkait = await getRelatedPosts(post.id);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
-
   const url = `${siteUrl}/artikel/${post.slug}`;
+
+  const { html, headings } = withHeadingIds(post.content);
+  const pal = PALETTES[hash(post.slug) % PALETTES.length];
+  const vars = {
+    "--rz-bg1": pal.bg,
+    "--rz-ln": pal.line,
+    "--rz-hl": pal.hl,
+  } as CSSProperties;
+
   return (
-    <article className="mx-auto max-w-3xl px-4 py-12">
-      <Link href="/artikel" className="text-sm text-sky-700 hover:underline">
-        &larr; Semua artikel
-      </Link>
+    <article>
+      <ReadProgress targetId="isi-artikel" />
 
-      <h1 className="mt-4 text-3xl font-bold leading-tight text-slate-900">
-        {post.title}
-      </h1>
-
-      <div className="mt-3 flex items-center gap-3 text-sm text-slate-500">
-        {post.publishedAt && (
-          <time dateTime={post.publishedAt}>
-            {new Date(post.publishedAt).toLocaleDateString("id-ID", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
-          </time>
-        )}
-        <span>&bull;</span>
-        <span>{post.author.name}</span>
-      </div>
-
-      {post.featuredImage && (
-        <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-lg bg-slate-100">
-          <Image
-            src={mediaUrl(post.featuredImage, "large")}
-            alt={post.featuredImage.alt ?? post.title}
-            fill
-            sizes="(max-width: 768px) 100vw, 768px"
-            priority
-            className="object-cover"
-          />
+      <header
+        className={`${s.band} ${post.featuredImage ? "" : s.noCover}`}
+        style={vars}
+      >
+        <ContourArt
+          className={s.art}
+          viewBox="0 0 1600 700"
+          align="xMaxYMid slice"
+          cx={1250}
+          cy={360}
+          count={26}
+          step={34}
+          r0={30}
+          phase={(hash(post.slug) % 50) / 10}
+          sx={1.25}
+          highlight={[9, 17]}
+        />
+        <div className={s.bi}>
+          <Link href="/artikel" className={s.back}>
+            ← Semua artikel
+          </Link>
+          <h1>{post.title}</h1>
         </div>
-      )}
+      </header>
 
-      <div
-        className="article-body mt-8"
-        dangerouslySetInnerHTML={{ __html: post.content }}
-      />
+      <div className={s.rest}>
+        <div className={s.in}>
+          {post.featuredImage && (
+            <div className={s.cover}>
+              <Image
+                src={mediaUrl(post.featuredImage, "large")}
+                alt={post.featuredImage.alt ?? post.title}
+                fill
+                sizes="(max-width: 1250px) 100vw, 1250px"
+                priority
+                className={s.coverImg}
+              />
+            </div>
+          )}
 
-      {post.gallery && post.gallery.length > 0 && (
-        <GaleriArtikel foto={post.gallery.map((g) => g.media)} />
-      )}
-      {terkait && terkait.length > 0 && (
-        <section className="mt-16 border-t border-slate-200 pt-10">
-          <h2 className="mb-6 text-lg font-semibold text-slate-800">
-            Artikel lainnya
-          </h2>
+          <div className={s.grid}>
+            <aside className={s.side}>
+              <div className={s.meta}>
+                {post.category ? (
+                  <Link
+                    href={`/artikel/kategori/${post.category.slug}`}
+                    className={s.pill}
+                  >
+                    {post.category.name}
+                  </Link>
+                ) : null}
+                {post.publishedAt && (
+                  <time dateTime={post.publishedAt}>
+                    {new Date(post.publishedAt).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </time>
+                )}
+                <span>{post.author.name}</span>
+              </div>
+              <TocNav headings={headings} />
+            </aside>
 
-          <div className="grid gap-6 sm:grid-cols-3">
-            {terkait.map((item) => (
-              <ArticleCard key={item.id} post={item} />
-            ))}
+            <div className={s.main}>
+              <div
+                id="isi-artikel"
+                className={`article-body ${s.body}`}
+                dangerouslySetInnerHTML={{ __html: html }}
+              />
+
+              {post.gallery && post.gallery.length > 0 && (
+                <GaleriArtikel foto={post.gallery.map((g) => g.media)} />
+              )}
+
+              <ShareButtons judul={post.title} url={url} />
+            </div>
           </div>
-        </section>
-      )}
 
-      <ShareButtons judul={post.title} url={url} />
+          {terkait && terkait.length > 0 && (
+            <section className={s.rel} aria-labelledby="artikel-lainnya">
+              <h2 id="artikel-lainnya">Artikel lainnya</h2>
+              <div className={s.rg}>
+                {terkait.map((item, i) => (
+                  <ArtikelCard key={item.id} post={item} index={i} />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
     </article>
   );
 }

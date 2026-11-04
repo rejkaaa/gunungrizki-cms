@@ -14,7 +14,7 @@ import TableHeader from "@tiptap/extension-table-header";
 
 export const editorExtensions = [
   StarterKit.configure({
-    heading: { levels: [2, 3, 4] },
+    heading: { levels: [1, 2, 3, 4] },
   }),
 
   Link.configure({

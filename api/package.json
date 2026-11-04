@@ -21,7 +21,12 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "migrasi:baca-wxr": "ts-node scripts/migrasi/1-baca-wxr.ts",
+    "migrasi:unduh-media": "ts-node scripts/migrasi/2-unduh-media.ts",
+    "migrasi:impor-media": "ts-node scripts/migrasi/3-impor-media.ts",
+    "migrasi:impor-konten": "ts-node scripts/migrasi/4-impor-konten.ts",
+    "migrasi:verifikasi": "ts-node scripts/migrasi/5-verifikasi.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
@@ -66,6 +71,7 @@
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",
     "eslint-plugin-prettier": "^5.2.2",
+    "fast-xml-parser": "^5.11.1",
     "globals": "^17.0.0",
     "jest": "^30.0.0",
     "prettier": "^3.4.2",

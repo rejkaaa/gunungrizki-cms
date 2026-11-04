@@ -36,9 +36,12 @@ export function PostFormPage() {
 
   const [title, setTitle] = useState("");
   const [excerpt, setExcerpt] = useState("");
+  const [metaTitle, setMetaTitle] = useState("");
+  const [metaDescription, setMetaDescription] = useState("");
   const [content, setContent] = useState("");
   const [status, setStatus] = useState<"DRAFT" | "PUBLISHED">("DRAFT");
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
+  const [ogImage, setOgImage] = useState<Media | null>(null);
   const [gallery, setGallery] = useState<Media[]>([]);
   const confirm = useConfirm();
 
@@ -59,7 +62,16 @@ export function PostFormPage() {
     data: any;
   } | null>(null);
 
-  const isiForm = { title, excerpt, content, status, categoryId };
+  const isiForm = {
+    title,
+    excerpt,
+    metaTitle,
+    metaDescription,
+    content,
+    status,
+    categoryId,
+    ogImageId: ogImage?.id ?? null,
+  };
 
   const { terakhirSimpan } = useAutosave(
     kunciDraft,
@@ -71,8 +83,10 @@ export function PostFormPage() {
 
   // Tandai ada perubahan setiap field disentuh
   useEffect(() => {
-    if (title || content || excerpt) setAdaPerubahan(true);
-  }, [title, content, excerpt]);
+    if (title || content || excerpt || metaTitle || metaDescription) {
+      setAdaPerubahan(true);
+    }
+  }, [title, content, excerpt, metaTitle, metaDescription]);
 
   // Periksa draf tersimpan saat form dibuka
   useEffect(() => {
@@ -98,6 +112,8 @@ export function PostFormPage() {
     const d = tawaranDraft.data;
     setTitle(d.title ?? "");
     setExcerpt(d.excerpt ?? "");
+    setMetaTitle(d.metaTitle ?? "");
+    setMetaDescription(d.metaDescription ?? "");
     setContent(d.content ?? "");
     setStatus(d.status ?? "DRAFT");
     setCategoryId(d.categoryId ?? "");
@@ -111,9 +127,12 @@ export function PostFormPage() {
 
     setTitle(post.title);
     setExcerpt(post.excerpt ?? "");
+    setMetaTitle(post.metaTitle ?? "");
+    setMetaDescription(post.metaDescription ?? "");
     setContent(post.content);
     setStatus(post.status);
     setFeaturedImage(post.featuredImage);
+    setOgImage(post.ogImage);
     setCategoryId(post.category?.id ?? "");
     setGallery(post.gallery?.map((g) => g.media) ?? []);
   }, [post]);
@@ -124,9 +143,12 @@ export function PostFormPage() {
       slug: slug || undefined,
       content,
       excerpt: excerpt || undefined,
+      metaTitle: metaTitle || null,
+      metaDescription: metaDescription || null,
       status: nextStatus,
       categoryId: categoryId || null,
       featuredImageId: featuredImage?.id ?? null,
+      ogImageId: ogImage?.id ?? null,
       galleryIds: gallery.map((m) => m.id),
     };
 
@@ -322,6 +344,77 @@ export function PostFormPage() {
               </p>
             )}
           </div>
+
+          <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+            <div>
+              <p className="text-sm font-medium text-slate-700">
+                Optimasi mesin pencari
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Kosongkan untuk memakai judul dan ringkasan artikel.
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Meta title
+              </label>
+              <input
+                value={metaTitle}
+                onChange={(e) => setMetaTitle(e.target.value)}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+              />
+              <p
+                className={`mt-1 text-xs ${metaTitle.length > 60 ? "text-red-600" : metaTitle.length > 55 ? "text-amber-600" : "text-emerald-600"}`}
+              >
+                {metaTitle.length}/60 karakter
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Meta description
+              </label>
+              <textarea
+                value={metaDescription}
+                onChange={(e) => setMetaDescription(e.target.value)}
+                rows={3}
+                className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+              />
+              <p
+                className={`mt-1 text-xs ${metaDescription.length > 160 ? "text-red-600" : metaDescription.length > 145 ? "text-amber-600" : "text-emerald-600"}`}
+              >
+                {metaDescription.length}/160 karakter
+              </p>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-slate-600">
+                Pratinjau di Google
+              </p>
+              <div className="rounded-md border border-slate-200 p-3">
+                <p className="truncate text-xs text-slate-500">
+                  gunungrizki.co.id › artikel › {slug || "slug-artikel"}
+                </p>
+                <p className="mt-0.5 truncate text-base text-blue-800">
+                  {metaTitle || title || "Judul artikel"}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">
+                  {metaDescription ||
+                    excerpt ||
+                    "Deskripsi akan diambil dari ringkasan artikel."}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-medium text-slate-600">
+                Gambar Open Graph
+              </p>
+              <FeaturedImagePicker value={ogImage} onChange={setOgImage} />
+            </div>
+          </div>
+
           {isEdit && (
             <button
               type="button"

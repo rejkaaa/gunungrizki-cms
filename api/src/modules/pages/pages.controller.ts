@@ -12,6 +12,7 @@ import { Role } from '@prisma/client';
 import { PagesService } from './pages.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
+import { SaveStaticMenuLinkDto } from './dto/save-static-menu-link.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -28,6 +29,11 @@ export class PagesController {
     return this.pagesService.findPublishedTree();
   }
 
+  @Get('published-navigation')
+  findPublishedNavigation() {
+    return this.pagesService.findPublishedNavigation();
+  }
+
   @Get('slug/:slug')
   findBySlug(@Param('slug') slug: string) {
     return this.pagesService.findBySlug(slug);
@@ -37,6 +43,32 @@ export class PagesController {
   @UseGuards(JwtAuthGuard)
   findTrash() {
     return this.pagesService.findTrash();
+  }
+
+  @Get('static-links/catalog')
+  @UseGuards(JwtAuthGuard)
+  getStaticMenuLinkCatalog() {
+    return this.pagesService.getStaticMenuLinkCatalog();
+  }
+
+  @Post(':id/static-links')
+  @UseGuards(JwtAuthGuard)
+  saveStaticMenuLink(
+    @Param('id') id: string,
+    @Body() dto: SaveStaticMenuLinkDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.pagesService.saveStaticMenuLink(id, dto, userId);
+  }
+
+  @Delete(':id/static-links/:linkId')
+  @UseGuards(JwtAuthGuard)
+  removeStaticMenuLink(
+    @Param('id') id: string,
+    @Param('linkId') linkId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.pagesService.removeStaticMenuLink(id, linkId, userId);
   }
 
   // --- Perlu login ---

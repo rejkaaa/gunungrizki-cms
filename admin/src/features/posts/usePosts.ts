@@ -6,12 +6,15 @@ export type Post = {
   title: string;
   slug: string;
   excerpt: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
   content: string;
   status: "DRAFT" | "PUBLISHED";
   publishedAt: string | null;
   createdAt: string;
   author: { id: string; name: string };
   featuredImage: Media | null;
+  ogImage: Media | null;
   category: { id: string; name: string; slug: string } | null;
   updatedAt: string;
   gallery?: { order: number; media: Media }[];
@@ -35,6 +38,9 @@ export type PostPayload = {
   excerpt?: string;
   status?: "DRAFT" | "PUBLISHED";
   featuredImageId?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  ogImageId?: string | null;
 };
 
 export function usePosts(page: number, categoryId?: string) {

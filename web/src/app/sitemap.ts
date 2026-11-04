@@ -14,7 +14,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getPublishedProducts(),
   ]);
 
-  const halamanTetap = ["", "/artikel", "/produk", "/profil", "/laporan"].map(
+  const halamanTetap = [
+    "",
+    "/artikel",
+    "/produk/deposito",
+    "/produk/kredit",
+    "/produk/tabungan",
+    "/profil",
+    "/laporan",
+  ].map(
     (path) => ({
       url: `${base}${path}`,
       lastModified: new Date(),

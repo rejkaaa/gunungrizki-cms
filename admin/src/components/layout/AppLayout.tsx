@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
+  ChevronRight,
   FileText,
   LogOut,
   Package,
@@ -16,6 +17,8 @@ import { Monitor } from "lucide-react";
 
 export function AppLayout() {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
+  const isPageEditor = /^\/halaman\/(?:baru|[^/]+)$/.test(pathname);
 
   const menu = [
     { to: "/", label: "Beranda", icon: LayoutDashboard },
@@ -34,8 +37,8 @@ export function AppLayout() {
     menu.push({ to: "/aktivitas", label: "Aktivitas", icon: ScrollText });
   }
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="flex w-60 flex-col border-r border-slate-200 bg-white">
+    <div className={`flex min-h-screen bg-slate-50 ${isPageEditor ? "page-editor-app-shell" : ""}`}>
+      <aside className={`flex w-60 flex-col border-r border-slate-200 bg-white ${isPageEditor ? "page-editor-nav" : ""}`}>
         <div className="border-b border-slate-200 px-5 py-4">
           <p className="font-semibold text-slate-800">BPR Gunung Rizki</p>
           <p className="text-xs text-slate-500">Pengelola Konten</p>
@@ -76,9 +79,14 @@ export function AppLayout() {
             Keluar
           </button>
         </div>
+        {isPageEditor && (
+          <button type="button" className="page-editor-nav-handle" aria-label="Tampilkan navigasi admin">
+            <ChevronRight size={16} />
+          </button>
+        )}
       </aside>
 
-      <main className="flex-1 overflow-x-hidden">
+      <main className={`min-w-0 ${isPageEditor ? "w-full flex-none" : "flex-1 overflow-x-hidden"}`}>
         <Outlet />
       </main>
     </div>

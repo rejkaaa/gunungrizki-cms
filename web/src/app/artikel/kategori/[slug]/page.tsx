@@ -48,11 +48,12 @@ export default async function ArsipKategoriPage({
   if (!kategori) notFound();
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
-      <h1 className="text-2xl font-bold text-slate-800">{kategori.name}</h1>
+    <div className="editorial-shell py-14 sm:py-16">
+      <p className="technical-label mb-4">Arsip kategori</p>
+      <h1 className="font-serif text-4xl font-medium tracking-[-0.04em] text-basalt sm:text-6xl">{kategori.name}</h1>
 
       {kategori.description && (
-        <p className="mt-2 max-w-2xl text-slate-600">{kategori.description}</p>
+        <p className="mt-4 max-w-[55ch] text-kabut">{kategori.description}</p>
       )}
 
       <KategoriTabs kategori={semuaKategori ?? []} aktif={slug} />
@@ -62,7 +63,7 @@ export default async function ArsipKategoriPage({
         <BelumAdaKonten pesan="Belum ada artikel di kategori ini." />
       ) : (
         <>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {hasil.data.map((post) => (
               <ArticleCard key={post.id} post={post} />
             ))}

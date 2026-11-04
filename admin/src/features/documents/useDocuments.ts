@@ -17,6 +17,7 @@ export type DocumentItem = {
   filename: string;
   storedName: string;
   size: number;
+  downloadCount: number;
   status: "DRAFT" | "PUBLISHED";
   createdAt: string;
 };
@@ -42,6 +43,19 @@ export function useDocuments() {
       const res = await api.get("/documents");
       return res.data as DocumentItem[];
     },
+  });
+}
+
+export function useDocumentDownloadStats(id: string, enabled = true) {
+  return useQuery({
+    queryKey: ["document-download-stats", id],
+    queryFn: async () => {
+      const res = await api.get<{ month: string; count: number }[]>(
+        `/documents/${id}/download-stats`,
+      );
+      return res.data;
+    },
+    enabled: Boolean(id) && enabled,
   });
 }
 

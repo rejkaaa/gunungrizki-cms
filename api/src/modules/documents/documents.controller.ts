@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
+  Ip,
   MaxFileSizeValidator,
   Param,
   ParseFilePipe,
@@ -41,9 +43,21 @@ export class DocumentsController {
   }
 
   @Get(':id/download')
-  async download(@Param('id') id: string, @Res() res: Response) {
+  async download(
+    @Param('id') id: string,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string | undefined,
+    @Res() res: Response,
+  ) {
     const { path, filename } = await this.documentsService.getFilePath(id);
+    void this.documentsService.catatUnduhan(id, ip, userAgent);
     return res.download(path, filename);
+  }
+
+  @Get(':id/download-stats')
+  @UseGuards(JwtAuthGuard)
+  statistikUnduhan(@Param('id') id: string) {
+    return this.documentsService.statistikUnduhan(id);
   }
 
   @Get()

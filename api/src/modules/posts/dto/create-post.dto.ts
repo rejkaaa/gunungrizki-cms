@@ -26,6 +26,16 @@ export class CreatePostDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(60)
+  metaTitle?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  metaDescription?: string | null;
+
+  @IsOptional()
+  @IsString()
   slug?: string;
 
   @IsOptional()
@@ -35,6 +45,10 @@ export class CreatePostDto {
   @IsOptional()
   @IsUUID()
   featuredImageId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  ogImageId?: string | null;
 
   @IsOptional()
   @IsArray()

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { PostStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -41,6 +41,7 @@ export class DocumentsService {
 
     const storedName = randomUUID();
     await fs.writeFile(path.join(this.dir, `${storedName}.pdf`), file.buffer);
+    const status = dto.status ?? PostStatus.DRAFT;
 
     const doc = await this.prisma.document.create({
       data: {
@@ -50,7 +51,9 @@ export class DocumentsService {
         filename: file.originalname,
         storedName,
         size: file.size,
-        status: dto.status ?? PostStatus.DRAFT,
+        status,
+        publishedAt:
+          status === PostStatus.PUBLISHED ? new Date() : null,
         uploadedById: userId,
       },
     });
@@ -87,7 +90,9 @@ export class DocumentsService {
 
     return tahun.map((year) => ({
       year,
-      documents: semua.filter((d) => d.year === year),
+      documents: semua
+        .filter((d) => d.year === year)
+        .map(({ publishedAt: _publishedAt, ...document }) => document),
     }));
   }
 
@@ -115,6 +120,55 @@ export class DocumentsService {
     };
   }
 
+  async catatUnduhan(
+    documentId: string,
+    ip?: string,
+    userAgent?: string,
+  ) {
+    const ipHash = ip
+      ? createHash('sha256')
+          .update(ip + (process.env.IP_SALT ?? 'gunungrizki'))
+          .digest('hex')
+          .slice(0, 32)
+      : null;
+
+    await this.prisma
+      .$transaction([
+        this.prisma.documentDownload.create({
+          data: {
+            documentId,
+            ipHash,
+            userAgent: userAgent?.slice(0, 200),
+          },
+        }),
+        this.prisma.document.update({
+          where: { id: documentId },
+          data: { downloadCount: { increment: 1 } },
+        }),
+      ])
+      .catch(() => undefined);
+  }
+
+  async statistikUnduhan(id: string) {
+    await this.findOne(id);
+
+    const rows = await this.prisma.$queryRaw<
+      { month: Date; count: number }[]
+    >(Prisma.sql`
+      SELECT date_trunc('month', "createdAt") AS month,
+             COUNT(*)::int AS count
+      FROM "document_downloads"
+      WHERE "documentId" = ${id}
+      GROUP BY 1
+      ORDER BY 1 ASC
+    `);
+
+    return rows.map((row) => ({
+      month: row.month.toISOString().slice(0, 7),
+      count: Number(row.count),
+    }));
+  }
+
   async update(id: string, dto: UpdateDocumentDto, userId: string) {
     const doc = await this.findOne(id);
 
@@ -125,13 +179,15 @@ export class DocumentsService {
     if (dto.year) data.year = dto.year;
     if (dto.status) data.status = dto.status;
 
-    const hasil = await this.prisma.document.update({ where: { id }, data });
-
     const baruTerbit =
       dto.status === PostStatus.PUBLISHED && doc.status === PostStatus.DRAFT;
 
     const ditarik =
       dto.status === PostStatus.DRAFT && doc.status === PostStatus.PUBLISHED;
+
+    if (baruTerbit) data.publishedAt = new Date();
+
+    const hasil = await this.prisma.document.update({ where: { id }, data });
 
     await this.audit.catat({
       action: AuditAction.UPDATE,

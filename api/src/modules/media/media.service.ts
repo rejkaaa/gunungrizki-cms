@@ -59,7 +59,7 @@ export class MediaService {
     const full = await image
       .clone()
       .resize({ width: FULL_WIDTH, withoutEnlargement: true })
-      .webp({ quality: 82 })
+      .webp({ quality: 85 })
       .toBuffer();
 
     await fs.writeFile(path.join(this.uploadDir, `${storedName}.webp`), full);
@@ -70,7 +70,7 @@ export class MediaService {
         const resized = await image
           .clone()
           .resize({ width, withoutEnlargement: true })
-          .webp({ quality: 78 })
+          .webp({ quality: 80 })
           .toBuffer();
 
         await fs.writeFile(

@@ -1,0 +1,284 @@
+.officeNetwork {
+  container-name: office-network;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
+  color: var(--gr-ink, #0c142d);
+  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), Arial, sans-serif;
+}
+
+.editorPreview {
+  pointer-events: none;
+}
+
+.introduction {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(2rem, 6vw, 7rem);
+  margin-bottom: clamp(2rem, 4vw, 4.25rem);
+}
+
+.introduction h2 {
+  max-width: 11ch;
+  margin: 0;
+  color: var(--gr-ink, #0c142d);
+  font-family: var(--font-archivo, Archivo), "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(3rem, 5.4vw, 6rem);
+  font-weight: 250;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.introduction p {
+  max-width: 42ch;
+  margin: 0 0 0.2rem;
+  color: var(--gr-ink-2, #50586c);
+  font-size: clamp(1rem, 1.1vw, 1.2rem);
+  line-height: 1.55;
+}
+
+.locator {
+  display: grid;
+  min-height: 640px;
+  grid-template-columns: minmax(320px, 0.72fr) minmax(0, 1.28fr);
+  background: var(--gr-bg-2, #e1e3e7);
+}
+
+.locationList {
+  min-width: 0;
+  background: var(--gr-bg, #ecedef);
+  padding: clamp(1.25rem, 2.6vw, 2.5rem);
+}
+
+.locationList > h3 {
+  margin: 0 0 1rem;
+  color: var(--gr-ink, #0c142d);
+  font-family: var(--font-archivo, Archivo), "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 450;
+}
+
+.locationOptions {
+  display: grid;
+}
+
+.locationOption {
+  display: grid;
+  width: 100%;
+  gap: 0.65rem;
+  border: 0;
+  border-bottom: 1px solid var(--gr-hair, rgb(12 20 45 / 18%));
+  background: transparent;
+  padding: 1.15rem 0.85rem;
+  color: var(--gr-ink, #0c142d);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: background-color 160ms ease, padding-inline 160ms ease;
+}
+
+.locationOption:first-child {
+  border-top: 1px solid var(--gr-hair, rgb(12 20 45 / 18%));
+}
+
+.locationOption:hover:not(:disabled),
+.locationOption:focus-visible {
+  background: var(--gr-bg-2, #e1e3e7);
+}
+
+.locationOption:focus-visible,
+.officeAction:focus-visible {
+  outline: 2px solid var(--gr-accent, #a75200);
+  outline-offset: 3px;
+}
+
+.locationSelected {
+  border-left: 4px solid var(--gr-accent, #a75200);
+  background: var(--gr-bg-2, #e1e3e7);
+  padding-left: 0.65rem;
+}
+
+.locationOption:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.locationName {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--gr-ink, #0c142d);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.locationName svg {
+  flex: 0 0 auto;
+  color: var(--gr-brand-blue, #2b388f);
+}
+
+.locationAddress {
+  padding-left: 1.55rem;
+  color: var(--gr-ink-2, #50586c);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.mapColumn {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: minmax(360px, 1fr) auto;
+}
+
+.mapFrame {
+  display: block;
+  width: 100%;
+  min-height: 440px;
+  border: 0;
+  background: var(--gr-bg-2, #e1e3e7);
+}
+
+.officeDetails {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  background: var(--gr-bg, #ecedef);
+  padding: clamp(1.25rem, 2.4vw, 2.25rem);
+}
+
+.officeCopy {
+  min-width: 0;
+}
+
+.officeCopy h3 {
+  margin: 0 0 0.45rem;
+  color: var(--gr-ink, #0c142d);
+  font-family: var(--font-archivo, Archivo), "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(1.4rem, 2vw, 2rem);
+  font-weight: 350;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.officeCopy address {
+  max-width: 58ch;
+  color: var(--gr-ink-2, #50586c);
+  font-size: 0.95rem;
+  font-style: normal;
+  line-height: 1.55;
+}
+
+.officeHours {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.85rem 0 0;
+  color: var(--gr-ink-2, #50586c);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.officeHours svg {
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+  color: var(--gr-brand-blue, #2b388f);
+}
+
+.officeActions {
+  display: grid;
+  flex: 0 0 auto;
+  align-content: start;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.officeAction {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.45rem;
+  border-bottom: 1px solid var(--gr-brand-blue, #2b388f);
+  color: var(--gr-link, #2b388f);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.officeAction:hover {
+  border-color: var(--gr-accent, #a75200);
+  color: var(--gr-accent, #a75200);
+}
+
+.empty {
+  display: grid;
+  min-height: 160px;
+  place-items: center;
+  background: var(--gr-bg-2, #e1e3e7);
+  padding: 1.5rem;
+  color: var(--gr-ink-2, #50586c);
+  text-align: center;
+}
+
+.editorEmpty {
+  pointer-events: none;
+}
+
+@container office-network (max-width: 760px) {
+  .introduction {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .introduction h2 {
+    max-width: 12ch;
+    font-size: clamp(2.6rem, 11vw, 3.6rem);
+  }
+
+  .introduction p {
+    max-width: 48ch;
+    font-size: 1rem;
+  }
+
+  .locator {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mapColumn {
+    grid-row: 1;
+    grid-template-rows: minmax(250px, clamp(250px, 64cqi, 360px)) auto;
+  }
+
+  .mapFrame {
+    min-height: 250px;
+    max-height: 360px;
+  }
+
+  .officeDetails {
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .officeActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .locationList {
+    grid-row: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locationOption {
+    transition-duration: 0.01ms;
+  }
+}

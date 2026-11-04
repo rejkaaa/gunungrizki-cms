@@ -15,6 +15,14 @@ export type Product = {
   order: number;
   featuredImage: Media | null;
   updatedAt: string;
+  interestRate: string | null;
+  interestNote: string | null;
+  minimumAmount: string | null;
+  adminFee: string | null;
+  tenorMonthsMin: number | null;
+  tenorMonthsMax: number | null;
+  requirements: { id: string; text: string; order: number }[];
+  benefits: { id: string; text: string; order: number }[];
 };
 
 export type ProductPayload = {
@@ -26,6 +34,14 @@ export type ProductPayload = {
   status?: "DRAFT" | "PUBLISHED";
   order?: number;
   featuredImageId?: string | null;
+  interestRate?: string | null;
+  interestNote?: string | null;
+  minimumAmount?: string | null;
+  adminFee?: string | null;
+  tenorMonthsMin?: number | null;
+  tenorMonthsMax?: number | null;
+  requirements?: string[];
+  benefits?: string[];
 };
 
 export const LABEL_TIPE: Record<ProductType, string> = {

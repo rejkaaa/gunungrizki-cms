@@ -10,10 +10,10 @@ type Props = {
 export function KategoriTabs({ kategori, aktif }: Props) {
   if (kategori.length === 0) return null;
 
-  const kelasDasar = "rounded-full px-4 py-1.5 text-sm transition";
-  const kelasAktif = "bg-sky-700 font-medium text-white";
+  const kelasDasar = "border-b px-3 py-2 text-sm transition-colors";
+  const kelasAktif = "border-oranye-tombol font-medium text-basalt";
   const kelasPasif =
-    "border border-slate-300 text-slate-600 hover:border-sky-300 hover:text-sky-700";
+    "border-transparent text-kabut hover:border-[#aeb7b3] hover:text-basalt";
 
   return (
     <nav className="mt-6 flex flex-wrap gap-2" aria-label="Kategori artikel">

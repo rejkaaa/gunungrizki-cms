@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FileText, Trash2, Upload, X } from "lucide-react";
+import { BarChart3, FileText, Trash2, Upload, X } from "lucide-react";
 import {
   useDocuments,
   useCreateDocument,
@@ -9,6 +9,7 @@ import {
   formatUkuran,
   type DocumentCategory,
   type DocumentItem,
+  useDocumentDownloadStats,
 } from "@/features/documents/useDocuments";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
@@ -88,6 +89,9 @@ function BarisDokumen({ doc }: { doc: DocumentItem }) {
   const updateDoc = useUpdateDocument(doc.id);
   const deleteDoc = useDeleteDocument();
   const confirm = useConfirm();
+  const [lihatStatistik, setLihatStatistik] = useState(false);
+  const { data: statistik, isLoading: memuatStatistik } =
+    useDocumentDownloadStats(doc.id, lihatStatistik);
 
   async function ubahStatus(status: "DRAFT" | "PUBLISHED") {
     try {
@@ -120,39 +124,78 @@ function BarisDokumen({ doc }: { doc: DocumentItem }) {
     }
   }
 
-  return (
-    <li className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
-      <FileText size={20} className="shrink-0 text-slate-400" />
+  const nilaiMaksimum = Math.max(...(statistik ?? []).map((item) => item.count), 1);
 
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-medium text-slate-800">{doc.title}</p>
-        <p className="text-xs text-slate-500">
-          {LABEL_KATEGORI[doc.category]} &middot; PDF {formatUkuran(doc.size)}{" "}
-          &middot; {doc.filename}
-        </p>
+  return (
+    <li className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+      <div className="flex items-center gap-3">
+        <FileText size={20} className="shrink-0 text-slate-400" />
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium text-slate-800">{doc.title}</p>
+          <p className="text-xs text-slate-500">
+            {LABEL_KATEGORI[doc.category]} &middot; PDF {formatUkuran(doc.size)}{" "}
+            &middot; {doc.filename} &middot; {doc.downloadCount} unduhan
+          </p>
+        </div>
+
+        <select
+          value={doc.status}
+          onChange={(e) => ubahStatus(e.target.value as "DRAFT" | "PUBLISHED")}
+          disabled={updateDoc.isPending}
+          className={`rounded-md border px-2 py-1 text-xs font-medium ${
+            doc.status === "PUBLISHED"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "border-amber-200 bg-amber-50 text-amber-700"
+          }`}
+        >
+          <option value="DRAFT">Draf</option>
+          <option value="PUBLISHED">Terbit</option>
+        </select>
+
+        <button
+          type="button"
+          onClick={() => setLihatStatistik((value) => !value)}
+          className="rounded p-2 text-slate-500 hover:bg-slate-100"
+          title="Lihat statistik unduhan"
+        >
+          <BarChart3 size={16} />
+        </button>
+
+        <button
+          onClick={hapus}
+          className="rounded p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"
+          title="Hapus"
+        >
+          <Trash2 size={16} />
+        </button>
       </div>
 
-      <select
-        value={doc.status}
-        onChange={(e) => ubahStatus(e.target.value as "DRAFT" | "PUBLISHED")}
-        disabled={updateDoc.isPending}
-        className={`rounded-md border px-2 py-1 text-xs font-medium ${
-          doc.status === "PUBLISHED"
-            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-            : "border-amber-200 bg-amber-50 text-amber-700"
-        }`}
-      >
-        <option value="DRAFT">Draf</option>
-        <option value="PUBLISHED">Terbit</option>
-      </select>
-
-      <button
-        onClick={hapus}
-        className="rounded p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"
-        title="Hapus"
-      >
-        <Trash2 size={16} />
-      </button>
+      {lihatStatistik && (
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          {memuatStatistik && (
+            <p className="text-xs text-slate-500">Memuat statistik...</p>
+          )}
+          {!memuatStatistik && statistik && statistik.length === 0 && (
+            <p className="text-xs text-slate-500">Belum ada data per bulan.</p>
+          )}
+          {statistik && statistik.length > 0 && (
+            <div className="flex h-28 items-end gap-2 overflow-x-auto">
+              {statistik.map((item) => (
+                <div key={item.month} className="flex min-w-10 flex-col items-center gap-1">
+                  <span className="text-[10px] text-slate-500">{item.count}</span>
+                  <div
+                    className="w-6 rounded-t bg-brand-500"
+                    style={{ height: `${Math.max((item.count / nilaiMaksimum) * 80, 4)}px` }}
+                    title={`${item.month}: ${item.count} unduhan`}
+                  />
+                  <span className="text-[10px] text-slate-400">{item.month}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </li>
   );
 }

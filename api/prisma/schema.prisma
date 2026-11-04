@@ -17,6 +17,22 @@ enum PostStatus {
   PUBLISHED
 }
 
+enum HeaderMenuPosition {
+  BEFORE_PROFILE
+  AFTER_PROFILE
+  AFTER_PRODUCTS
+  AFTER_ARTICLES
+  AFTER_REPORTS
+}
+
+enum StaticMenuLinkKey {
+  PRODUCT_TABUNGAN
+  PRODUCT_DEPOSITO
+  PRODUCT_KREDIT
+  ARTIKEL
+  LAPORAN
+}
+
 enum ProductType {
   TABUNGAN
   DEPOSITO
@@ -58,6 +74,7 @@ model User {
   revisions     PostRevision[]
   pages         Page[]
   documents     Document[]
+    pageAssets    PageAsset[]
   auditLogs     AuditLog[]
   refreshTokens RefreshToken[]
 
@@ -76,6 +93,10 @@ model Post {
   updatedAt    DateTime   @updatedAt
   previewToken String?    @unique
 
+  metaTitle       String?
+  metaDescription String?
+  ogImageId       String?
+
   deletedAt   DateTime?
   deletedById String?
 
@@ -84,6 +105,7 @@ model Post {
 
   featuredImageId String?
   featuredImage   Media?  @relation("PostFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
+  ogImage         Media?  @relation("PostOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
 
   gallery   PostMedia[]
   revisions PostRevision[]
@@ -110,6 +132,7 @@ model Media {
   uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
 
   featuredFor Post[]      @relation("PostFeaturedImage")
+  ogForPosts  Post[]      @relation("PostOgImage")
   inGalleries PostMedia[]
 
   featuredForPages    Page[]    @relation("PageFeaturedImage")
@@ -150,12 +173,15 @@ model PostRevision {
 }
 
 model Page {
-  id      String     @id @default(uuid())
-  title   String
-  slug    String     @unique
-  content String     @db.Text
-  status  PostStatus @default(DRAFT)
-  order   Int        @default(0)
+  id             String             @id @default(uuid())
+  title          String
+  slug           String?            @unique
+  content        String             @db.Text
+  layoutData     Json?
+  status         PostStatus         @default(DRAFT)
+  isMenuGroup    Boolean            @default(false)
+  headerPosition HeaderMenuPosition?
+  order          Int                @default(0)
 
   metaTitle       String?
   metaDescription String?
@@ -169,6 +195,7 @@ model Page {
   parentId String?
   parent   Page?   @relation("PageHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children Page[]  @relation("PageHierarchy")
+  staticMenuLinks PageStaticMenuLink[]
 
   featuredImageId String?
   featuredImage   Media?  @relation("PageFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
@@ -178,6 +205,21 @@ model Page {
 
   @@index([status, order, deletedAt])
   @@map("pages")
+}
+
+model PageStaticMenuLink {
+  id        String             @id @default(uuid())
+  key       StaticMenuLinkKey  @unique
+  label     String?
+  order     Int                @default(0)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  groupId String
+  group   Page   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, order])
+  @@map("page_static_menu_links")
 }
 
 model Product {
@@ -197,10 +239,42 @@ model Product {
   deletedById String?
 
   featuredImageId String?
-  featuredImage   Media?  @relation("ProductImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
+  featuredImage   Media?   @relation("ProductImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
 
-  @@index([status, type, order, deletedAt])
+  // Informasi terstruktur
+  interestRate    Decimal? @db.Decimal(5, 2) // 4.25 berarti 4,25%
+  interestNote    String? // "per tahun, dapat berubah sewaktu-waktu"
+  minimumAmount   Decimal? @db.Decimal(15, 2)
+  adminFee        Decimal? @db.Decimal(15, 2)
+  tenorMonthsMin  Int?
+  tenorMonthsMax  Int?
+
+  requirements ProductRequirement[]
+  benefits     ProductBenefit[]
+
   @@map("products")
+}
+
+model ProductRequirement {
+  id    String @id @default(uuid())
+  text  String
+  order Int    @default(0)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_requirements")
+}
+
+model ProductBenefit {
+  id    String @id @default(uuid())
+  text  String
+  order Int    @default(0)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_benefits")
 }
 
 model Document {
@@ -213,6 +287,8 @@ model Document {
   storedName String     @unique
   size       Int
   status     PostStatus @default(DRAFT)
+  downloadCount Int     @default(0)
+  publishedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -222,9 +298,38 @@ model Document {
 
   uploadedById String?
   uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  downloads    DocumentDownload[]
 
   @@index([status, category, year, deletedAt])
   @@map("documents")
+}
+
+model DocumentDownload {
+  id         String   @id @default(uuid())
+  createdAt  DateTime @default(now())
+  ipHash     String?
+  userAgent  String?
+
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt])
+  @@map("document_downloads")
+}
+
+model PageAsset {
+  id         String   @id @default(uuid())
+  filename   String
+  storedName String   @unique
+  mimeType   String   @default("application/pdf")
+  size       Int
+  createdAt  DateTime @default(now())
+
+  uploadedById String?
+  uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("page_assets")
 }
 
 model Slider {

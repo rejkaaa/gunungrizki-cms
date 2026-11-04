@@ -3,4 +3,14 @@ dist/
 .env
 *.log
 uploads/
+api/scripts/migrasi/data/*
+!api/scripts/migrasi/data/.gitkeep
 .DS_Store
+
+# Local agent, design-review, build-preview, and editor state
+/.codex/
+/.impeccable/
+/.taste-skill/
+/.tmp/
+/.vscode/
+/web/AGENTS.md

@@ -1,0 +1,12 @@
+CREATE TYPE "HeaderMenuPosition" AS ENUM (
+  'BEFORE_PROFILE',
+  'AFTER_PROFILE',
+  'AFTER_PRODUCTS',
+  'AFTER_ARTICLES',
+  'AFTER_REPORTS'
+);
+
+ALTER TABLE "pages"
+  ALTER COLUMN "slug" DROP NOT NULL,
+  ADD COLUMN "isMenuGroup" BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN "headerPosition" "HeaderMenuPosition";

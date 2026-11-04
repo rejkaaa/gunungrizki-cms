@@ -1,240 +1,388 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
-import { RichTextEditor } from "@/components/editor/RichTextEditor";
-import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { AlertCircle, ArrowLeft, RefreshCw, Settings2, X } from "lucide-react";
+import { PageBuilder } from "@/components/pages/PageBuilder";
 import {
   usePage,
   usePages,
   useCreatePage,
   useUpdatePage,
+  type HeaderMenuPosition,
 } from "@/features/pages/usePages";
 import type { Media } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
+import {
+  createEmptyPageLayout,
+  hasRenderablePageContent,
+  normalizePageLayout,
+  type PageLayoutData,
+} from "@/features/pages/page-layout";
+
+const HEADER_POSITION_OPTIONS: { value: HeaderMenuPosition; label: string }[] = [
+  { value: "BEFORE_PROFILE", label: "Sebelum Profil" },
+  { value: "AFTER_PROFILE", label: "Setelah Profil" },
+  { value: "AFTER_PRODUCTS", label: "Setelah Produk" },
+  { value: "AFTER_ARTICLES", label: "Setelah Artikel" },
+  { value: "AFTER_REPORTS", label: "Setelah Laporan" },
+];
 
 export function PageFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isEdit = Boolean(id);
-
-  const { data: page, isLoading } = usePage(id);
+  const {
+    data: page,
+    isLoading,
+    isError: pageLoadError,
+    error: pageError,
+    refetch: retryPageLoad,
+    isFetching: isRetryingPage,
+  } = usePage(id);
   const { data: semuaHalaman } = usePages();
   const createPage = useCreatePage();
   const updatePage = useUpdatePage(id ?? "");
+  const isMenuGroup = page?.isMenuGroup ?? searchParams.get("type") === "menu-group";
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [content, setContent] = useState("");
-  const [parentId, setParentId] = useState("");
+  const [layoutData, setLayoutData] = useState<PageLayoutData>(createEmptyPageLayout);
+  const [builderEnabled, setBuilderEnabled] = useState(!isEdit);
+  const [parentId, setParentId] = useState(searchParams.get("parentId") ?? "");
   const [order, setOrder] = useState(0);
+  const [headerPosition, setHeaderPosition] = useState<HeaderMenuPosition>("AFTER_PROFILE");
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
+  const [pageSettingsOpen, setPageSettingsOpen] = useState(false);
 
   useEffect(() => {
     if (!page) return;
-
+    // The fetched page initializes the controlled edit form.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTitle(page.title);
-    setSlug(page.slug);
+    setSlug(page.slug ?? "");
     setContent(page.content);
+    setLayoutData(normalizePageLayout(page.layoutData ?? createEmptyPageLayout()));
+    setBuilderEnabled(Boolean(page.layoutData));
     setParentId(page.parentId ?? "");
     setOrder(page.order);
+    setHeaderPosition(page.headerPosition ?? "AFTER_PROFILE");
     setMetaTitle(page.metaTitle ?? "");
     setMetaDescription(page.metaDescription ?? "");
     setFeaturedImage(page.featuredImage);
   }, [page]);
 
-  // Hanya halaman tingkat atas yang boleh jadi induk, dan bukan dirinya sendiri
-  const kandidatInduk = semuaHalaman?.filter((p) => p.id !== id) ?? [];
+  useEffect(() => {
+    if (!pageSettingsOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPageSettingsOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [pageSettingsOpen]);
 
+  const kandidatInduk = semuaHalaman?.filter((item) => item.id !== id) ?? [];
   const punyaAnak = Boolean(
-    semuaHalaman?.find((p) => p.id === id)?.children?.length,
+    semuaHalaman?.find((item) => item.id === id)?.children?.length,
   );
 
   async function save(status: "DRAFT" | "PUBLISHED") {
-    const payload = {
-      title,
-      content,
-      slug: slug || undefined,
-      status,
-      order,
-      parentId: parentId || null,
-      featuredImageId: featuredImage?.id ?? null,
-      metaTitle: metaTitle || undefined,
-      metaDescription: metaDescription || undefined,
-    };
+    if (
+      !isMenuGroup &&
+      status === "PUBLISHED" &&
+      builderEnabled &&
+      !hasRenderablePageContent(layoutData)
+    ) {
+      toast.error("Tambahkan setidaknya satu blok yang siap ditampilkan sebelum menerbitkan.");
+      return;
+    }
+
+    const payload = isMenuGroup
+      ? {
+          title,
+          isMenuGroup: true,
+          headerPosition,
+          status,
+          order,
+        }
+      : {
+          title,
+          content,
+          ...(builderEnabled ? { layoutData } : {}),
+          slug: slug || undefined,
+          status,
+          order,
+          parentId: parentId || null,
+          featuredImageId: featuredImage?.id ?? null,
+          metaTitle: metaTitle || undefined,
+          metaDescription: metaDescription || undefined,
+        };
 
     try {
-      if (isEdit) {
-        await updatePage.mutateAsync(payload);
-      } else {
-        await createPage.mutateAsync(payload);
-      }
-      toast.success(
-        status === "PUBLISHED" ? "Halaman diterbitkan" : "Draf tersimpan",
-      );
+      if (isEdit) await updatePage.mutateAsync(payload);
+      else await createPage.mutateAsync(payload);
+      toast.success(status === "PUBLISHED" ? "Halaman diterbitkan" : "Draf tersimpan");
       navigate("/halaman");
-    } catch (err) {
-      toast.error(getApiErrorMessage(err));
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
     }
   }
 
   const saving = createPage.isPending || updatePage.isPending;
 
   if (isEdit && isLoading) {
-    return <p className="p-8 text-sm text-slate-500">Memuat halaman...</p>;
+    return (
+      <div className="page-form-load-state" role="status" aria-live="polite">
+        <div className="page-form-load-bar" />
+        <div className="page-form-load-title" />
+        <span>Memuat halaman...</span>
+      </div>
+    );
+  }
+
+  if (isEdit && pageLoadError) {
+    return (
+      <section className="page-form-load-error" role="alert">
+        <AlertCircle size={22} aria-hidden="true" />
+        <div>
+          <h1>Halaman tidak dapat dimuat</h1>
+          <p>{getApiErrorMessage(pageError)}</p>
+          <div className="page-form-load-error-actions">
+            <button
+              type="button"
+              onClick={() => void retryPageLoad()}
+              disabled={isRetryingPage}
+              className="page-form-publish"
+            >
+              <RefreshCw size={15} className={isRetryingPage ? "is-spinning" : ""} aria-hidden="true" />
+              Coba lagi
+            </button>
+            <button type="button" onClick={() => navigate("/halaman")} className="page-form-settings-button">
+              Kembali ke halaman
+            </button>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   return (
-    <div className="p-8">
-      <button
-        onClick={() => navigate("/halaman")}
-        className="mb-4 flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700"
-      >
-        <ArrowLeft size={16} />
-        Kembali ke daftar
-      </button>
-
-      <h1 className="mb-6 text-xl font-semibold text-slate-800">
-        {isEdit ? "Ubah halaman" : "Buat halaman"}
-      </h1>
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Judul
+    <div className="page-form-editor min-h-dvh">
+      <header className="page-form-topbar">
+        <div className="page-form-identity">
+          <button
+            type="button"
+            onClick={() => navigate("/halaman")}
+            aria-label="Kembali ke daftar halaman"
+            className="page-form-back-button"
+          >
+            <ArrowLeft size={17} />
+          </button>
+          <div className="page-form-title-fields">
+            <label className="sr-only" htmlFor="page-title">
+              {isMenuGroup ? "Nama grup menu" : "Judul halaman"}
             </label>
             <input
+              id="page-title"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Contoh: Visi dan Misi"
-              className="w-full rounded-md border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder={isMenuGroup ? "Nama grup menu" : "Judul halaman"}
+              className="page-form-title-input"
             />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Alamat halaman
-            </label>
-            <div className="flex items-center gap-1 text-sm">
-              <span className="text-slate-400">/</span>
-              <input
-                value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-                placeholder="dibuat otomatis dari judul"
-                className="flex-1 rounded-md border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
-              />
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Mengubah ini akan mengubah alamat halaman di website.
-            </p>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Isi halaman
-            </label>
-            <RichTextEditor value={content} onChange={setContent} />
-          </div>
-        </div>
-
-        <aside className="space-y-6">
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Induk halaman
-            </label>
-
-            {punyaAnak ? (
-              <p className="text-xs text-slate-500">
-                Halaman ini punya sub-halaman, jadi harus tetap di tingkat atas.
-              </p>
-            ) : (
-              <select
-                value={parentId}
-                onChange={(e) => setParentId(e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-              >
-                <option value="">Halaman tingkat atas</option>
-                {kandidatInduk.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
+            {!isMenuGroup && (
+              <>
+                <label className="sr-only" htmlFor="page-slug">Alamat halaman</label>
+                <div className="page-form-slug-field">
+                  <span>/</span>
+                  <input
+                    id="page-slug"
+                    value={slug}
+                    onChange={(event) => setSlug(event.target.value)}
+                    placeholder="alamat-halaman"
+                  />
+                </div>
+              </>
             )}
-
-            <label className="mb-1 mt-4 block text-sm font-medium text-slate-700">
-              Urutan tampil
-            </label>
-            <input
-              type="number"
-              value={order}
-              onChange={(e) => setOrder(Number(e.target.value))}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              Angka kecil tampil lebih dulu.
-            </p>
           </div>
+          <span className={`page-form-status ${page?.status === "PUBLISHED" ? "is-published" : "is-draft"}`}>
+            <i />
+            {isEdit
+              ? (page?.status === "PUBLISHED" ? "Terbit" : "Draf")
+              : isMenuGroup ? "Grup menu baru" : "Halaman baru"}
+          </span>
+        </div>
+        <div className="page-form-actions">
+          <button
+            type="button"
+            onClick={() => setPageSettingsOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={pageSettingsOpen}
+            className="page-form-settings-button"
+          >
+            <Settings2 size={16} />
+            {isMenuGroup ? "Pengaturan grup menu" : "Pengaturan halaman"}
+          </button>
+          <button
+            type="button"
+            onClick={() => save("DRAFT")}
+            disabled={saving || !title.trim()}
+            className="page-form-save-draft"
+          >
+            Simpan draf
+          </button>
+          <button
+            type="button"
+            onClick={() => save("PUBLISHED")}
+            disabled={saving || !title.trim()}
+            className="page-form-publish"
+          >
+            {saving ? "Menyimpan..." : "Terbitkan"}
+          </button>
+        </div>
+      </header>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <p className="mb-3 text-sm font-medium text-slate-700">
-              Gambar utama
+      <main className="page-form-editor-main">
+        {isMenuGroup ? (
+          <section className="page-form-legacy-state">
+            <h1>Grup menu tanpa halaman publik</h1>
+            <p>
+              Setelah diterbitkan, nama grup tampil di header tanpa URL. Saat belum ada child yang
+              terbit, nama tampil sebagai label saja; setelah ada child terbit, grup menjadi dropdown.
+              Status grup mengatur navigasi, sedangkan status tiap halaman child mengatur akses URL.
             </p>
-            <FeaturedImagePicker
-              value={featuredImage}
-              onChange={setFeaturedImage}
-            />
-          </div>
-
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <p className="mb-3 text-sm font-medium text-slate-700">
-              Tampilan di Google
+          </section>
+        ) : builderEnabled ? (
+          <>
+            <PageBuilder value={layoutData} onChange={setLayoutData} />
+            {content.trim() && (
+              <details className="page-form-legacy-content">
+                <summary>Konten lama, disimpan sebagai referensi</summary>
+                <div
+                  className="prose-editor mt-4 max-h-72 overflow-auto bg-white p-4 text-sm"
+                  dangerouslySetInnerHTML={{ __html: content }}
+                />
+              </details>
+            )}
+          </>
+        ) : (
+          <section className="page-form-legacy-state">
+            <h1>Halaman ini masih memakai konten editor lama</h1>
+            <p>
+              Konten lama tetap dipakai di website sampai Anda mulai menyusun ulang di kanvas.
+              Konten tersebut tidak akan dihapus dan tersedia sebagai referensi.
             </p>
-
-            <label className="mb-1 block text-xs text-slate-600">
-              Judul ({metaTitle.length}/70)
-            </label>
-            <input
-              value={metaTitle}
-              onChange={(e) => setMetaTitle(e.target.value)}
-              maxLength={70}
-              placeholder={title || "Kosongkan untuk pakai judul halaman"}
-              className="mb-3 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+            <div
+              className="prose-editor page-form-legacy-preview"
+              dangerouslySetInnerHTML={{ __html: content }}
             />
-
-            <label className="mb-1 block text-xs text-slate-600">
-              Deskripsi ({metaDescription.length}/160)
-            </label>
-            <textarea
-              value={metaDescription}
-              onChange={(e) => setMetaDescription(e.target.value)}
-              maxLength={160}
-              rows={3}
-              className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-            />
-          </div>
-
-          <div className="space-y-2">
             <button
-              onClick={() => save("DRAFT")}
-              disabled={saving || !title}
-              className="w-full rounded-md border border-slate-300 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              type="button"
+              onClick={() => {
+                setLayoutData(createEmptyPageLayout());
+                setBuilderEnabled(true);
+              }}
+              className="page-form-publish"
             >
-              Simpan sebagai draf
+              Mulai bangun ulang
             </button>
-            <button
-              onClick={() => save("PUBLISHED")}
-              disabled={saving || !title}
-              className="w-full rounded-md bg-brand-600 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-            >
-              {saving ? "Menyimpan..." : "Terbitkan"}
-            </button>
-          </div>
-        </aside>
-      </div>
+          </section>
+        )}
+      </main>
+
+      {pageSettingsOpen && (
+        <div
+          className="page-builder-dialog-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPageSettingsOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="page-settings-title"
+            className="page-builder-dialog max-w-xl"
+          >
+            <header className="page-builder-dialog-header">
+              <h2 id="page-settings-title">
+                {isMenuGroup ? "Pengaturan grup menu" : "Pengaturan halaman"}
+              </h2>
+              <button type="button" aria-label="Tutup" onClick={() => setPageSettingsOpen(false)}>
+                <X size={18} />
+              </button>
+            </header>
+            <div className="page-builder-settings-content page-form-metadata-fields">
+              {isMenuGroup ? (
+                <>
+                  <label>
+                    Posisi di header
+                    <select
+                      value={headerPosition}
+                      onChange={(event) => setHeaderPosition(event.target.value as HeaderMenuPosition)}
+                    >
+                      {HEADER_POSITION_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Urutan grup pada posisi ini
+                    <input type="number" value={order} onChange={(event) => setOrder(Number(event.target.value))} />
+                    <small>Angka kecil tampil lebih dulu.</small>
+                  </label>
+                </>
+              ) : (
+                <>
+                  <label>
+                    Induk halaman
+                    {punyaAnak ? (
+                      <small>Halaman ini memiliki sub-halaman, jadi harus tetap di tingkat atas.</small>
+                    ) : (
+                      <select value={parentId} onChange={(event) => setParentId(event.target.value)}>
+                        <option value="">Halaman tingkat atas</option>
+                        {kandidatInduk.map((item) => (
+                          <option key={item.id} value={item.id}>{item.title}</option>
+                        ))}
+                      </select>
+                    )}
+                  </label>
+                  <label>
+                    Urutan tampil
+                    <input type="number" value={order} onChange={(event) => setOrder(Number(event.target.value))} />
+                    <small>Angka kecil tampil lebih dulu.</small>
+                  </label>
+                  <label>
+                    Judul Google ({metaTitle.length}/70)
+                    <input
+                      value={metaTitle}
+                      onChange={(event) => setMetaTitle(event.target.value)}
+                      maxLength={70}
+                      placeholder={title || "Mengikuti judul halaman"}
+                    />
+                  </label>
+                  <label>
+                    Deskripsi Google ({metaDescription.length}/160)
+                    <textarea
+                      value={metaDescription}
+                      onChange={(event) => setMetaDescription(event.target.value)}
+                      maxLength={160}
+                      rows={4}
+                    />
+                  </label>
+                  {featuredImage && (
+                    <p className="page-builder-settings-note">
+                      Gambar utama lama tetap tersimpan. Halaman yang memakai kanvas mengambil gambar dari blok gambar.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

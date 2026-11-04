@@ -1,0 +1,132 @@
+/* Halaman /laporan: hero, kartu Terbaru, penggeser tahun, dan rak arsip. Token dari styles/tokens.css (--rz-*). */
+@keyframes up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes drift { to { transform: rotate(5deg) scale(1.05); } }
+
+.in { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: var(--rz-gutter); }
+.pa, .art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pa { transition: transform 1.4s var(--rz-ease); }
+.pa path, .art path { stroke: var(--rz-ln); }
+
+/* ---------- hero ---------- */
+.hero {
+  --rz-ln: #8fb0e8; --rz-hl: #f48121;
+  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: clamp(24rem, 52svh, 32rem); padding: 7rem 0 calc(28px + 3.25rem); color: #f7f1e3;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.34), transparent 62%),
+    radial-gradient(60% 85% at 78% 48%, color-mix(in srgb, #f48121 22%, transparent), transparent 72%),
+    #0b1b33;
+}
+.art g { transform-box: fill-box; transform-origin: center; animation: drift 50s ease-in-out infinite alternate; }
+.ht { position: relative; z-index: 1; }
+.ht > * { animation: up 0.9s var(--rz-ease) both; }
+.ht > :nth-child(2) { animation-delay: 0.08s; }
+.ht > :nth-child(3) { animation-delay: 0.16s; }
+.kicker { margin: 0 0 1rem; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #e6dcc7; }
+.ht h1 { margin: 0; font-size: clamp(2.6rem, 8vw, 5.25rem); font-weight: 700; font-stretch: 112%; line-height: 0.98; letter-spacing: -0.03em; text-wrap: balance; }
+.lead { margin: 1.1rem 0 0; max-width: 46ch; font-size: clamp(1.1rem, 2.2vw, 1.4rem); font-weight: 500; line-height: 1.3; color: #f7f1e3; }
+
+/* ---------- lembar putih ---------- */
+.sheet {
+  --cc: #004382;
+  position: relative; z-index: 2; margin-top: -28px; min-height: 60svh; padding: 3rem 0 6rem;
+  background: var(--rz-bg); color: var(--rz-ink); border-radius: 28px 28px 0 0;
+  box-shadow: 0 -18px 40px -22px rgba(0, 0, 0, 0.5);
+}
+:global(:root[data-theme="dark"]) .sheet { --cc: #8fb0e8; }
+@media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .sheet { --cc: #8fb0e8; } }
+.empty { margin: 2rem 0 0; padding: 2.5rem 0; border-top: 1px solid var(--rz-hair); color: var(--rz-ink2); }
+
+/* ---------- kartu Terbaru ---------- */
+.recent {
+  --rz-bg1: #0b1b33; --rz-ln: #8fb0e8; --rz-hl: #f48121;
+  position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem;
+  min-height: 12rem; padding: clamp(1.25rem, 3vw, 2rem); border-radius: 22px; color: #f7f1e3; text-decoration: none;
+  background: radial-gradient(70% 80% at 85% 20%, color-mix(in srgb, var(--rz-hl) 24%, transparent), transparent 70%), var(--rz-bg1);
+}
+.recent .pa { opacity: 0.65; }
+.recent:hover .pa, .recent:focus-visible .pa { transform: scale(1.08) rotate(2deg); }
+.recent:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 3px; }
+.nt, .rdl { position: relative; }
+.tag { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 99px; background: #f48121; color: #10201a; font-size: 0.78rem; font-weight: 600; }
+.nn { display: block; margin-top: 0.9rem; max-width: 24ch; font-size: clamp(1.6rem, 3.4vw, 2.6rem); font-weight: 700; font-stretch: 108%; line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
+.nm { display: block; margin-top: 0.6rem; color: #e6dcc7; font-variant-numeric: tabular-nums; }
+.rdl { display: inline-flex; align-items: center; gap: 0.6rem; height: 3rem; padding: 0 1.35rem; border-radius: 99px; background: #f7f1e3; color: #10201a; font-weight: 600; transition: background-color 0.3s; }
+.recent:hover .rdl, .recent:focus-visible .rdl { background: #f48121; }
+
+/* ---------- penggeser tahun ---------- */
+.sc {
+  position: sticky; top: calc(4rem + env(safe-area-inset-top, 0px)); z-index: 6; margin-top: 2.5rem; padding-block: 0.7rem;
+  background: var(--rz-bg); border-bottom: 1px solid var(--rz-hair); display: flex; overflow-x: auto; scrollbar-width: none;
+}
+.sc::-webkit-scrollbar { display: none; }
+.sci { display: flex; gap: 0.25rem; }
+.scind { position: absolute; left: 0; top: 0; background: var(--rz-ink); border-radius: 99px; transition: transform 0.55s var(--rz-ease), width 0.55s var(--rz-ease); }
+.still { transition: none; }
+.scb {
+  position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: 0.4rem; height: 2.6rem; padding: 0 1.1rem;
+  border: 0; border-radius: 99px; background: none; color: var(--rz-ink); font: inherit; font-size: 1rem; font-weight: 650; cursor: pointer;
+  font-variant-numeric: tabular-nums; transition: color 0.35s;
+}
+.scb i { font-style: normal; font-size: 0.8rem; font-weight: 600; opacity: 0.65; }
+.scb[aria-current="true"] { color: var(--rz-bg); }
+.scb:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 2px; }
+
+/* ---------- rak per tahun ---------- */
+.sh { margin-top: 3rem; scroll-margin-top: 9.5rem; }
+.shh { display: flex; align-items: baseline; gap: 1rem; }
+.shy { margin: 0; font-size: clamp(2.2rem, 5vw, 3.75rem); font-weight: 700; font-stretch: 110%; line-height: 1; letter-spacing: -0.03em; color: var(--cc); font-variant-numeric: tabular-nums; }
+.shc { color: var(--rz-ink2); font-variant-numeric: tabular-nums; }
+.nvs { margin-left: auto; display: flex; gap: 0.5rem; align-self: center; }
+.nv { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 99px; border: 1px solid var(--rz-hair); background: none; color: var(--rz-ink); cursor: pointer; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+.nv:hover, .nv:focus-visible { background: var(--rz-ink); color: var(--rz-bg); border-color: var(--rz-ink); }
+.row { list-style: none; margin: 0; padding: 1.25rem 0 1.5rem; display: flex; gap: 1.1rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--rz-hair) transparent; }
+.row:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 3px; }
+
+.cv { flex: none; width: 12.5rem; scroll-snap-align: start; animation: up 0.5s var(--rz-ease) both; animation-delay: calc(var(--i) * 50ms); }
+.link { display: block; color: inherit; text-decoration: none; }
+.cvc {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 3 / 4; padding: 1.1rem;
+  border-radius: 16px; overflow: hidden; color: #f7f1e3;
+  background: radial-gradient(70% 70% at 85% 15%, color-mix(in srgb, var(--rz-hl) 24%, transparent), transparent 70%), var(--rz-bg1);
+  box-shadow: inset 7px 0 0 rgba(255, 255, 255, 0.07), 0 16px 28px -18px rgba(0, 0, 0, 0.65);
+  transition: transform 0.55s var(--rz-ease), box-shadow 0.55s var(--rz-ease);
+}
+.cvc .pa { opacity: 0.7; }
+.link:hover .pa, .link:focus-visible .pa { transform: scale(1.12) rotate(4deg); }
+.link:hover .cvc, .link:focus-visible .cvc { transform: translateY(-8px) rotate(-1.2deg); box-shadow: inset 7px 0 0 rgba(255, 255, 255, 0.07), 0 26px 34px -18px rgba(0, 0, 0, 0.7); }
+.link:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 3px; }
+.ch, .ct { position: relative; }
+.ch { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.cy { font-size: 2.3rem; font-weight: 700; font-stretch: 108%; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cb { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; padding: 0.2rem 0.5rem; border-radius: 99px; border: 1px solid rgba(247, 241, 227, 0.4); color: #e6dcc7; }
+.ct { font-size: 1.15rem; font-weight: 650; font-stretch: 104%; line-height: 1.15; max-width: 11ch; text-wrap: balance; }
+.cm { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-top: 0.9rem; }
+.cn { display: block; font-size: 0.95rem; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.cs { display: block; margin-top: 0.3rem; font-size: 0.8rem; color: var(--rz-ink2); font-variant-numeric: tabular-nums; }
+.dli { flex: none; margin-top: 0.1rem; color: var(--rz-ink); }
+
+/* ---------- pencarian dan filter kategori ---------- */
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 3rem; }
+.sr { position: relative; flex: 1 1 16rem; max-width: 22rem; color: var(--rz-ink2); }
+.sr svg { position: absolute; left: 1rem; top: 50%; translate: 0 -50%; pointer-events: none; }
+.sr input { width: 100%; height: 2.75rem; padding: 0 1rem 0 2.8rem; border: 1px solid var(--rz-hair); border-radius: 99px; background: var(--rz-bg); color: var(--rz-ink); font: inherit; transition: border-color 0.3s; }
+.sr input:hover, .sr input:focus { border-color: var(--rz-ink); outline: none; }
+.sr input:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 2px; }
+.sr input::placeholder { color: var(--rz-ink2); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { height: 2.5rem; padding: 0 1.1rem; border-radius: 99px; border: 1px solid var(--rz-hair); background: none; color: var(--rz-ink); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+.chip:hover { border-color: var(--rz-ink); }
+.chip[aria-pressed="true"] { background: var(--rz-ink); color: var(--rz-bg); border-color: var(--rz-ink); }
+.chip:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 2px; }
+.none { margin-top: 2.5rem; padding: 2.5rem 0; border-top: 1px solid var(--rz-hair); display: grid; justify-items: start; gap: 1.25rem; color: var(--rz-ink2); }
+.none p { margin: 0; }
+.reset { height: 2.75rem; padding: 0 1.35rem; border-radius: 99px; border: 1px solid var(--rz-hair); background: none; color: var(--rz-ink); font: inherit; font-weight: 600; cursor: pointer; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+.reset:hover, .reset:focus-visible { background: var(--rz-ink); color: var(--rz-bg); border-color: var(--rz-ink); }
+
+@media (max-width: 640px) {
+  .cv { width: 10.5rem; }
+  .nvs { display: none; }
+  .sh { margin-top: 2.25rem; }
+  .hero { padding-top: 6rem; }
+}

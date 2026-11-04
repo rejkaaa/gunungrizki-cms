@@ -40,6 +40,7 @@ export class PostsService {
         include: {
           author: { select: { id: true, name: true } },
           featuredImage: true,
+          ogImage: true,
           category: { select: { id: true, name: true, slug: true } },
         },
       }),
@@ -63,6 +64,7 @@ export class PostsService {
       include: {
         author: { select: { id: true, name: true } },
         featuredImage: true,
+        ogImage: true,
         gallery: {
           orderBy: { order: 'asc' },
           include: { media: true },
@@ -78,6 +80,7 @@ export class PostsService {
       include: {
         author: { select: { id: true, name: true } },
         featuredImage: true,
+        ogImage: true,
         gallery: {
           orderBy: { order: 'asc' },
           include: { media: true },
@@ -99,6 +102,7 @@ export class PostsService {
       include: {
         author: { select: { id: true, name: true } },
         featuredImage: true,
+        ogImage: true,
         category: { select: { id: true, name: true, slug: true } },
         gallery: {
           orderBy: { order: 'asc' },
@@ -143,12 +147,15 @@ export class PostsService {
         title: dto.title,
         slug,
         excerpt: dto.excerpt,
+        metaTitle: dto.metaTitle ?? null,
+        metaDescription: dto.metaDescription ?? null,
         content: cleanHtml(dto.content),
         status,
         publishedAt: status === PostStatus.PUBLISHED ? new Date() : null,
         authorId: userId,
 
         featuredImageId: dto.featuredImageId ?? null,
+        ogImageId: dto.ogImageId ?? null,
         categoryId: dto.categoryId ?? null,
 
         gallery: dto.galleryIds?.length
@@ -163,6 +170,7 @@ export class PostsService {
       include: {
         author: { select: { id: true, name: true } },
         featuredImage: true,
+        ogImage: true,
         gallery: {
           orderBy: { order: 'asc' },
           include: { media: true },
@@ -207,6 +215,10 @@ export class PostsService {
     }
 
     if (dto.excerpt !== undefined) data.excerpt = dto.excerpt;
+    if (dto.metaTitle !== undefined) data.metaTitle = dto.metaTitle || null;
+    if (dto.metaDescription !== undefined) {
+      data.metaDescription = dto.metaDescription || null;
+    }
     if (dto.content) data.content = cleanHtml(dto.content);
 
     if (dto.status) {
@@ -220,6 +232,7 @@ export class PostsService {
     if (dto.featuredImageId !== undefined) {
       data.featuredImageId = dto.featuredImageId || null;
     }
+    if (dto.ogImageId !== undefined) data.ogImageId = dto.ogImageId || null;
 
     if (dto.galleryIds) {
       await this.prisma.postMedia.deleteMany({
@@ -246,6 +259,7 @@ export class PostsService {
       include: {
         author: { select: { id: true, name: true } },
         featuredImage: true,
+        ogImage: true,
         gallery: {
           orderBy: { order: 'asc' },
           include: { media: true },
@@ -343,6 +357,7 @@ export class PostsService {
       include: {
         author: { select: { id: true, name: true } },
         featuredImage: true,
+        ogImage: true,
         category: { select: { id: true, name: true, slug: true } },
         gallery: {
           orderBy: { order: 'asc' },
@@ -397,6 +412,11 @@ export class PostsService {
         include: {
           author: { select: { id: true, name: true } },
           featuredImage: true,
+          ogImage: true,
+          gallery: {
+            orderBy: { order: 'asc' },
+            include: { media: true },
+          },
           category: { select: { id: true, name: true, slug: true } },
         },
       }),
@@ -419,6 +439,11 @@ export class PostsService {
 
     const include = {
       featuredImage: true,
+      ogImage: true,
+      gallery: {
+        orderBy: { order: 'asc' as const },
+        include: { media: true },
+      },
       author: { select: { id: true, name: true } },
       category: { select: { id: true, name: true, slug: true } },
     };

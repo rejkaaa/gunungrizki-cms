@@ -1,0 +1,75 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import ArticleArt from "@/components/home/ArticleArt";
+import { mediaUrl, type Post } from "@/lib/api";
+import s from "./ArtikelDetail.module.css";
+
+const INTERVAL = 2000;
+
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+
+/**
+ * Kartu artikel untuk halaman redesign. Gambar: galeri (bergeser otomatis bila lebih dari satu),
+ * lalu featured image, lalu ilustrasi perbukitan. Tidak mengubah ArticleCard.tsx yang lama.
+ */
+export default function ArtikelCard({ post, index = 0 }: { post: Post; index?: number }) {
+  const media = useMemo(() => {
+    const g = (post.gallery ?? []).map((x) => x.media);
+    return g.length > 0 ? g : post.featuredImage ? [post.featuredImage] : [];
+  }, [post]);
+  const [i, setI] = useState(0);
+  const href = `/artikel/${post.slug}`;
+
+  useEffect(() => {
+    if (media.length < 2) return;
+    const t = setInterval(() => setI((v) => (v + 1) % media.length), INTERVAL);
+    return () => clearInterval(t);
+  }, [media.length]);
+
+  const go = (d: number) => setI((v) => (v + d + media.length) % media.length);
+
+  return (
+    <article className={s.card}>
+      <div className={s.media}>
+        {media.length > 0 ? (
+          media.map((m, k) => (
+            <Image
+              key={k}
+              src={mediaUrl(m, "medium")}
+              alt={m.alt ?? post.title}
+              fill
+              sizes="(max-width: 640px) 100vw, 33vw"
+              className={`${s.slide} ${k === i ? s.slideOn : ""}`}
+            />
+          ))
+        ) : (
+          <ArticleArt index={index} uid={post.slug.replace(/[^a-z0-9]/gi, "")} />
+        )}
+        <Link href={href} className={s.mediaLink} tabIndex={-1} aria-hidden="true" />
+        {media.length > 1 ? (
+          <div className={s.nav}>
+            <button type="button" aria-label="Gambar sebelumnya" onClick={() => go(-1)}>
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+            <button type="button" aria-label="Gambar berikutnya" onClick={() => go(1)}>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <div className={s.cmeta}>
+        {post.category ? <b>{post.category.name}</b> : null}
+        {post.publishedAt ? <time dateTime={post.publishedAt}>{fmtDate(post.publishedAt)}</time> : null}
+      </div>
+      <h3>
+        <Link href={href}>{post.title}</Link>
+      </h3>
+      {post.excerpt ? <p>{post.excerpt}</p> : null}
+    </article>
+  );
+}

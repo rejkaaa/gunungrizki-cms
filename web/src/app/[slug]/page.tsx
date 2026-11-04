@@ -2,9 +2,45 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { getPageBySlug, getPublishedPages, mediaUrl } from "@/lib/api";
+import {
+  getPageBySlug,
+  getPublishedPages,
+  mediaUrl,
+  pagePdfAssetUrl,
+} from "@/lib/api";
+import { PageLayoutRenderer } from "@/components/pages/PageLayoutRenderer";
+import { PublicCanvasScale } from "@/components/pages/PublicCanvasScale";
+import type { PageLayoutData } from "@/lib/page-layout";
 
 type Props = { params: Promise<{ slug: string }> };
+
+function plainText(value: string) {
+  return value
+    .replace(/<br\s*\/?\s*>/gi, " ")
+    .replace(/<\/(p|h[1-6]|li|blockquote)>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function layoutDescription(layout: PageLayoutData | null) {
+  if (!layout) return "";
+  return layout.sections
+    .flatMap((section) =>
+      section.blocks.map((block) => {
+        const props = block.props;
+        const text = [props.text, props.html, props.description, props.label]
+          .filter((value): value is string => typeof value === "string")
+          .map(plainText)
+          .join(" ");
+        return text;
+      }),
+    )
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 155);
+}
 
 export async function generateStaticParams() {
   const pages = await getPublishedPages();
@@ -12,8 +48,10 @@ export async function generateStaticParams() {
   if (!pages) return [];
 
   return pages.flatMap((p) => [
-    { slug: p.slug },
-    ...(p.children ?? []).map((c) => ({ slug: c.slug })),
+    ...(p.slug ? [{ slug: p.slug }] : []),
+    ...(p.children ?? []).flatMap((child) =>
+      child.slug ? [{ slug: child.slug }] : [],
+    ),
   ]);
 }
 
@@ -25,9 +63,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: page.metaTitle ?? page.title,
-    description:
-      page.metaDescription ??
-      page.content.replace(/<[^>]*>/g, "").slice(0, 155),
+    description: page.metaDescription ??
+      (page.layoutData
+        ? layoutDescription(page.layoutData) || plainText(page.content).slice(0, 155) || page.title
+        : plainText(page.content).slice(0, 155)),
   };
 }
 
@@ -37,28 +76,30 @@ export default async function HalamanStatis({ params }: Props) {
 
   if (!page) notFound();
 
+  const children = page.children ?? [];
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
-      <nav className="text-sm text-slate-500">
-        <Link href="/" className="hover:text-sky-700">
-          Beranda
-        </Link>
-        {page.parent && (
-          <>
-            <span className="mx-2">/</span>
-            <Link href={`/${page.parent.slug}`} className="hover:text-sky-700">
-              {page.parent.title}
+    <div
+      className={`static-page-shell py-14 sm:py-16 ${page.layoutData ? "static-page-shell-layout" : "max-w-4xl"}`}
+    >
+      {!page.layoutData && (
+        <>
+          <nav className="text-xs text-kabut">
+            <Link href="/" className="hover:text-navy">
+              Beranda
             </Link>
-          </>
-        )}
-        <span className="mx-2">/</span>
-        <span className="text-slate-700">{page.title}</span>
-      </nav>
+            <span className="mx-2">/</span>
+            <span className="text-basalt">{page.title}</span>
+          </nav>
 
-      <h1 className="mt-4 text-3xl font-bold text-slate-900">{page.title}</h1>
+          <h1 className="mt-6 font-serif text-4xl font-medium tracking-[-0.04em] text-basalt sm:text-6xl">
+            {page.title}
+          </h1>
+        </>
+      )}
 
-      {page.featuredImage && (
-        <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-lg bg-slate-100">
+      {!page.layoutData && page.featuredImage && (
+        <div className="relative mt-10 aspect-[16/9] overflow-hidden bg-[#dce1de]">
           <Image
             src={mediaUrl(page.featuredImage, "large")}
             alt={page.featuredImage.alt ?? page.title}
@@ -70,22 +111,32 @@ export default async function HalamanStatis({ params }: Props) {
         </div>
       )}
 
-      <div
-        className="article-body mt-8"
-        dangerouslySetInnerHTML={{ __html: page.content }}
-      />
+      {page.layoutData ? (
+        <PublicCanvasScale>
+          <PageLayoutRenderer
+            layout={page.layoutData}
+            mediaUrl={mediaUrl}
+            pdfAssetUrl={pagePdfAssetUrl}
+            scaleToFit
+          />
+        </PublicCanvasScale>
+      ) : (
+        <div className="mt-10 border-y border-[#d6dcd8] py-8 sm:py-10">
+          <div className="article-body" dangerouslySetInnerHTML={{ __html: page.content }} />
+        </div>
+      )}
 
-      {page.children.length > 0 && (
-        <nav className="mt-12 border-t border-slate-200 pt-8">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">
+      {children.length > 0 && (
+        <nav className="mt-12 border-t border-[#d6dcd8] pt-8">
+          <h2 className="mb-4 text-xs font-semibold text-kabut">
             Selengkapnya
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {page.children.map((anak) => (
+            {children.map((anak) => (
               <li key={anak.id}>
                 <Link
                   href={`/${anak.slug}`}
-                  className="block rounded-lg border border-slate-200 px-4 py-3 text-slate-700 transition hover:border-sky-300 hover:text-sky-700"
+                  className="block border-b border-[#d6dcd8] px-2 py-4 text-basalt transition-colors hover:border-oranye-tombol hover:text-oranye-tombol"
                 >
                   {anak.title}
                 </Link>

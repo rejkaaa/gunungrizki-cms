@@ -1,3 +1,5 @@
+import type { PageLayoutData } from "@/lib/page-layout";
+
 export type Media = {
   id: string;
   filename: string;
@@ -12,10 +14,13 @@ export type Post = {
   title: string;
   slug: string;
   excerpt: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
   content: string;
   publishedAt: string | null;
   author: { id: string; name: string };
   featuredImage: Media | null;
+  ogImage: Media | null;
   gallery?: { order: number; media: Media }[];
   category: { id: string; name: string; slug: string } | null;
 };
@@ -39,11 +44,51 @@ export type Paginated<T> = {
   };
 };
 
+export type HeaderMenuPosition =
+  | "BEFORE_PROFILE"
+  | "AFTER_PROFILE"
+  | "AFTER_PRODUCTS"
+  | "AFTER_ARTICLES"
+  | "AFTER_REPORTS";
+
+export type StaticMenuLinkKey =
+  | "PRODUCT_TABUNGAN"
+  | "PRODUCT_DEPOSITO"
+  | "PRODUCT_KREDIT"
+  | "ARTIKEL"
+  | "LAPORAN";
+
+export type StaticMenuLinkCatalogItem = {
+  key: StaticMenuLinkKey;
+  defaultLabel: string;
+  href: string;
+  originalLocation: "PRODUCTS" | "ARTIKEL" | "LAPORAN";
+  originalOrder: number;
+};
+
+export type StaticMenuLinkNode = StaticMenuLinkCatalogItem & {
+  id: string;
+  label: string;
+  customLabel: string | null;
+  order: number;
+};
+
 export type PageNode = {
   id: string;
   title: string;
-  slug: string;
-  children?: { id: string; title: string; slug: string }[];
+  slug: string | null;
+  isMenuGroup: boolean;
+  headerPosition: HeaderMenuPosition | null;
+  order: number;
+  parentId: string | null;
+  children?: { id: string; title: string; slug: string | null; order: number }[];
+  staticLinks?: StaticMenuLinkNode[];
+};
+
+export type PublishedNavigation = {
+  pages: PageNode[];
+  staticLinksCatalog: StaticMenuLinkCatalogItem[];
+  assignedStaticLinkKeys: StaticMenuLinkKey[];
 };
 
 export type PageDetail = {
@@ -51,10 +96,11 @@ export type PageDetail = {
   title: string;
   slug: string;
   content: string;
+  layoutData: PageLayoutData | null;
   metaTitle: string | null;
   metaDescription: string | null;
   featuredImage: Media | null;
-  parent: { id: string; title: string; slug: string } | null;
+  parent: { id: string; title: string; slug: string | null } | null;
   children: { id: string; title: string; slug: string }[];
 };
 
@@ -65,8 +111,19 @@ export type Product = {
   slug: string;
   summary: string | null;
   content: string;
+  interestRate: string | null;
+  interestNote: string | null;
+  minimumAmount: string | null;
+  adminFee: string | null;
+  tenorMonthsMin: number | null;
+  tenorMonthsMax: number | null;
+  requirements: { id: string; text: string; order: number }[];
+  benefits: { id: string; text: string; order: number }[];
   featuredImage: Media | null;
 };
+
+export type ProductCategorySlug = "deposito" | "kredit" | "tabungan";
+export type ProductCategoryImages = Record<ProductCategorySlug, Media | null>;
 
 export type DocumentItem = {
   id: string;
@@ -88,15 +145,32 @@ export type SliderItem = {
   image: Media;
 };
 
-const API_URL = process.env.API_URL ?? "http://localhost:3000/api";
-const MEDIA_BASE = API_URL.replace("/api", "");
+const configuredApiUrl = process.env.API_URL ?? "http://localhost:3000/api";
+const trimmedApiUrl = configuredApiUrl.replace(/\/+$/, "");
+const API_URL = /\/api$/i.test(trimmedApiUrl)
+  ? trimmedApiUrl
+  : `${trimmedApiUrl}/api`;
+const MEDIA_BASE = API_URL.replace(/\/api$/i, "");
 
 export function mediaUrl(
-  media: Media,
+  media: Pick<Media, "storedName">,
   size?: "thumb" | "medium" | "large",
 ): string {
   const suffix = size ? `-${size}` : "";
   return `${MEDIA_BASE}/uploads/${media.storedName}${suffix}.webp`;
+}
+
+export function pagePdfAssetUrl(
+  assetId: string,
+  action: "preview" | "download" = "preview",
+): string {
+  return (
+    API_URL +
+    "/page-assets/pdf/" +
+    encodeURIComponent(assetId) +
+    "/" +
+    action
+  );
 }
 
 async function fetchJson<T>(path: string): Promise<T | null> {
@@ -148,12 +222,20 @@ export function getPublishedPages() {
   return fetchJson<PageNode[]>("/pages/published");
 }
 
+export function getPublishedNavigation() {
+  return fetchJson<PublishedNavigation>("/pages/published-navigation");
+}
+
 export function getPageBySlug(slug: string) {
   return fetchJson<PageDetail>(`/pages/slug/${slug}`);
 }
 
 export function getPublishedProducts() {
   return fetchJson<Record<string, Product[]>>("/products/published");
+}
+
+export function getProductCategoryImages() {
+  return fetchJson<ProductCategoryImages>("/products/category-images");
 }
 
 export function getProductBySlug(slug: string) {

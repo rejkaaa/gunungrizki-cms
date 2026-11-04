@@ -6,7 +6,7 @@ import { Link2, Check } from 'lucide-react';
 export function ShareButtons({ judul, url }: { judul: string; url: string }) {
   const [tersalin, setTersalin] = useState(false);
 
-  const teks = encodeURIComponent(`${judul} — ${url}`);
+  const teks = encodeURIComponent(`${judul}: ${url}`);
 
   async function salin() {
     await navigator.clipboard.writeText(url);
@@ -15,14 +15,14 @@ export function ShareButtons({ judul, url }: { judul: string; url: string }) {
   }
 
   return (
-    <div className="mt-10 flex items-center gap-2 border-t border-slate-200 pt-6">
-      <span className="text-sm text-slate-500">Bagikan:</span>
+    <div className="mt-10 flex flex-wrap items-center gap-2 border-t border-[#d6dcd8] pt-6">
+      <span className="mr-2 text-xs text-kabut">Bagikan</span>
 
       <a
         href={`https://wa.me/?text=${teks}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="rounded-full border border-slate-300 px-4 py-1.5 text-sm text-slate-600 hover:border-emerald-400 hover:text-emerald-700"
+        className="border border-[#c8d0cb] px-3 py-2 text-xs text-kabut transition-colors hover:border-oranye-tombol hover:text-oranye-tombol"
       >
         WhatsApp
       </a>
@@ -31,14 +31,14 @@ export function ShareButtons({ judul, url }: { judul: string; url: string }) {
         href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="rounded-full border border-slate-300 px-4 py-1.5 text-sm text-slate-600 hover:border-sky-400 hover:text-sky-700"
+        className="border border-[#c8d0cb] px-3 py-2 text-xs text-kabut transition-colors hover:border-oranye-tombol hover:text-oranye-tombol"
       >
         Facebook
       </a>
 
       <button
         onClick={salin}
-        className="flex items-center gap-1.5 rounded-full border border-slate-300 px-4 py-1.5 text-sm text-slate-600 hover:border-slate-400"
+        className="flex items-center gap-1.5 border border-[#c8d0cb] px-3 py-2 text-xs text-kabut transition-colors hover:border-oranye-tombol hover:text-oranye-tombol"
       >
         {tersalin ? <Check size={14} /> : <Link2 size={14} />}
         {tersalin ? 'Tersalin' : 'Salin tautan'}

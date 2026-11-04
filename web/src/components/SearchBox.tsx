@@ -17,10 +17,10 @@ export function SearchBox({ basePath = "/artikel" }: { basePath?: string }) {
   }
 
   return (
-    <form onSubmit={cari} className="relative max-w-md">
+    <form onSubmit={cari} className="relative max-w-xl">
       <Search
         size={18}
-        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+        className="absolute left-4 top-1/2 -translate-y-1/2 text-kabut"
       />
 
       <input
@@ -28,7 +28,7 @@ export function SearchBox({ basePath = "/artikel" }: { basePath?: string }) {
         onChange={(e) => setNilai(e.target.value)}
         placeholder="Cari artikel..."
         aria-label="Cari artikel"
-        className="w-full rounded-full border border-slate-300 py-2.5 pl-10 pr-10 text-sm outline-none focus:border-sky-500"
+        className="w-full border-0 border-b border-[#aeb7b3] bg-transparent py-3 pl-11 pr-10 text-sm text-basalt outline-none transition placeholder:text-kabut focus:border-oranye-tombol focus:ring-0"
       />
 
       {nilai && (
@@ -39,7 +39,7 @@ export function SearchBox({ basePath = "/artikel" }: { basePath?: string }) {
             router.push(basePath);
           }}
           aria-label="Bersihkan pencarian"
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+          className="absolute right-4 top-1/2 -translate-y-1/2 text-kabut hover:text-basalt"
         >
           <X size={16} />
         </button>

@@ -1,13 +1,15 @@
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { PostStatus } from '@prisma/client';
+import { HeaderMenuPosition, PostStatus } from '@prisma/client';
 
 export class CreatePageDto {
   @IsString()
@@ -16,8 +18,13 @@ export class CreatePageDto {
   title!: string;
 
   @IsString()
-  @MinLength(10, { message: 'Isi halaman terlalu pendek' })
-  content!: string;
+  @IsOptional()
+  @MaxLength(200000)
+  content?: string;
+
+  @IsOptional()
+  @IsObject()
+  layoutData?: Record<string, unknown>;
 
   @IsOptional()
   @IsString()
@@ -26,6 +33,14 @@ export class CreatePageDto {
   @IsOptional()
   @IsEnum(PostStatus, { message: 'Status harus DRAFT atau PUBLISHED' })
   status?: PostStatus;
+
+  @IsOptional()
+  @IsBoolean()
+  isMenuGroup?: boolean;
+
+  @IsOptional()
+  @IsEnum(HeaderMenuPosition)
+  headerPosition?: HeaderMenuPosition;
 
   @IsOptional()
   @IsInt()

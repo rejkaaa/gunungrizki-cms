@@ -8,6 +8,7 @@ import { PostsModule } from './modules/posts/posts.module';
 import { MediaModule } from './modules/media/media.module';
 import { RevisionsModule } from './modules/revisions/revisions.module';
 import { PagesModule } from './modules/pages/pages.module';
+import { PageAssetsModule } from './modules/page-assets/page-assets.module';
 import { ProductsModule } from './modules/products/products.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { CategoriesModule } from './modules/categories/categories.module';
@@ -49,6 +50,7 @@ import { validateEnv } from './common/utils/validate-env';
     MediaModule,
     RevisionsModule,
     PagesModule,
+    PageAssetsModule,
     ProductsModule,
     DocumentsModule,
     CategoriesModule,

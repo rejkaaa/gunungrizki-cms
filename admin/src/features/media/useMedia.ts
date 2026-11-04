@@ -4,7 +4,10 @@ import type { Media } from "@/features/posts/usePosts";
 
 export const MEDIA_BASE = import.meta.env.VITE_API_URL.replace("/api", "");
 
-export function mediaUrl(media: Media, size?: "thumb" | "medium" | "large") {
+export function mediaUrl(
+  media: Pick<Media, "storedName">,
+  size?: "thumb" | "medium" | "large",
+) {
   const suffix = size ? `-${size}` : "";
   return `${MEDIA_BASE}/uploads/${media.storedName}${suffix}.webp`;
 }

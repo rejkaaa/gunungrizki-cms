@@ -1,0 +1,76 @@
+/* Token desain beranda baru. Impor sekali di app/layout.tsx. Awalan --rz- agar tidak bentrok dengan globals.css. */
+:root {
+  --rz-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --rz-gutter: clamp(1.25rem, 5vw, 4rem);
+  --rz-bg: #ffffff;
+  --rz-ink: #1b2a22;
+  --rz-ink2: #4a5a50;
+  --rz-hair: rgba(27, 42, 34, 0.16);
+  --rz-forest: #0d2820;
+  --rz-cream: #f7f1e3;
+  --rz-cream-muted: #c9d0c4;
+  --rz-gold: #e8c468;
+  --rz-dark-hair: rgba(247, 241, 227, 0.2);
+  --rz-lw: none; /* logo putih di header solid */
+  --rz-lc: block; /* logo warna di header solid */
+  /* Alias untuk halaman publik yang masih memakai fondasi --gr. */
+  --gr-bg: var(--rz-bg);
+  --gr-bg-2: #f1f4ef;
+  --gr-ink: var(--rz-ink);
+  --gr-ink-2: var(--rz-ink2);
+  --gr-hair: var(--rz-hair);
+  --gr-hair-strong: rgba(27, 42, 34, 0.42);
+  --gr-accent: var(--rz-ac);
+  --gr-on-accent: #ffffff;
+  --gr-line: #477b5c;
+  --gr-link: var(--rz-ink);
+}
+:root[data-theme="dark"] {
+  --rz-bg: #111b16;
+  --rz-ink: #eee8d8;
+  --rz-ink2: #b7c1b5;
+  --rz-hair: rgba(238, 232, 216, 0.16);
+  --rz-lw: block;
+  --rz-lc: none;
+  --gr-bg-2: #1c2b22;
+  --gr-hair-strong: rgba(238, 232, 216, 0.42);
+  --gr-on-accent: #111b16;
+  --gr-line: #8db89b;
+  --gr-link: var(--rz-cream);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --rz-bg: #111b16;
+    --rz-ink: #eee8d8;
+    --rz-ink2: #b7c1b5;
+    --rz-hair: rgba(238, 232, 216, 0.16);
+    --rz-lw: block;
+    --rz-lc: none;
+    --gr-bg-2: #1c2b22;
+    --gr-hair-strong: rgba(238, 232, 216, 0.42);
+    --gr-on-accent: #111b16;
+    --gr-line: #8db89b;
+    --gr-link: var(--rz-cream);
+  }
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; }
+}
+
+/* Transisi tema lingkaran perlu aturan global karena pseudo-element tidak bisa dimodule-kan. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}

@@ -163,7 +163,7 @@ export function GaleriArtikel({ foto }: { foto: Media[] }) {
 
             <p className="mt-3 text-center text-sm text-white/70">
               {aktif + 1} dari {foto.length}
-              {foto[aktif].alt && ` — ${foto[aktif].alt}`}
+              {foto[aktif].alt && `, ${foto[aktif].alt}`}
             </p>
           </div>
 
