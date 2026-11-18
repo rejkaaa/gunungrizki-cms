@@ -1,4 +1,4 @@
-import type { Product } from "@/lib/api";
+import type { ProductCategorySpecialType } from "@/lib/api";
 import { PALETTES, SERVICE_GROUPS } from "@/lib/home-data";
 
 export const EFORM_URL = "https://eform.gunungrizki.co.id/";
@@ -8,12 +8,14 @@ type Step = [string, string];
 
 export type CategoryConfig = {
   label: string;
-  type: Product["type"];
+  type: ProductCategorySpecialType;
+  specialType: ProductCategorySpecialType;
   tagline: string;
   description: string;
   palette: (typeof PALETTES)[number];
   phase: number;
   next: "tabungan" | "deposito" | "kredit";
+  nextSpecialType: ProductCategorySpecialType;
   /** Teks statis umum (bukan dari CMS). */
   open: { title: string; steps?: Step[]; cols?: [string, string[]][]; note?: string };
 };
@@ -24,11 +26,13 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
   tabungan: {
     label: "Tabungan",
     type: "TABUNGAN",
+    specialType: "TABUNGAN",
     tagline: "Menabung dengan tenang.",
     description: g("tabungan").description,
     palette: g("tabungan").palette,
     phase: g("tabungan").phase,
     next: "deposito",
+    nextSpecialType: "DEPOSITO",
     open: {
       title: "Cara membuka tabungan",
       steps: [
@@ -41,11 +45,13 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
   deposito: {
     label: "Deposito",
     type: "DEPOSITO",
+    specialType: "DEPOSITO",
     tagline: "Simpanan yang tumbuh dengan sabar.",
     description: g("deposito").description,
     palette: g("deposito").palette,
     phase: g("deposito").phase,
     next: "kredit",
+    nextSpecialType: "KREDIT",
     open: {
       title: "Cara membuka deposito",
       steps: [
@@ -58,11 +64,13 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
   kredit: {
     label: "Kredit",
     type: "KREDIT",
+    specialType: "KREDIT",
     tagline: "Tumbuh bersama usaha dan keluarga.",
     description: g("kredit").description,
     palette: g("kredit").palette,
     phase: g("kredit").phase,
     next: "tabungan",
+    nextSpecialType: "TABUNGAN",
     open: {
       title: "Dokumen yang perlu disiapkan",
       cols: [
@@ -77,3 +85,9 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
 
 export type ProductCategorySlug = keyof typeof CATEGORIES;
 export const CATEGORY_SLUGS = Object.keys(CATEGORIES) as ProductCategorySlug[];
+
+export const CATEGORY_BY_SPECIAL_TYPE: Record<ProductCategorySpecialType, CategoryConfig> = {
+  TABUNGAN: CATEGORIES.tabungan,
+  DEPOSITO: CATEGORIES.deposito,
+  KREDIT: CATEGORIES.kredit,
+};

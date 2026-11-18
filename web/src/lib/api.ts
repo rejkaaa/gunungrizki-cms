@@ -1,4 +1,10 @@
-import type { PageLayoutData } from "@/lib/page-layout";
+﻿import type { PageLayoutData } from "./page-layout";
+
+declare const process: {
+  env: {
+    API_URL?: string;
+  };
+};
 
 export type Media = {
   id: string;
@@ -20,6 +26,8 @@ export type Post = {
   publishedAt: string | null;
   author: { id: string; name: string };
   featuredImage: Media | null;
+  featuredImageFocalX?: number;
+  featuredImageFocalY?: number;
   ogImage: Media | null;
   gallery?: { order: number; media: Media }[];
   category: { id: string; name: string; slug: string } | null;
@@ -59,11 +67,17 @@ export type StaticMenuLinkKey =
   | "LAPORAN";
 
 export type StaticMenuLinkCatalogItem = {
+  id: string | null;
   key: StaticMenuLinkKey;
   defaultLabel: string;
+  label: string;
+  customLabel: string | null;
   href: string;
   originalLocation: "PRODUCTS" | "ARTIKEL" | "LAPORAN";
   originalOrder: number;
+  groupId: string | null;
+  headerPosition: HeaderMenuPosition | null;
+  order: number;
 };
 
 export type StaticMenuLinkNode = StaticMenuLinkCatalogItem & {
@@ -89,6 +103,7 @@ export type PublishedNavigation = {
   pages: PageNode[];
   staticLinksCatalog: StaticMenuLinkCatalogItem[];
   assignedStaticLinkKeys: StaticMenuLinkKey[];
+  productCategories: Pick<ProductCategory, "id" | "name" | "slug" | "order">[];
 };
 
 export type PageDetail = {
@@ -106,7 +121,9 @@ export type PageDetail = {
 
 export type Product = {
   id: string;
-  type: "TABUNGAN" | "DEPOSITO" | "KREDIT";
+  type: ProductCategorySpecialType | null;
+  categoryId: string;
+  category: ProductCategory;
   name: string;
   slug: string;
   summary: string | null;
@@ -122,16 +139,38 @@ export type Product = {
   featuredImage: Media | null;
 };
 
-export type ProductCategorySlug = "deposito" | "kredit" | "tabungan";
-export type ProductCategoryImages = Record<ProductCategorySlug, Media | null>;
+export type ProductCategorySpecialType = "TABUNGAN" | "DEPOSITO" | "KREDIT";
+
+export type ProductCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  order: number;
+  specialType: ProductCategorySpecialType | null;
+  createdAt?: string;
+  updatedAt?: string;
+  _count?: { products: number };
+};
+
+export type ProductCategoryWithCount = ProductCategory & {
+  _count: { products: number };
+};
 
 export type DocumentItem = {
   id: string;
   title: string;
-  category: string;
+  categoryId: string;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+    order: number;
+  };
   year: number;
   filename: string;
   size: number;
+  createdAt: string;
 };
 
 export type SliderItem = {
@@ -143,6 +182,7 @@ export type SliderItem = {
   order: number;
   isActive: boolean;
   image: Media;
+  mobileImage?: Media | null;
 };
 
 const configuredApiUrl = process.env.API_URL ?? "http://localhost:3000/api";
@@ -175,9 +215,10 @@ export function pagePdfAssetUrl(
 
 async function fetchJson<T>(path: string): Promise<T | null> {
   try {
-    const res = await fetch(`${API_URL}${path}`, {
+    const requestOptions: RequestInit & { next: { revalidate: number } } = {
       next: { revalidate: 60 },
-    });
+    };
+    const res = await fetch(`${API_URL}${path}`, requestOptions);
 
     if (!res.ok) return null;
 
@@ -234,8 +275,12 @@ export function getPublishedProducts() {
   return fetchJson<Record<string, Product[]>>("/products/published");
 }
 
-export function getProductCategoryImages() {
-  return fetchJson<ProductCategoryImages>("/products/category-images");
+export function getProductCategories() {
+  return fetchJson<ProductCategory[]>("/product-categories");
+}
+
+export function getProductCategoryBySlug(slug: string) {
+  return fetchJson<ProductCategoryWithCount>(`/product-categories/slug/${encodeURIComponent(slug)}`);
 }
 
 export function getProductBySlug(slug: string) {
@@ -269,12 +314,16 @@ export function searchPosts(params: {
   q?: string;
   kategori?: string;
   page?: number;
+  firstPageSize?: number;
 }) {
   const qs = new URLSearchParams();
 
   if (params.q) qs.set("q", params.q);
   if (params.kategori) qs.set("kategori", params.kategori);
   if (params.page && params.page > 1) qs.set("page", String(params.page));
+  if (params.firstPageSize) {
+    qs.set("firstPageSize", String(params.firstPageSize));
+  }
 
   const query = qs.toString();
   return fetchJson<Paginated<Post>>(`/posts/search${query ? `?${query}` : ""}`);

@@ -1,77 +1,140 @@
-/* HeaderClient.module.css — redesign header/navbar web publik.
-   Token lokal --hdr-*: memakai token proyek --rz-* bila ada, nilai prototipe sebagai fallback.
-   >>> Petakan nama --rz-* di blok .header di bawah ke token yang sebenarnya di tokens.css. <<< */
+/* ==========================================================================
+   Header publik BPR Gunung Rizki
+   Desain: modern, netral; biru/oranye merek hanya sebagai aksen.
+   Hanya menyentuh HeaderClient.tsx + berkas ini.
+   ========================================================================== */
 
+/* ---- Token lokal. Sesuaikan di sini bila token situs berbeda. ---------- */
 .header {
-  --hdr-h: 4rem;
-  --hdr-accent: var(--gr-brand-orange, #f48121);
-  --hdr-bg: var(--rz-bg, #ffffff);
-  --hdr-ink: var(--rz-ink, #12201a);
-  --hdr-ink2: var(--rz-ink2, #4a5a52);
-  --hdr-hair: var(--rz-hair, rgba(18, 32, 26, 0.12));
-  --hdr-on-dark: #f7f1e3;
-  --hdr-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --hdr-gutter: clamp(1.25rem, 4vw, 4rem);
+  --h-bg: #ffffff;
+  --h-ink: #14161f;
+  --h-ink2: #565b6b;
+  --h-hair: rgba(20, 22, 31, 0.12);
+  --h-hover: rgba(20, 22, 31, 0.06);
+  --h-accent: #f48121; /* oranye logo */
+  --h-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --h-gutter: clamp(1.25rem, 5vw, 4rem);
+  --h-over: #ffffff; /* teks di atas hero */
+}
 
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .header {
+    --h-bg: #0f1117;
+    --h-ink: #eceef4;
+    --h-ink2: #a3a9b8;
+    --h-hair: rgba(236, 238, 244, 0.14);
+    --h-hover: rgba(236, 238, 244, 0.08);
+  }
+}
+:global(:root[data-theme="dark"]) .header {
+  --h-bg: #0f1117;
+  --h-ink: #eceef4;
+  --h-ink2: #a3a9b8;
+  --h-hair: rgba(236, 238, 244, 0.14);
+  --h-hover: rgba(236, 238, 244, 0.08);
+}
+
+/* ---- Kerangka ---------------------------------------------------------- */
+.header {
   position: fixed;
   inset: 0 0 auto 0;
-  z-index: 40;
+  z-index: 50;
+  height: calc(var(--hdr-h, 4rem) + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
-  color: var(--hdr-on-dark);
-  background: transparent;
+  color: var(--h-over);
   border-bottom: 1px solid transparent;
-  transition: background-color 0.4s, color 0.4s, border-color 0.4s;
+  transition: background-color 0.4s, border-color 0.4s, color 0.4s;
 }
+
+/* Scrim tipis agar teks terbaca di atas hero; memudar saat solid. */
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1.5rem 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.38), transparent);
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
 .solid {
-  color: var(--hdr-ink);
-  background: var(--hdr-bg);
-  border-bottom-color: var(--hdr-hair);
+  color: var(--h-ink);
+  /* Sengaja tanpa backdrop-filter: filter pada header akan menjadikannya
+     containing block bagi panel seluler (position: fixed) dan merusak layout. */
+  background: var(--h-bg);
+  border-bottom-color: var(--h-hair);
+}
+.solid::before {
+  opacity: 0;
 }
 
 .bar {
+  position: relative;
+  height: var(--hdr-h, 4rem);
   display: flex;
   align-items: center;
   gap: 1.5rem;
-  height: var(--hdr-h);
-  padding-inline: var(--hdr-gutter);
-}
-.header :focus-visible {
-  outline: 2px solid var(--hdr-accent);
-  outline-offset: 2px;
+  padding-inline: max(var(--h-gutter), env(safe-area-inset-left, 0px))
+    max(var(--h-gutter), env(safe-area-inset-right, 0px));
+  max-width: 100rem;
+  margin-inline: auto;
 }
 
-/* ---- Logo: putih di atas hero gelap, mengikuti token tema bila header solid ---- */
+.header :focus-visible {
+  outline: 2px solid var(--h-accent);
+  outline-offset: 3px;
+}
+
+/* ---- Logo: kotak tetap 168 × 28 --------------------------------------- */
 .brand {
   position: relative;
   flex: none;
+  display: block;
   width: 168px;
   height: 28px;
+  border-radius: 6px;
 }
-.logoWhite,
-.logoColor {
+.logo {
   position: absolute;
   inset: 0;
   display: block;
+  line-height: 0;
 }
-.logoColor { display: none; }
-.solid .logoWhite { display: var(--rz-lw, none); }
-.solid .logoColor { display: var(--rz-lc, block); }
-.brand :global(.gr-brand) {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 0;
+.logo > * {
+  width: 168px;
+  height: 28px;
+}
+/* Transparan: logo putih. Solid: logo warna (token tema --rz-lw / --rz-lc). */
+.logoWhite {
+  display: block;
+}
+.logoColor {
+  display: none;
+}
+.solid .logoWhite {
+  display: var(--rz-lw, none);
+}
+.solid .logoColor {
+  display: var(--rz-lc, block);
+}
+
+/* ---- Navigasi desktop -------------------------------------------------- */
+.desktopNav {
+  margin-left: auto;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   align-items: center;
-  transform: translateY(-50%);
+  gap: 0.15rem;
+}
+.item {
+  position: relative;
 }
 
-/* ---- Navigasi desktop ---- */
-.nav { margin-left: auto; }
-.list { display: flex; align-items: center; gap: 0.15rem; margin: 0; padding: 0; list-style: none; }
-.item { position: relative; }
-
-.link,
-.trigger {
+.link {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -80,77 +143,100 @@
   padding: 0 1rem;
   border: 0;
   border-radius: 99px;
-  background: transparent;
+  background: none;
   color: inherit;
   font: inherit;
   font-size: 0.95rem;
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   transition: background-color 0.3s;
 }
 .link:hover,
-.trigger:hover,
-.open > .trigger {
-  background: rgba(247, 241, 227, 0.16);
+.itemOpen > .link {
+  background: rgba(255, 255, 255, 0.16);
 }
 .solid .link:hover,
-.solid .trigger:hover,
-.solid .open > .trigger {
-  background: var(--hdr-hair);
+.solid .itemOpen > .link {
+  background: var(--h-hover);
 }
-.groupLabel { cursor: default; }
-.link.groupLabel:hover,
-.solid .link.groupLabel:hover { background: transparent; }
-/* Penanda halaman aktif: titik kecil di bawah label */
-.link[aria-current="page"]::after,
-.trigger[data-active]::after {
+.plain {
+  cursor: default;
+}
+.plain:hover {
+  background: none;
+}
+
+/* Penanda rute aktif: titik oranye di bawah label. */
+.active::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: 0.1rem;
+  bottom: 0.15rem;
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--hdr-accent);
+  background: var(--h-accent);
   translate: -50% 0;
 }
-.chev { transition: transform 0.45s var(--hdr-ease); }
-.open > .trigger .chev { transform: rotate(180deg); }
-.ext { flex: none; opacity: 0.7; }
 
-/* ---- Dropdown ---- */
+.chevron {
+  flex: none;
+  transition: transform 0.45s var(--h-ease);
+}
+.itemOpen .chevron {
+  transform: rotate(180deg);
+}
+.ext {
+  flex: none;
+  opacity: 0.7;
+}
+
+/* ---- Dropdown ---------------------------------------------------------- */
 .menu {
   position: absolute;
   top: calc(100% + 0.7rem);
-  left: 50%;
-  translate: -50% 0;
+  left: 0;
   width: max-content;
-  min-width: 14rem;
-  max-width: min(22rem, 92vw);
+  min-width: 15rem;
+  max-width: min(24rem, 92vw);
   margin: 0;
   padding: 0.5rem;
   list-style: none;
-  border-radius: 18px;
-  border: 1px solid var(--hdr-hair);
-  background: var(--hdr-bg);
-  color: var(--hdr-ink);
-  box-shadow: 0 26px 40px -22px rgba(0, 0, 0, 0.5);
+  background: var(--h-bg);
+  color: var(--h-ink);
+  border: 1px solid var(--h-hair);
+  border-radius: 20px;
+  box-shadow: 0 26px 40px -22px rgba(0, 0, 0, 0.45);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-8px) scale(0.98);
   transform-origin: 50% 0;
-  transition: opacity 0.25s, transform 0.45s var(--hdr-ease), visibility 0s 0.3s;
+  transition: opacity 0.25s, transform 0.45s var(--h-ease), visibility 0s 0.3s;
 }
-.open > .menu {
+/* Jembatan hover agar pointer tidak "jatuh" di celah antara tombol dan menu. */
+.menu::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.8rem;
+  height: 0.8rem;
+}
+.itemOpen > .menu {
   opacity: 1;
   visibility: visible;
   transform: none;
   transition-delay: 0s;
 }
-/* jembatan hover agar menu tidak menutup saat kursor melintasi celah */
-.menu::before { content: ""; position: absolute; inset: -0.8rem 0 auto 0; height: 0.8rem; }
+/* Dua item terakhir rata kanan agar tidak keluar viewport. */
+.item:nth-last-child(-n + 2) > .menu {
+  left: auto;
+  right: 0;
+}
+
 .menuLink {
   display: flex;
   align-items: center;
@@ -159,41 +245,47 @@
   padding: 0.7rem 0.85rem;
   border-radius: 12px;
   color: inherit;
-  font-size: 0.97rem;
+  font-size: 0.95rem;
   font-weight: 550;
+  line-height: 1.3;
   text-decoration: none;
   transition: background-color 0.25s;
 }
 .menuLink:hover,
-.menuLink:focus-visible { background: var(--hdr-hair); }
-.menuLink[aria-current="page"] { font-weight: 700; }
-.menuLink[aria-current="page"]::before {
+.menuLink:focus-visible {
+  background: var(--h-hover);
+}
+.menuLink[aria-current="page"] {
+  font-weight: 700;
+}
+.menuLink[aria-current="page"]::after {
   content: "";
-  order: 2;
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--hdr-accent);
+  background: var(--h-accent);
 }
-.menuLink .ext { color: var(--hdr-ink2); }
 
-/* ---- Tombol hamburger (seluler) ---- */
+/* ---- Tombol hamburger -------------------------------------------------- */
 .burger {
   display: none;
   position: relative;
   flex: none;
-  margin-left: auto;
   width: 2.75rem;
   height: 2.75rem;
+  margin-left: auto;
+  border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 50%;
-  border: 1px solid rgba(247, 241, 227, 0.45);
-  background: transparent;
+  background: none;
   color: inherit;
   cursor: pointer;
   transition: border-color 0.4s;
 }
-.solid .burger { border-color: var(--hdr-hair); }
-.burger span {
+.solid .burger {
+  border-color: var(--h-hair);
+}
+.burgerLine {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -202,88 +294,153 @@
   border-radius: 1px;
   background: currentColor;
   translate: -50% -50%;
-  transition: transform 0.5s var(--hdr-ease);
+  transition: transform 0.5s var(--h-ease);
 }
-.burger span:first-child { transform: translateY(-4px); }
-.burger span:last-child { transform: translateY(4px); }
-.menuOpen .burger span:first-child { transform: rotate(45deg); }
-.menuOpen .burger span:last-child { transform: rotate(-45deg); }
+.burgerLine:first-child {
+  transform: translateY(-4px);
+}
+.burgerLine:last-child {
+  transform: translateY(4px);
+}
+.mobileOpen .burgerLine:first-child {
+  transform: rotate(45deg);
+}
+.mobileOpen .burgerLine:last-child {
+  transform: rotate(-45deg);
+}
 
-/* ---- Panel seluler ---- */
+/* ---- Panel seluler ----------------------------------------------------- */
 .panel {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -1; /* di bawah bar header, di dalam stacking context header */
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(var(--hdr-h) + env(safe-area-inset-top, 0px) + 1.5rem) var(--hdr-gutter)
-    calc(2rem + env(safe-area-inset-bottom, 0px));
-  max-height: 100dvh;
-  background: var(--hdr-bg);
-  color: var(--hdr-ink);
+  padding: calc(var(--hdr-h, 4rem) + env(safe-area-inset-top, 0px) + 1rem)
+    max(var(--h-gutter), env(safe-area-inset-right, 0px))
+    calc(2rem + env(safe-area-inset-bottom, 0px))
+    max(var(--h-gutter), env(safe-area-inset-left, 0px));
+  background: var(--h-bg);
+  color: var(--h-ink);
   visibility: hidden;
   clip-path: inset(0 0 100% 0);
-  transition: clip-path 0.6s var(--hdr-ease), visibility 0s 0.6s;
+  transition: clip-path 0.6s var(--h-ease), visibility 0s 0.6s;
 }
-.menuOpen .panel {
+.panelOpen {
   visibility: visible;
   clip-path: inset(0);
   transition-delay: 0s;
 }
-.mList, .mSub { margin: 0; padding: 0; list-style: none; }
-.mItem { border-bottom: 1px solid var(--hdr-hair); }
-.menuOpen .mItem { animation: rise 0.6s var(--hdr-ease) both; animation-delay: calc(var(--i, 0) * 55ms + 180ms); }
-.mLink {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 0;
-  color: inherit;
-  font-size: clamp(1.15rem, 5vw, 1.5rem);
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  text-decoration: none;
-}
-.mGroup {
-  margin: 0;
-  padding: 1rem 0 0.35rem;
-  font-size: clamp(1.15rem, 5vw, 1.5rem);
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-}
-.mSub { padding-bottom: 0.6rem; }
-.mSubLink {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.7rem 0 0.7rem 0.25rem;
-  font-size: 1.05rem;
-  color: var(--hdr-ink2);
-  text-decoration: none;
-}
-.mSubLink:hover,
-.mSubLink:focus-visible { color: var(--hdr-ink); }
-.mLink[aria-current="page"],
-.mSubLink[aria-current="page"] { color: var(--hdr-accent); font-weight: 700; }
 
+.panelNav {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.group {
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--h-hair);
+}
+.panelOpen .group {
+  animation: rise 0.6s var(--h-ease) both;
+  animation-delay: calc(var(--i, 0) * 50ms + 150ms);
+}
 @keyframes rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-/* ---- Seluler ---- */
+.groupLabel {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--h-ink2);
+}
+.groupActive {
+  color: var(--h-ink);
+}
+.groupActive::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--h-accent);
+  vertical-align: middle;
+}
+.groupList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.panelLink,
+.panelTop {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--h-ink);
+  text-decoration: none;
+}
+.panelLink {
+  padding: 0.6rem 0;
+  font-size: 1.2rem;
+  font-weight: 550;
+  line-height: 1.3;
+}
+.panelTop {
+  font-size: clamp(1.25rem, 5vw, 1.6rem);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.panelLink[aria-current="page"],
+.panelTopActive {
+  color: var(--h-accent);
+}
+@media (prefers-color-scheme: light) {
+  :global(:root:not([data-theme="dark"])) .panelLink[aria-current="page"],
+  :global(:root:not([data-theme="dark"])) .panelTopActive {
+    color: #b8570a; /* oranye lebih gelap agar kontras di latar putih */
+  }
+}
+.panel .plain {
+  color: var(--h-ink2);
+}
+
+/* ---- Responsif --------------------------------------------------------- */
 @media (max-width: 860px) {
-  .nav { display: none; }
-  .burger { display: inline-block; }
+  .desktopNav {
+    display: none;
+  }
+  .burger {
+    display: inline-block;
+  }
 }
 @media (min-width: 861px) {
-  .panel { display: none; }
+  .panel {
+    display: none;
+  }
 }
+
+/* ---- Gerak berkurang --------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .menu, .panel, .chev, .burger span { transition-duration: 0.01ms; }
-  .menuOpen .mItem { animation: none; }
+  .header,
+  .header *,
+  .header *::before,
+  .header *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
 }

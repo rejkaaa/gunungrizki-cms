@@ -8,11 +8,12 @@ import {
 } from "@/features/posts/useRevisions";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
+import type { Post } from "@/features/posts/usePosts";
 
 type Props = {
   postId: string;
   isiSekarang: string;
-  onRestored: () => void;
+  onRestored: (post?: Post) => void;
 };
 
 function formatWaktu(iso: string) {
@@ -36,8 +37,8 @@ export function RevisionPanel({ postId, isiSekarang, onRestored }: Props) {
   if (!revisions || revisions.length === 0) {
     return (
       <p className="text-sm text-slate-500">
-        Belum ada riwayat. Versi lama tersimpan otomatis setiap kali artikel
-        diubah.
+        Belum ada riwayat versi. Riwayat dibuat saat draf disimpan berkala atau
+        saat artikel diterbitkan.
       </p>
     );
   }
@@ -73,9 +74,9 @@ export function RevisionPanel({ postId, isiSekarang, onRestored }: Props) {
           postId={postId}
           isiSekarang={isiSekarang}
           onClose={() => setDipilih(null)}
-          onRestored={() => {
+          onRestored={(post) => {
             setDipilih(null);
-            onRestored();
+            onRestored(post);
           }}
         />
       )}
@@ -94,7 +95,7 @@ function RevisionDialog({
   postId: string;
   isiSekarang: string;
   onClose: () => void;
-  onRestored: () => void;
+  onRestored: (post?: Post) => void;
 }) {
   const { data: revision, isLoading } = useRevision(revisionId);
   const restore = useRestoreRevision(postId);
@@ -102,7 +103,7 @@ function RevisionDialog({
   async function handleRestore() {
     if (
       !confirm(
-        "Pulihkan artikel ke versi ini? Versi sekarang akan tersimpan di riwayat, jadi tindakan ini masih bisa dibatalkan.",
+        "Pulihkan isi ke draf kerja? Versi publik tetap tayang sampai draf diterbitkan.",
       )
     ) {
       return;
@@ -110,8 +111,8 @@ function RevisionDialog({
 
 
     try {
-      await restore.mutateAsync(revisionId);
-      onRestored();
+      const post = await restore.mutateAsync(revisionId);
+      onRestored(post);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -198,7 +199,7 @@ function RevisionDialog({
             className="flex items-center gap-2 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
           >
             <RotateCcw size={15} />
-            {restore.isPending ? "Memulihkan..." : "Pulihkan versi ini"}
+            {restore.isPending ? "Memulihkan..." : "Pulihkan ke draf"}
           </button>
         </div>
       </div>

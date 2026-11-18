@@ -13,6 +13,7 @@ import { PagesService } from './pages.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
 import { SaveStaticMenuLinkDto } from './dto/save-static-menu-link.dto';
+import { ReorderMenuItemsDto } from './dto/reorder-menu-items.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -51,6 +52,15 @@ export class PagesController {
     return this.pagesService.getStaticMenuLinkCatalog();
   }
 
+  @Post('static-links')
+  @UseGuards(JwtAuthGuard)
+  saveRootStaticMenuLink(
+    @Body() dto: SaveStaticMenuLinkDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.pagesService.saveStaticMenuLink(null, dto, userId);
+  }
+
   @Post(':id/static-links')
   @UseGuards(JwtAuthGuard)
   saveStaticMenuLink(
@@ -77,6 +87,15 @@ export class PagesController {
   @UseGuards(JwtAuthGuard)
   findTree() {
     return this.pagesService.findTree();
+  }
+
+  @Patch('reorder')
+  @UseGuards(JwtAuthGuard)
+  reorderMenuItems(
+    @Body() dto: ReorderMenuItemsDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.pagesService.reorderMenuItems(dto, userId);
   }
 
   @Get(':id')

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Media } from "@/features/posts/usePosts";
 
@@ -12,12 +12,15 @@ export type Slider = {
   isActive: boolean;
   imageId: string;
   image: Media;
+  mobileImageId?: string | null;
+  mobileImage?: Media | null;
   createdAt: string;
   updatedAt: string;
 };
 
 export type SliderPayload = {
   imageId: string;
+  mobileImageId?: string | null;
   title?: string | null;
   subtitle?: string | null;
   linkUrl?: string | null;

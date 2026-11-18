@@ -24,6 +24,7 @@ export default function ArtikelCard({ post, index = 0 }: { post: Post; index?: n
   }, [post]);
   const [i, setI] = useState(0);
   const href = `/artikel/${post.slug}`;
+  const usesFeaturedImage = media.length > 0 && (post.gallery?.length ?? 0) === 0;
 
   useEffect(() => {
     if (media.length < 2) return;
@@ -45,6 +46,9 @@ export default function ArtikelCard({ post, index = 0 }: { post: Post; index?: n
               fill
               sizes="(max-width: 640px) 100vw, 33vw"
               className={`${s.slide} ${k === i ? s.slideOn : ""}`}
+              style={usesFeaturedImage && k === 0 ? {
+                objectPosition: `${post.featuredImageFocalX ?? 50}% ${post.featuredImageFocalY ?? 50}%`,
+              } : undefined}
             />
           ))
         ) : (

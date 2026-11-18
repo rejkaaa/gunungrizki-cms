@@ -53,7 +53,13 @@ function Cover({
                 className={`${s.slide} ${slideIndex === activeIndex ? s.slideActive : ""}`}
                 key={`${a.slug}-${src}-${slideIndex}`}
               >
-                <Image src={src} alt="" fill sizes={sizes} />
+                <Image
+                  src={src}
+                  alt=""
+                  fill
+                  sizes={sizes}
+                  style={a.imageObjectPosition ? { objectPosition: a.imageObjectPosition } : undefined}
+                />
               </span>
             ))}
           </span>

@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import {
   useSaveStaticMenuLink,
+  type HeaderMenuPosition,
   type PageSummary,
   type StaticMenuLinkCatalogItem,
   type StaticMenuLinkKey,
-  type StaticMenuLinkSummary,
 } from "@/features/pages/usePages";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
@@ -14,17 +14,27 @@ type Props = {
   groups: PageSummary[];
   catalog: StaticMenuLinkCatalogItem[];
   assignedKeys: Set<StaticMenuLinkKey>;
-  initialGroupId: string;
+  initialGroupId: string | null;
+  initialHeaderPosition?: HeaderMenuPosition | null;
   initialOrder: number;
-  link?: StaticMenuLinkSummary;
+  link?: StaticMenuLinkCatalogItem;
   onClose: () => void;
 };
+
+const HEADER_POSITIONS: { value: HeaderMenuPosition; label: string }[] = [
+  { value: "BEFORE_PROFILE", label: "Sebelum Profil" },
+  { value: "AFTER_PROFILE", label: "Setelah Profil" },
+  { value: "AFTER_PRODUCTS", label: "Setelah Produk" },
+  { value: "AFTER_ARTICLES", label: "Setelah Artikel" },
+  { value: "AFTER_REPORTS", label: "Setelah Laporan" },
+];
 
 export function StaticMenuLinkDialog({
   groups,
   catalog,
   assignedKeys,
   initialGroupId,
+  initialHeaderPosition = null,
   initialOrder,
   link,
   onClose,
@@ -34,7 +44,12 @@ export function StaticMenuLinkDialog({
     () => catalog.filter((item) => item.key === link?.key || !assignedKeys.has(item.key)),
     [assignedKeys, catalog, link?.key],
   );
-  const [groupId, setGroupId] = useState(initialGroupId);
+  const initialDestination = initialGroupId
+    ? `group:${initialGroupId}`
+    : initialHeaderPosition
+      ? `position:${initialHeaderPosition}`
+      : "products";
+  const [destination, setDestination] = useState(initialDestination);
   const [selectedKey, setSelectedKey] = useState<StaticMenuLinkKey>(link?.key ?? availableLinks[0]?.key ?? "ARTIKEL");
   const key = link?.key ?? (
     availableLinks.some((item) => item.key === selectedKey)
@@ -44,6 +59,45 @@ export function StaticMenuLinkDialog({
   const selectedLink = catalog.find((item) => item.key === key);
   const [label, setLabel] = useState(link?.customLabel ?? "");
   const [order, setOrder] = useState(link?.order ?? initialOrder);
+
+  function nextOrderFor(destinationValue: string, selectedKeyValue = key) {
+    if (destinationValue.startsWith("group:")) {
+      const groupId = destinationValue.slice("group:".length);
+      const group = groups.find((item) => item.id === groupId);
+      const orders = [
+        ...(group?.children ?? []).map((child) => child.order),
+        ...(group?.staticLinks ?? [])
+          .filter((item) => item.key !== link?.key)
+          .map((item) => item.order),
+      ];
+      return Math.max(0, ...orders) + 1;
+    }
+    if (destinationValue === "products") {
+      const orders = catalog
+        .filter((item) =>
+          item.originalLocation === "PRODUCTS" &&
+          !item.groupId &&
+          item.key !== link?.key &&
+          item.key !== selectedKeyValue,
+        )
+        .map((item) => item.order);
+      return Math.max(0, ...orders) + 1;
+    }
+
+    const headerPosition = destinationValue.slice("position:".length) as HeaderMenuPosition;
+    const groupOrders = groups
+      .filter((group) => group.headerPosition === headerPosition)
+      .map((group) => group.order);
+    const linkOrders = catalog
+      .filter((item) =>
+        !item.groupId &&
+        item.headerPosition === headerPosition &&
+        item.key !== link?.key &&
+        item.key !== selectedKeyValue,
+      )
+      .map((item) => item.order);
+    return Math.max(0, ...groupOrders, ...linkOrders) + 1;
+  }
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -55,10 +109,16 @@ export function StaticMenuLinkDialog({
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!groupId || !key) return;
+    if (!key) return;
+    const groupId = destination.startsWith("group:")
+      ? destination.slice("group:".length)
+      : null;
+    const headerPosition = destination.startsWith("position:")
+      ? destination.slice("position:".length) as HeaderMenuPosition
+      : null;
     try {
-      await saveLink.mutateAsync({ groupId, key, label, order });
-      toast.success(link ? "Link statis diperbarui" : "Link statis ditambahkan ke grup");
+      await saveLink.mutateAsync({ groupId, headerPosition, key, label, order });
+      toast.success(link ? "Link navigasi diperbarui" : "Link statis ditambahkan");
       onClose();
     } catch (error) {
       toast.error(getApiErrorMessage(error));
@@ -93,8 +153,10 @@ export function StaticMenuLinkDialog({
                 value={key}
                 disabled={Boolean(link)}
                 onChange={(event) => {
-                  setSelectedKey(event.target.value as StaticMenuLinkKey);
+                  const nextKey = event.target.value as StaticMenuLinkKey;
+                  setSelectedKey(nextKey);
                   setLabel("");
+                  setOrder(nextOrderFor(destination, nextKey));
                 }}
               >
                 {availableLinks.map((item) => (
@@ -104,13 +166,39 @@ export function StaticMenuLinkDialog({
               {selectedLink && <small>URL tetap: {selectedLink.href}</small>}
             </label>
             <label>
-              Grup menu
-              <select value={groupId} onChange={(event) => setGroupId(event.target.value)} required>
+              Tampilkan di
+              <select
+                value={destination}
+                onChange={(event) => {
+                  const nextDestination = event.target.value;
+                  setDestination(nextDestination);
+                  if (link && nextDestination === initialDestination) {
+                    setOrder(link.order);
+                    return;
+                  }
+                  setOrder(nextOrderFor(nextDestination));
+                }}
+                required
+              >
+                {selectedLink?.originalLocation === "PRODUCTS" && (
+                  <option value="products">Dropdown Produk</option>
+                )}
+                {selectedLink?.originalLocation !== "PRODUCTS" && (
+                  <optgroup label="Posisi navbar">
+                    {HEADER_POSITIONS.map((position) => (
+                      <option key={position.value} value={`position:${position.value}`}>
+                        {position.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="Grup menu">
                 {groups.map((group) => (
-                  <option key={group.id} value={group.id}>{group.title}</option>
+                  <option key={group.id} value={`group:${group.id}`}>{group.title}</option>
                 ))}
+                </optgroup>
               </select>
-              {link && <small>Memilih grup lain akan memindahkan link ini langsung.</small>}
+              <small>Link dapat ditampilkan di posisi navbar atau dimasukkan ke grup menu.</small>
             </label>
             <label>
               Label di header
@@ -123,13 +211,14 @@ export function StaticMenuLinkDialog({
               <small>Kosongkan untuk memakai label asli.</small>
             </label>
             <label>
-              Urutan dalam grup
+              Urutan tampil
               <input
                 type="number"
+                min={1}
                 value={order}
                 onChange={(event) => setOrder(Number(event.target.value))}
               />
-              <small>Urutan ini dipakai bersama halaman CMS; angka kecil tampil lebih dulu.</small>
+              <small>Angka kecil tampil lebih dahulu. Gunakan nomor berbeda dari item lain di posisi yang sama.</small>
             </label>
           </div>
           <footer className="page-builder-dialog-footer flex justify-end gap-2">

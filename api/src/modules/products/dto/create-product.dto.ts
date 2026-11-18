@@ -10,13 +10,11 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { PostStatus, ProductType } from '@prisma/client';
+import { PostStatus } from '@prisma/client';
 
 export class CreateProductDto {
-  @IsEnum(ProductType, {
-    message: 'Jenis produk harus TABUNGAN, DEPOSITO, atau KREDIT',
-  })
-  type!: ProductType;
+  @IsUUID()
+  categoryId!: string;
 
   @IsString()
   @MinLength(3, { message: 'Nama produk minimal 3 karakter' })

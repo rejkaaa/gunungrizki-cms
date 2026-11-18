@@ -2,6 +2,7 @@ node_modules/
 dist/
 .env
 *.log
+*.md
 uploads/
 api/scripts/migrasi/data/*
 !api/scripts/migrasi/data/.gitkeep

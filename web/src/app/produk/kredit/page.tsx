@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
-import ProductCategoryPage from "@/components/products/ProductCategoryPage";
+import DynamicProductCategoryPage from "@/components/home/DynamicProductCategoryPage";
+import { getProductCategoryBySlug } from "@/lib/api";
 
-export const metadata: Metadata = {
-  title: "Kredit",
-  description: "Daftar produk kredit BPR Gunung Rizki Pusaka Utama.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const category = await getProductCategoryBySlug("kredit");
+  return {
+    title: category?.name ?? "Kredit",
+    description: category?.description ?? "Daftar produk kredit BPR Gunung Rizki Pusaka Utama.",
+  };
+}
 
-export default function KreditPage() {
-  return <ProductCategoryPage slug="kredit" />;
+export default async function KreditPage() {
+  const category = await getProductCategoryBySlug("kredit");
+  return <DynamicProductCategoryPage slug="kredit" categoryData={category} />;
 }

@@ -30,9 +30,9 @@ export function PageTextInspector({
   };
 
   const transformPairs = [
-    { label: "Scale", x: "scaleX", y: "scaleY", min: 25, max: 200, unit: "%" },
+    { label: "Skala", x: "scaleX", y: "scaleY", min: 25, max: 200, unit: "%" },
     {
-      label: "Offset",
+      label: "Geser",
       x: "offsetX",
       y: "offsetY",
       min: -500,
@@ -46,13 +46,13 @@ export function PageTextInspector({
     <aside
       className="page-builder-image-inspector page-builder-text-inspector"
       role="dialog"
-      aria-label="Text design settings"
+      aria-label="Pengaturan desain teks"
     >
       <div className="page-builder-image-inspector-tabs" role="tablist">
         {(
           [
-            ["design", "Design"],
-            ["animation", "Animation"],
+            ["design", "Desain"],
+            ["animation", "Animasi"],
           ] as [TextInspectorTab, string][]
         ).map(([tab, label]) => (
           <button
@@ -68,7 +68,7 @@ export function PageTextInspector({
         <button
           type="button"
           className="page-builder-image-inspector-close"
-          aria-label="Close text settings"
+          aria-label="Tutup pengaturan teks"
           onClick={onClose}
         >
           <X size={15} />
@@ -78,8 +78,10 @@ export function PageTextInspector({
       <div className="page-builder-image-inspector-body">
         {activeTab === "design" && (
           <div className="page-builder-text-design">
+            <section className="page-builder-text-section">
+              <h3>Latar &amp; sudut</h3>
             <label className="page-builder-image-toggle">
-              <span>Background</span>
+              <span>Latar belakang</span>
               <input
                 type="checkbox"
                 checked={props.backgroundEnabled === true}
@@ -91,7 +93,8 @@ export function PageTextInspector({
             </label>
             {props.backgroundEnabled === true && (
               <label className="page-builder-text-color-row">
-                Color
+                Warna latar
+                  <span className="page-builder-text-color-control">
                 <input
                   type="color"
                   value={stringProp(props, "backgroundColor", "#ffffff")}
@@ -100,29 +103,45 @@ export function PageTextInspector({
                   }
                 />
                 <code>{stringProp(props, "backgroundColor", "#ffffff")}</code>
+                  </span>
               </label>
             )}
 
             <details className="page-builder-inspector-disclosure">
-              <summary>Corner radius</summary>
+              <summary>Radius sudut</summary>
               <BorderRadiusControl props={props} onChange={onPropsChange} />
             </details>
+            </section>
 
+            <section className="page-builder-text-section">
+              <h3>Garis tepi</h3>
             <div className="page-builder-text-stroke-row">
-              <span>Stroke</span>
-              <div role="group" aria-label="Stroke style">
+              <span>Gaya garis</span>
+              <div role="group" aria-label="Gaya garis tepi">
                 {(
                   [
                     ["none", "Ø", "None"],
                     ["solid", "—", "Solid"],
                     ["dashed", "┄", "Dashed"],
                   ] as [string, string, string][]
-                ).map(([style, icon, label]) => (
+                ).map(([style, icon]) => (
                   <button
                     type="button"
                     key={style}
-                    title={label}
-                    aria-label={label}
+                    title={
+                      style === "none"
+                        ? "Tanpa garis tepi"
+                        : style === "solid"
+                          ? "Garis penuh"
+                          : "Garis putus-putus"
+                    }
+                    aria-label={
+                      style === "none"
+                        ? "Tanpa garis tepi"
+                        : style === "solid"
+                          ? "Garis penuh"
+                          : "Garis putus-putus"
+                    }
                     className={`page-builder-text-stroke-button is-${style}`}
                     aria-pressed={
                       stringProp(props, "strokeStyle", "none") === style
@@ -137,7 +156,8 @@ export function PageTextInspector({
             {stringProp(props, "strokeStyle", "none") !== "none" && (
               <div className="page-builder-text-stroke-options">
                 <label className="page-builder-text-color-row">
-                  Stroke color
+                  Warna garis
+                  <span className="page-builder-text-color-control">
                   <input
                     type="color"
                     value={stringProp(props, "strokeColor", "#263238")}
@@ -146,9 +166,10 @@ export function PageTextInspector({
                     }
                   />
                   <code>{stringProp(props, "strokeColor", "#263238")}</code>
+                  </span>
                 </label>
                 <label className="page-builder-text-unit-row">
-                  Width
+                  Ketebalan
                   <span className="page-builder-image-unit-input">
                     <input
                       type="number"
@@ -165,8 +186,12 @@ export function PageTextInspector({
               </div>
             )}
 
+            </section>
+
+            <section className="page-builder-text-section">
+              <h3>Efek</h3>
             <label className="page-builder-text-blend-row">
-              Blend Mode
+              Mode baur
               <select
                 value={stringProp(props, "blendMode", "normal")}
                 onChange={(event) =>
@@ -184,7 +209,7 @@ export function PageTextInspector({
             </label>
 
             <label className="page-builder-image-toggle">
-              <span>Blur</span>
+              <span>Buramkan teks</span>
               <input
                 type="checkbox"
                 checked={props.blurEnabled === true}
@@ -196,7 +221,7 @@ export function PageTextInspector({
             </label>
             {props.blurEnabled === true && (
               <label className="page-builder-text-unit-row">
-                Blur amount
+                Intensitas buram
                 <span className="page-builder-image-unit-input">
                   <input
                     type="number"
@@ -212,13 +237,17 @@ export function PageTextInspector({
               </label>
             )}
 
+            </section>
+
+            <section className="page-builder-text-section">
+              <h3>Transformasi</h3>
             <div className="page-builder-image-transforms-heading">
               <span>Transforms</span>
               <span aria-hidden="true">···</span>
             </div>
             <div className="page-builder-image-transforms page-builder-text-transforms">
               <label>
-                Opacity
+                Opasitas
                 <span className="page-builder-image-unit-input">
                   <input
                     type="number"
@@ -233,7 +262,7 @@ export function PageTextInspector({
                 </span>
               </label>
               <label>
-                Rotate
+                Rotasi
                 <span className="page-builder-image-unit-input">
                   <input
                     type="number"
@@ -249,7 +278,7 @@ export function PageTextInspector({
               </label>
               {transformPairs.map(({ label, x, y, min, max, unit }) => (
                 <div className="page-builder-text-transform-pair" key={label}>
-                  <span>{label}</span>
+                  <span>{label === "Skew" ? "Miring" : label}</span>
                   {[x, y].map((key, index) => (
                     <label className="page-builder-image-unit-input" key={key}>
                       <input
@@ -259,42 +288,45 @@ export function PageTextInspector({
                         value={boundedNumberProp(
                           props,
                           key,
-                          label === "Scale" ? 100 : 0,
+                          label === "Skala" ? 100 : 0,
                           min,
                           max,
                         )}
-                        aria-label={`${label} ${index === 0 ? "X" : "Y"}`}
+                        aria-label={`${label === "Skew" ? "Miring" : label} ${index === 0 ? "X" : "Y"}`}
                         onChange={(event) =>
                           updateNumber(key, event.target.value, min, max)
                         }
                       />
-                      <span>{unit}</span>
+                      <span>{label === "Skew" ? "°" : unit}</span>
                     </label>
                   ))}
                 </div>
               ))}
             </div>
+            </section>
           </div>
         )}
 
         {activeTab === "animation" && (
-          <div className="page-builder-inspector-fields">
+          <div className="page-builder-text-design">
+            <section className="page-builder-text-section">
+              <h3>Animasi masuk</h3>
             <label>
-              Entrance
+              Gaya animasi
               <select
                 value={stringProp(props, "animation", "none")}
                 onChange={(event) =>
                   onPropsChange({ animation: event.target.value })
                 }
               >
-                <option value="none">None</option>
-                <option value="fade">Fade</option>
-                <option value="rise">Rise</option>
+                <option value="none">Tidak ada</option>
+                <option value="fade">Memudar</option>
+                <option value="rise">Naik</option>
                 <option value="zoom">Zoom</option>
               </select>
             </label>
             <label>
-              Duration
+              Durasi
               <span className="page-builder-image-unit-input">
                 <input
                   type="number"
@@ -325,6 +357,7 @@ export function PageTextInspector({
                 <span>s</span>
               </span>
             </label>
+            </section>
           </div>
         )}
       </div>

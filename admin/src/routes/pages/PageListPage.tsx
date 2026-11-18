@@ -1,9 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
   CornerDownRight,
   FileText,
+  FolderTree,
+  GripVertical,
   Link2,
   Pencil,
   Plus,
@@ -13,15 +15,25 @@ import {
 import {
   usePages,
   useDeletePage,
+  useReorderPageMenuItems,
+  type HeaderMenuPosition,
   type PageSummary,
   useRemoveStaticMenuLink,
   useStaticMenuLinkCatalog,
+  type StaticMenuLinkCatalogItem,
   type StaticMenuLinkSummary,
 } from "@/features/pages/usePages";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { MenuGroupDialog } from "./MenuGroupDialog";
 import { StaticMenuLinkDialog } from "./StaticMenuLinkDialog";
+import styles from "./PageListPage.module.css";
+import {
+  menuScopeForPage,
+  movePageInMenuOrder,
+  type MenuOrderScope,
+} from "./page-menu-order";
 
 type PageRow = { kind: "page"; page: PageSummary; isChild: boolean };
 type StaticLinkRow = {
@@ -30,6 +42,15 @@ type StaticLinkRow = {
   link: StaticMenuLinkSummary;
 };
 type ListRow = PageRow | StaticLinkRow;
+type DropIndicator = { key: string; position: "before" | "after" | "inside" };
+
+const HEADER_POSITION_LABELS: Record<HeaderMenuPosition, string> = {
+  BEFORE_PROFILE: "Sebelum Profil",
+  AFTER_PROFILE: "Setelah Profil",
+  AFTER_PRODUCTS: "Setelah Produk",
+  AFTER_ARTICLES: "Setelah Artikel",
+  AFTER_REPORTS: "Setelah Laporan",
+};
 
 export function PageListPage() {
   const {
@@ -41,14 +62,25 @@ export function PageListPage() {
     isFetching,
   } = usePages();
   const deletePage = useDeletePage();
+  const reorderPageMenuItems = useReorderPageMenuItems();
   const removeStaticLink = useRemoveStaticMenuLink();
-  const { data: staticLinkCatalog = [] } = useStaticMenuLinkCatalog();
+  const {
+    data: staticLinkCatalog = [],
+    isLoading: isLoadingStaticLinks,
+  } = useStaticMenuLinkCatalog();
   const confirm = useConfirm();
   const [staticLinkDialog, setStaticLinkDialog] = useState<{
-    groupId: string;
+    groupId: string | null;
+    headerPosition: HeaderMenuPosition | null;
     order: number;
-    link?: StaticMenuLinkSummary;
+    link?: StaticMenuLinkCatalogItem;
   } | null>(null);
+  const [menuGroupDialog, setMenuGroupDialog] = useState<{
+    group?: PageSummary;
+  } | null>(null);
+  const draggedPageId = useRef<string | null>(null);
+  const [activeDragPageId, setActiveDragPageId] = useState<string | null>(null);
+  const [dropIndicator, setDropIndicator] = useState<DropIndicator | null>(null);
 
   const groups = useMemo(
     () => (pages ?? []).filter((page) => page.isMenuGroup),
@@ -58,6 +90,237 @@ export function PageListPage() {
     () => new Set((pages ?? []).flatMap((page) => (page.staticLinks ?? []).map((link) => link.key))),
     [pages],
   );
+  const rootStaticLinks = useMemo(
+    () => staticLinkCatalog.filter((link) => !link.groupId),
+    [staticLinkCatalog],
+  );
+
+  function findPage(id: string) {
+    return (pages ?? [])
+      .flatMap((page) => [page, ...(page.children ?? [])])
+      .find((page) => page.id === id);
+  }
+
+  function canDropOnPage(dragged: PageSummary, target: PageSummary) {
+    if (dragged.id === target.id) return false;
+    if (target.parentId) return Boolean(dragged.parentId);
+    if (dragged.parentId) return true;
+    if (!dragged.isMenuGroup) return true;
+    return target.isMenuGroup &&
+      (dragged.headerPosition ?? "AFTER_PROFILE") ===
+        (target.headerPosition ?? "AFTER_PROFILE");
+  }
+
+  function getPageDropPosition(
+    event: DragEvent<HTMLTableRowElement>,
+    dragged: PageSummary,
+    target: PageSummary,
+  ): DropIndicator["position"] | null {
+    if (dragged.parentId && !target.parentId) return "inside";
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const relativeY = (event.clientY - rect.top) / rect.height;
+    const isRootPageIntoParent =
+      !dragged.parentId && !dragged.isMenuGroup && !target.parentId;
+
+    if (isRootPageIntoParent) {
+      const overCenter = relativeY >= 0.28 && relativeY <= 0.72;
+      if (overCenter) {
+        return (dragged.children?.length ?? 0) === 0 ? "inside" : null;
+      }
+      if (target.isMenuGroup) return null;
+      return relativeY < 0.28 ? "before" : "after";
+    }
+
+    return relativeY < 0.5 ? "before" : "after";
+  }
+
+  function beginPageDrag(event: DragEvent<HTMLButtonElement>, page: PageSummary) {
+    if (reorderPageMenuItems.isPending) {
+      event.preventDefault();
+      return;
+    }
+    draggedPageId.current = page.id;
+    setActiveDragPageId(page.id);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", page.id);
+  }
+
+  function finishPageDrag() {
+    draggedPageId.current = null;
+    setActiveDragPageId(null);
+    setDropIndicator(null);
+  }
+
+  function getDraggedPage() {
+    return draggedPageId.current ? findPage(draggedPageId.current) : undefined;
+  }
+
+  function handlePageDragOver(event: DragEvent<HTMLTableRowElement>, target: PageSummary) {
+    const dragged = getDraggedPage();
+    if (!dragged || !canDropOnPage(dragged, target)) {
+      setDropIndicator(null);
+      return;
+    }
+    const position = getPageDropPosition(event, dragged, target);
+    if (!position) {
+      setDropIndicator(null);
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setDropIndicator({
+      key: `page:${target.id}`,
+      position,
+    });
+  }
+
+  function handleStaticChildDragOver(
+    event: DragEvent<HTMLTableRowElement>,
+    linkId: string,
+  ) {
+    if (!getDraggedPage()?.parentId) {
+      setDropIndicator(null);
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const rect = event.currentTarget.getBoundingClientRect();
+    setDropIndicator({
+      key: `static-child:${linkId}`,
+      position: event.clientY < rect.top + rect.height / 2 ? "before" : "after",
+    });
+  }
+
+  function handleStaticRootDragOver(
+    event: DragEvent<HTMLTableRowElement>,
+    link: StaticMenuLinkCatalogItem,
+  ) {
+    const dragged = getDraggedPage();
+    if (
+      !dragged?.isMenuGroup ||
+      dragged.parentId ||
+      !link.id ||
+      !link.headerPosition ||
+      (dragged.headerPosition ?? "AFTER_PROFILE") !== link.headerPosition
+    ) {
+      setDropIndicator(null);
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const rect = event.currentTarget.getBoundingClientRect();
+    setDropIndicator({
+      key: `static-root:${link.key}`,
+      position: event.clientY < rect.top + rect.height / 2 ? "before" : "after",
+    });
+  }
+
+  async function persistMenuMove(
+    page: PageSummary,
+    targetScope: MenuOrderScope,
+    anchorKey?: string,
+    side: "before" | "after" = "after",
+  ) {
+    const updates = movePageInMenuOrder({
+      page,
+      pages: pages ?? [],
+      catalog: staticLinkCatalog,
+      targetScope,
+      anchorKey,
+      side,
+    });
+    if (updates.length === 0) return;
+    try {
+      await reorderPageMenuItems.mutateAsync(updates);
+      const newParentId = targetScope.kind === "children" ? targetScope.parentId : null;
+      toast.success(page.parentId !== newParentId
+        ? `"${page.title}" dipindahkan ke induk baru`
+        : "Urutan tampil diperbarui");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    } finally {
+      finishPageDrag();
+    }
+  }
+
+  function handlePageDrop(event: DragEvent<HTMLTableRowElement>, target: PageSummary) {
+    const dragged = getDraggedPage();
+    if (!dragged || !canDropOnPage(dragged, target)) return;
+    const position = getPageDropPosition(event, dragged, target);
+    if (!position) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (position === "inside") {
+      void persistMenuMove(dragged, { kind: "children", parentId: target.id });
+      return;
+    }
+    const targetScope = dragged.parentId
+      ? { kind: "children" as const, parentId: target.parentId! }
+      : menuScopeForPage(target);
+    void persistMenuMove(dragged, targetScope, `PAGE:${target.id}`, position);
+  }
+
+  function handleStaticChildDrop(
+    event: DragEvent<HTMLTableRowElement>,
+    groupId: string,
+    link: StaticMenuLinkSummary,
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    const dragged = getDraggedPage();
+    if (!dragged?.parentId) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const side = event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    void persistMenuMove(
+      dragged,
+      { kind: "children", parentId: groupId },
+      `STATIC_LINK:${link.id}`,
+      side,
+    );
+  }
+
+  function handleStaticRootDrop(
+    event: DragEvent<HTMLTableRowElement>,
+    link: StaticMenuLinkCatalogItem,
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    const dragged = getDraggedPage();
+    if (
+      !dragged?.isMenuGroup ||
+      dragged.parentId ||
+      !link.id ||
+      !link.headerPosition ||
+      (dragged.headerPosition ?? "AFTER_PROFILE") !== link.headerPosition
+    ) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const side = event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    void persistMenuMove(
+      dragged,
+      { kind: "header-position", position: link.headerPosition },
+      `STATIC_LINK:${link.id}`,
+      side,
+    );
+  }
+
+  function handleRootDropOver(event: DragEvent<HTMLDivElement>) {
+    if (!getDraggedPage()?.parentId) {
+      setDropIndicator(null);
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setDropIndicator({ key: "root-drop", position: "inside" });
+  }
+
+  function handleRootDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const dragged = getDraggedPage();
+    if (!dragged?.parentId) return;
+    void persistMenuMove(dragged, { kind: "root-pages" });
+  }
 
   async function handleDelete(page: PageSummary) {
     const jumlahAnak = page.children?.length ?? 0;
@@ -108,6 +371,7 @@ export function PageListPage() {
       (total, page) => total + 1 + (page.children?.length ?? 0) + (page.staticLinks?.length ?? 0),
       0,
     ) ?? 0;
+  const totalItems = totalPages + rootStaticLinks.length;
   const publishedPages =
     pages?.reduce(
       (total, page) =>
@@ -117,7 +381,8 @@ export function PageListPage() {
         (page.status === "PUBLISHED" ? (page.staticLinks?.length ?? 0) : 0),
       0,
     ) ?? 0;
-  const draftPages = totalPages - publishedPages;
+  const publishedItems = publishedPages + rootStaticLinks.length;
+  const draftPages = totalItems - publishedItems;
 
   const rows: ListRow[] = pages?.flatMap((page) => {
     const children: ListRow[] = [
@@ -139,32 +404,31 @@ export function PageListPage() {
       ...(group.children ?? []).map((child) => child.order),
       ...(group.staticLinks ?? []).map((link) => link.order),
     ];
-    setStaticLinkDialog({ groupId: group.id, order: orders.length ? Math.max(...orders) + 1 : 0 });
+    setStaticLinkDialog({ groupId: group.id, headerPosition: null, order: Math.max(0, ...orders) + 1 });
   }
 
   return (
-    <section className="pages-index" aria-labelledby="pages-index-title">
+    <section className={`pages-index ${styles.pageList}`} aria-labelledby="pages-index-title">
       <header className="pages-index-header">
         <div className="pages-index-heading">
-          <p className="pages-index-eyebrow">Konten website</p>
           <h1 id="pages-index-title">Halaman</h1>
-          <p>Halaman statis dan grup navigasi yang ditampilkan di situs.</p>
+          <p>Kelola halaman, grup menu, dan link bawaan yang tampil di situs.</p>
         </div>
         <div className="pages-index-header-actions">
           <Link to="/halaman/baru" className="pages-index-create">
             <Plus size={17} aria-hidden="true" />
             Buat halaman
           </Link>
-          <Link to="/halaman/baru?type=menu-group" className="pages-index-create is-secondary">
+          <button type="button" onClick={() => setMenuGroupDialog({})} className="pages-index-create is-secondary">
             <Plus size={17} aria-hidden="true" />
             Buat grup menu
-          </Link>
+          </button>
         </div>
       </header>
 
       <div className="pages-index-summary" aria-label="Ringkasan halaman">
-        <span><strong>{totalPages}</strong> item</span>
-        <span><i className="pages-index-summary-dot is-published" />{publishedPages} terbit</span>
+        <span><strong>{totalItems}</strong> item</span>
+        <span><i className="pages-index-summary-dot is-published" />{publishedItems} terbit</span>
         <span><i className="pages-index-summary-dot is-draft" />{draftPages} draf</span>
       </div>
 
@@ -184,7 +448,19 @@ export function PageListPage() {
         </div>
       )}
 
-      {isLoading ? (
+      {(isLoading || isLoadingStaticLinks || (pages?.length ?? 0) > 0 || rootStaticLinks.length > 0) && (
+        <div className="pages-index-list-heading">
+          <div>
+            <h2>Struktur navigasi</h2>
+            <p>Seret pegangannya: jatuhkan di tepi atas atau bawah untuk mengurutkan, atau di tengah baris induk untuk menjadikannya sub-halaman.</p>
+          </div>
+          <span className="pages-index-result-count">
+            {isLoading || isLoadingStaticLinks ? "…" : totalItems} <small>item</small>
+          </span>
+        </div>
+      )}
+
+      {isLoading || isLoadingStaticLinks ? (
         <div className="pages-index-table-wrap" role="status" aria-label="Memuat halaman">
           <table className="pages-index-table" aria-hidden="true">
             <thead>
@@ -200,7 +476,7 @@ export function PageListPage() {
           </table>
           <span className="sr-only">Memuat halaman...</span>
         </div>
-      ) : pages?.length === 0 ? (
+      ) : pages?.length === 0 && rootStaticLinks.length === 0 ? (
         <div className="pages-index-empty">
           <span className="pages-index-empty-icon"><FileText size={22} aria-hidden="true" /></span>
           <h2>Belum ada halaman</h2>
@@ -208,28 +484,58 @@ export function PageListPage() {
           <Link to="/halaman/baru" className="pages-index-empty-link">
             <Plus size={16} aria-hidden="true" /> Buat halaman pertama
           </Link>
-          <Link to="/halaman/baru?type=menu-group" className="pages-index-empty-link is-secondary">
+          <button type="button" onClick={() => setMenuGroupDialog({})} className="pages-index-empty-link is-secondary">
             <Plus size={16} aria-hidden="true" /> Buat grup menu
-          </Link>
+          </button>
         </div>
-      ) : pages && pages.length > 0 ? (
+      ) : pages && (pages.length > 0 || rootStaticLinks.length > 0) ? (
+        <>
+        {activeDragPageId && findPage(activeDragPageId)?.parentId && (
+          <div
+            className={`pages-index-root-drop ${dropIndicator?.key === "root-drop" ? "is-active" : ""}`}
+            onDragOver={handleRootDropOver}
+            onDrop={handleRootDrop}
+          >
+            Lepaskan di sini untuk menjadikan halaman utama
+          </div>
+        )}
         <div className="pages-index-table-wrap">
           <table className="pages-index-table">
             <caption className="sr-only">Daftar halaman website</caption>
             <thead>
               <tr>
                 <th scope="col">Judul</th>
-                <th scope="col">Status</th>
+                <th scope="col">Status / Posisi</th>
                 <th scope="col">Urutan</th>
                 <th scope="col"><span className="sr-only">Aksi</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => row.kind === "page" ? (
-                  <tr key={`page-${row.page.id}`} className={`pages-index-row ${row.isChild ? "is-child" : ""}`}>
+                  <tr
+                    key={`page-${row.page.id}`}
+                    className={`pages-index-row ${row.isChild ? "is-child" : ""} ${row.page.isMenuGroup ? "is-menu-group" : ""} ${activeDragPageId === row.page.id ? "is-drag-source" : ""} ${dropIndicator?.key === `page:${row.page.id}` ? `is-drop-${dropIndicator.position}` : ""}`}
+                    onDragOver={(event) => handlePageDragOver(event, row.page)}
+                    onDrop={(event) => handlePageDrop(event, row.page)}
+                  >
                     <td>
                       <div className="pages-index-page-title">
+                        <button
+                          type="button"
+                          className="pages-index-drag-handle"
+                          draggable={!reorderPageMenuItems.isPending}
+                          onDragStart={(event) => beginPageDrag(event, row.page)}
+                          onDragEnd={finishPageDrag}
+                          aria-label={`Geser ${row.page.title} untuk mengubah urutan atau induk`}
+                          title="Geser untuk mengurutkan atau memindahkan"
+                          disabled={reorderPageMenuItems.isPending}
+                        >
+                          <GripVertical size={16} aria-hidden="true" />
+                        </button>
                         {row.isChild && <CornerDownRight size={15} aria-hidden="true" />}
+                        <span className={`pages-index-item-icon ${row.page.isMenuGroup ? "is-group" : ""}`} aria-hidden="true">
+                          {row.page.isMenuGroup ? <FolderTree size={15} /> : <FileText size={15} />}
+                        </span>
                         <div>
                           <p>
                             {row.page.title}
@@ -245,9 +551,16 @@ export function PageListPage() {
                       </div>
                     </td>
                     <td>
-                      <span className={`pages-index-status ${row.page.status === "PUBLISHED" ? "is-published" : "is-draft"}`}>
-                        <i />{row.page.status === "PUBLISHED" ? "Terbit" : "Draf"}
-                      </span>
+                      <div className="pages-index-status-cell">
+                        <span className={`pages-index-status ${row.page.status === "PUBLISHED" ? "is-published" : "is-draft"}`}>
+                          <i />{row.page.status === "PUBLISHED" ? "Terbit" : "Draf"}
+                        </span>
+                        {row.page.isMenuGroup && (
+                          <small className="pages-index-location">
+                            {HEADER_POSITION_LABELS[row.page.headerPosition ?? "AFTER_PROFILE"]}
+                          </small>
+                        )}
+                      </div>
                     </td>
                     <td className="pages-index-order">{row.page.order}</td>
                     <td>
@@ -273,14 +586,26 @@ export function PageListPage() {
                             <Link2 size={16} aria-hidden="true" />
                           </button>
                         )}
-                        <Link
-                          to={`/halaman/${row.page.id}`}
-                          className="pages-index-action"
-                          aria-label={`Ubah halaman ${row.page.title}`}
-                          title="Ubah"
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                        </Link>
+                        {row.page.isMenuGroup ? (
+                          <button
+                            type="button"
+                            onClick={() => setMenuGroupDialog({ group: row.page })}
+                            className="pages-index-action"
+                            aria-label={`Ubah grup menu ${row.page.title}`}
+                            title="Ubah grup menu"
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                          </button>
+                        ) : (
+                          <Link
+                            to={`/halaman/${row.page.id}`}
+                            className="pages-index-action"
+                            aria-label={`Ubah halaman ${row.page.title}`}
+                            title="Ubah"
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                          </Link>
+                        )}
                         {(() => {
                           const groupHasChildren = row.page.isMenuGroup &&
                             ((row.page.children?.length ?? 0) > 0 || (row.page.staticLinks?.length ?? 0) > 0);
@@ -307,10 +632,16 @@ export function PageListPage() {
                     </td>
                   </tr>
                 ) : (
-                  <tr key={`static-${row.link.id}`} className="pages-index-row is-child">
+                  <tr
+                    key={`static-${row.link.id}`}
+                    className={`pages-index-row is-child ${dropIndicator?.key === `static-child:${row.link.id}` ? `is-drop-${dropIndicator.position}` : ""}`}
+                    onDragOver={(event) => handleStaticChildDragOver(event, row.link.id)}
+                    onDrop={(event) => handleStaticChildDrop(event, row.group.id, row.link)}
+                  >
                     <td>
                       <div className="pages-index-page-title">
                         <CornerDownRight size={15} aria-hidden="true" />
+                        <span className="pages-index-item-icon is-link" aria-hidden="true"><Link2 size={14} /></span>
                         <div>
                           <p>{row.link.label}<small className="pages-index-kind">Link statis</small></p>
                           <span>{row.link.href}</span>
@@ -328,7 +659,7 @@ export function PageListPage() {
                       <div className="pages-index-actions">
                         <button
                           type="button"
-                          onClick={() => setStaticLinkDialog({ groupId: row.group.id, order: row.link.order, link: row.link })}
+                          onClick={() => setStaticLinkDialog({ groupId: row.group.id, headerPosition: null, order: row.link.order, link: row.link })}
                           className="pages-index-action"
                           aria-label={`Ubah link statis ${row.link.label}`}
                           title="Ubah label, urutan, atau grup"
@@ -349,9 +680,62 @@ export function PageListPage() {
                     </td>
                   </tr>
                 ))}
+              {rootStaticLinks.length > 0 && (
+                <>
+                  <tr className="pages-index-section-row">
+                    <td colSpan={4}>Link statis navigasi</td>
+                  </tr>
+                  {rootStaticLinks.map((link) => (
+                    <tr
+                      key={`static-root-${link.key}`}
+                      className={`pages-index-row ${dropIndicator?.key === `static-root:${link.key}` ? `is-drop-${dropIndicator.position}` : ""}`}
+                      onDragOver={(event) => handleStaticRootDragOver(event, link)}
+                      onDrop={(event) => handleStaticRootDrop(event, link)}
+                    >
+                      <td>
+                        <div className="pages-index-page-title">
+                          <span className="pages-index-item-icon is-link" aria-hidden="true"><Link2 size={14} /></span>
+                          <div>
+                            <p>{link.label}<small className="pages-index-kind">Link statis</small></p>
+                            <span>{link.href}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="pages-index-status is-published">
+                          <i />
+                          {link.headerPosition
+                            ? HEADER_POSITION_LABELS[link.headerPosition]
+                            : "Dropdown Produk"}
+                        </span>
+                      </td>
+                      <td className="pages-index-order">{link.order}</td>
+                      <td>
+                        <div className="pages-index-actions">
+                          <button
+                            type="button"
+                            onClick={() => setStaticLinkDialog({
+                              groupId: null,
+                              headerPosition: link.headerPosition,
+                              order: link.order,
+                              link,
+                            })}
+                            className="pages-index-action"
+                            aria-label={`Ubah posisi dan urutan link ${link.label}`}
+                            title="Ubah posisi dan urutan"
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </>
+              )}
             </tbody>
           </table>
         </div>
+        </>
       ) : null}
       {staticLinkDialog && (
         <StaticMenuLinkDialog
@@ -359,9 +743,17 @@ export function PageListPage() {
           catalog={staticLinkCatalog}
           assignedKeys={assignedKeys}
           initialGroupId={staticLinkDialog.groupId}
+          initialHeaderPosition={staticLinkDialog.headerPosition}
           initialOrder={staticLinkDialog.order}
           link={staticLinkDialog.link}
           onClose={() => setStaticLinkDialog(null)}
+        />
+      )}
+      {menuGroupDialog && (
+        <MenuGroupDialog
+          key={menuGroupDialog.group?.id ?? "new"}
+          group={menuGroupDialog.group}
+          onClose={() => setMenuGroupDialog(null)}
         />
       )}
     </section>

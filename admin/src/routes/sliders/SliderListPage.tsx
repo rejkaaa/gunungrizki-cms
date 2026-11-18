@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { CircleAlert, ImagePlus, Layers3, LoaderCircle, RotateCcw } from "lucide-react";
 import {
   useSliders,
   useCreateSlider,
@@ -9,86 +9,140 @@ import { MediaDialog } from "@/components/media/FeaturedImagePicker";
 import { getApiErrorMessage } from "@/lib/api";
 import { KartuSlider } from "./KartuSlider";
 import { toast } from "sonner";
+import s from "./SliderListPage.module.css";
+
+const ANGKA = new Intl.NumberFormat("id-ID");
 
 export function SliderListPage() {
-  const { data: sliders, isLoading, isError, error } = useSliders();
+  const {
+    data: sliders,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useSliders();
   const createSlider = useCreateSlider();
   const reorder = useReorderSliders();
-
   const [bukaMedia, setBukaMedia] = useState(false);
 
   function geser(index: number, arah: -1 | 1) {
-    if (!sliders) return;
+    if (!sliders || reorder.isPending) return;
 
     const tujuan = index + arah;
     if (tujuan < 0 || tujuan >= sliders.length) return;
 
     const baru = [...sliders];
     [baru[index], baru[tujuan]] = [baru[tujuan], baru[index]];
-
-    reorder.mutate(baru.map((s) => s.id));
+    reorder.mutate(baru.map((slider) => slider.id));
   }
 
-  const jumlahAktif = sliders?.filter((s) => s.isActive).length ?? 0;
+  const semuaSlider = sliders ?? [];
+  const jumlahAktif = semuaSlider.filter((slider) => slider.isActive).length;
+  const jumlahNonaktif = semuaSlider.length - jumlahAktif;
 
   return (
-    <div className="p-8">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-800">
-            Slider Beranda
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Banner yang tampil bergantian di bagian atas beranda.
-          </p>
-        </div>
-
-        <button
-          onClick={() => setBukaMedia(true)}
-          className="flex items-center gap-2 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          <ImagePlus size={16} />
-          Tambah banner
-        </button>
-      </div>
-
-      {isLoading && <p className="text-sm text-slate-500">Memuat banner...</p>}
-
-      {isError && (
-        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          {getApiErrorMessage(error)}
-        </p>
-      )}
-
-      {sliders && sliders.length > 0 && jumlahAktif === 0 && (
-        <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Tidak ada banner yang aktif. Bagian slider tidak akan tampil di
-          beranda.
-        </p>
-      )}
-
-      {sliders && sliders.length === 0 && (
-        <div className="rounded-lg border border-dashed border-slate-300 p-12 text-center">
-          <p className="text-slate-600">Belum ada banner.</p>
+    <main className={s.page} data-ui="slider-manager">
+      <div className={s.workspace}>
+        <header className={s.header}>
+          <div className={s.headerIcon} aria-hidden="true">
+            <Layers3 size={21} />
+          </div>
+          <div className={s.headerCopy}>
+            <p className={s.eyebrow}>Konten beranda / Media</p>
+            <h1>Slider Beranda</h1>
+            <p>Atur banner, teks, tautan, dan urutan tampil di bagian atas website.</p>
+          </div>
           <button
+            type="button"
             onClick={() => setBukaMedia(true)}
-            className="mt-2 text-sm font-medium text-brand-600 hover:underline"
+            disabled={createSlider.isPending}
+            className={s.addButton}
           >
-            Tambah banner pertama
+            {createSlider.isPending
+              ? <LoaderCircle size={16} className={s.spinner} aria-hidden="true" />
+              : <ImagePlus size={16} aria-hidden="true" />}
+            {createSlider.isPending ? "Menambahkan..." : "Tambah banner"}
           </button>
-        </div>
-      )}
+        </header>
 
-      <div className="space-y-4">
-        {sliders?.map((slider, index) => (
-          <KartuSlider
-            key={slider.id}
-            slider={slider}
-            index={index}
-            total={sliders.length}
-            onGeser={geser}
-          />
-        ))}
+        <section className={s.summary} aria-label="Ringkasan slider beranda">
+          <div className={s.summaryItem}>
+            <span className={s.summaryLabel}>Total banner</span>
+            <strong>{isLoading ? "—" : ANGKA.format(semuaSlider.length)}</strong>
+          </div>
+          <div className={s.summaryItem}>
+            <span className={s.summaryLabel}>Tayang</span>
+            <strong className={s.activeValue}>{isLoading ? "—" : ANGKA.format(jumlahAktif)}</strong>
+          </div>
+          <div className={s.summaryItem}>
+            <span className={s.summaryLabel}>Disembunyikan</span>
+            <strong className={s.hiddenValue}>{isLoading ? "—" : ANGKA.format(jumlahNonaktif)}</strong>
+          </div>
+          <p className={s.summaryNote}>Gunakan panah untuk mengubah urutan banner.</p>
+        </section>
+
+        {semuaSlider.length > 0 && jumlahAktif === 0 && !isLoading && !isError && (
+          <aside className={s.warning} role="status">
+            <CircleAlert size={17} aria-hidden="true" />
+            <p><strong>Semua banner disembunyikan.</strong> Slider tidak akan tampil di beranda sampai banner diaktifkan.</p>
+          </aside>
+        )}
+
+        <section className={s.bannerWorkspace} aria-labelledby="banner-list-heading">
+          <div className={s.sectionHeader}>
+            <div>
+              <span className={s.sectionEyebrow}>Susunan publik</span>
+              <h2 id="banner-list-heading">Banner aktif dan draf</h2>
+            </div>
+            {sliders && sliders.length > 0 && (
+              <span className={s.countLabel}>{ANGKA.format(sliders.length)} banner</span>
+            )}
+          </div>
+
+          {isLoading && (
+            <div className={s.state} role="status" aria-live="polite">
+              <span className={s.loadingMark} aria-hidden="true" />
+              <p>Memuat banner beranda...</p>
+            </div>
+          )}
+
+          {isError && (
+            <div className={s.state} role="alert">
+              <p>{getApiErrorMessage(error)}</p>
+              <button type="button" onClick={() => void refetch()} className={s.retryButton}>
+                <RotateCcw size={14} aria-hidden="true" />
+                Coba lagi
+              </button>
+            </div>
+          )}
+
+          {!isLoading && !isError && semuaSlider.length === 0 && (
+            <div className={s.emptyState}>
+              <div className={s.emptyIcon}><ImagePlus size={22} aria-hidden="true" /></div>
+              <h3>Belum ada banner beranda</h3>
+              <p>Tambahkan gambar dari pustaka media untuk mulai menyusun slider.</p>
+              <button type="button" onClick={() => setBukaMedia(true)} className={s.emptyButton}>
+                <ImagePlus size={15} aria-hidden="true" />
+                Tambah banner pertama
+              </button>
+            </div>
+          )}
+
+          {!isLoading && !isError && semuaSlider.length > 0 && (
+            <ol className={s.sliderList}>
+              {semuaSlider.map((slider, index) => (
+                <KartuSlider
+                  key={slider.id}
+                  slider={slider}
+                  index={index}
+                  total={semuaSlider.length}
+                  onGeser={geser}
+                  isReordering={reorder.isPending}
+                />
+              ))}
+            </ol>
+          )}
+        </section>
       </div>
 
       {bukaMedia && (
@@ -106,6 +160,6 @@ export function SliderListPage() {
           }}
         />
       )}
-    </div>
+    </main>
   );
 }

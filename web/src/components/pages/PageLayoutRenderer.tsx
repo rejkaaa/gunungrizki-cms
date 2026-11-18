@@ -2,6 +2,7 @@ import styles from "./PageLayoutRenderer.module.css";
 import { PageImageLightbox } from "./PageImageLightbox";
 import { OfficeLocator } from "./OfficeLocator";
 import { normalizeOfficeLocations } from "./office-locations";
+import { ArticleFeed, type ArticleFeedResult } from "./ArticleFeed";
 import type { CSSProperties } from "react";
 import {
   AlertTriangle, BadgeCheck, BarChart3, Bell, CheckCircle2, CircleHelp,
@@ -64,6 +65,8 @@ type PageLayoutRendererProps = {
   ) => string;
   preview?: boolean;
   scaleToFit?: boolean;
+  articleFeeds?: Record<string, ArticleFeedResult>;
+  articleFeedBasePath?: string;
 };
 
 function sectionFollowsWebsiteTheme(section: {
@@ -334,11 +337,15 @@ function BlockContent({
   mediaUrl,
   pdfAssetUrl,
   preview,
+  articleFeeds,
+  articleFeedBasePath,
 }: {
   block: LayoutBlock;
   mediaUrl: PageLayoutRendererProps["mediaUrl"];
   pdfAssetUrl: PageLayoutRendererProps["pdfAssetUrl"];
   preview: boolean;
+  articleFeeds?: PageLayoutRendererProps["articleFeeds"];
+  articleFeedBasePath: string;
 }) {
   const { component, props } = block;
 
@@ -510,6 +517,7 @@ function BlockContent({
         className={styles.buttonLink}
         style={{
           borderRadius: borderRadiusProp(props),
+          fontSize: `${boundedNumberProp(props, "fontSize", 12, 8, 48)}px`,
           opacity: boundedNumberProp(props, "opacity", 100, 0, 100) / 100,
           transform: `rotate(${boundedNumberProp(props, "rotation", 0, -180, 180)}deg) scale(${boundedNumberProp(props, "scaleX", 100, 25, 200) / 100}, ${boundedNumberProp(props, "scaleY", 100, 25, 200) / 100})`,
         }}
@@ -523,6 +531,7 @@ function BlockContent({
         title={href ? undefined : "Tautan tombol belum diatur di CMS"}
         style={{
           borderRadius: borderRadiusProp(props),
+          fontSize: `${boundedNumberProp(props, "fontSize", 12, 8, 48)}px`,
           opacity: boundedNumberProp(props, "opacity", 100, 0, 100) / 100,
           transform: `rotate(${boundedNumberProp(props, "rotation", 0, -180, 180)}deg) scale(${boundedNumberProp(props, "scaleX", 100, 25, 200) / 100}, ${boundedNumberProp(props, "scaleY", 100, 25, 200) / 100})`,
         }}
@@ -636,6 +645,20 @@ function BlockContent({
         description={stringProp(props, "description")}
         locations={normalizeOfficeLocations(props.locations)}
         preview={preview}
+      />
+    );
+  }
+
+  if (component === "article-feed") {
+    const categorySlug = stringProp(props, "categorySlug").trim();
+    return (
+      <ArticleFeed
+        categorySlug={categorySlug}
+        title={stringProp(props, "title", "Artikel terbaru")}
+        description={stringProp(props, "description")}
+        result={categorySlug ? articleFeeds?.[categorySlug] : null}
+        basePath={articleFeedBasePath}
+        mediaUrl={mediaUrl}
       />
     );
   }
@@ -805,6 +828,8 @@ export function PageLayoutRenderer({
   pdfAssetUrl,
   preview = false,
   scaleToFit = false,
+  articleFeeds,
+  articleFeedBasePath = "/penghargaan",
 }: PageLayoutRendererProps) {
   return (
     <div
@@ -869,7 +894,7 @@ export function PageLayoutRenderer({
               {blocks.map((block) => (
                 <div
                   key={block.id}
-                  className={`${styles.block} ${block.component === "text" ? styles.textBlock : block.component === "heading" ? styles.headingBlock : ""}`}
+                  className={`${styles.block} ${block.component === "text" ? styles.textBlock : block.component === "heading" ? styles.headingBlock : ""} ${block.component === "article-feed" ? styles.articleFeedBlock : ""}`}
                   data-vertical-align={
                     block.component === "text" || block.component === "heading"
                       ? stringProp(block.props, "verticalAlign", "top")
@@ -903,6 +928,8 @@ export function PageLayoutRenderer({
                     mediaUrl={mediaUrl}
                     pdfAssetUrl={pdfAssetUrl}
                     preview={preview}
+                    articleFeeds={articleFeeds}
+                    articleFeedBasePath={articleFeedBasePath}
                   />
                 </div>
               ))}

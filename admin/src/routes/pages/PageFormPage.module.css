@@ -1,0 +1,282 @@
+.formPage {
+  --form-ink: #17203e;
+  --form-muted: #667188;
+  --form-line: #dfe3ec;
+  --form-blue: #2b388f;
+  --form-orange: #f48121;
+
+  font-family: Archivo, Outfit, "Segoe UI", system-ui, sans-serif;
+}
+
+.formPage :global(.page-form-topbar) {
+  min-height: 78px;
+  gap: 18px;
+  border-bottom-color: var(--form-line);
+  background: rgb(255 255 255 / 97%);
+  padding: 11px clamp(16px, 2.6vw, 36px) 11px clamp(12px, 1.5vw, 22px);
+  box-shadow: 0 5px 18px rgb(23 32 62 / 5%);
+}
+
+@media (min-width: 1200px) {
+  :global(.page-form-editor:has(.page-builder-right-sidebar) .page-form-topbar) {
+    padding-right: calc(clamp(16px, 2.6vw, 36px) + 320px);
+  }
+}
+
+.formPage :global(.page-form-identity) {
+  gap: 12px;
+}
+
+.formPage :global(.page-form-back-button) {
+  width: 40px;
+  min-height: 40px;
+  border-color: #e0e4ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #4f5c75;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.formPage :global(.page-form-back-button:hover) {
+  transform: translateX(-2px);
+  border-color: #cbd2e2;
+  background: #f5f6fa;
+  color: var(--form-blue);
+}
+
+.formPage :global(.page-form-title-fields) {
+  display: grid;
+  width: min(100%, 690px);
+  flex: 1 1 auto;
+  grid-template-columns: minmax(180px, 1.15fr) minmax(150px, 0.85fr);
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.formPage :global(.page-form-title-input) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 7px 9px;
+  color: var(--form-ink);
+  font-size: 18px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.formPage :global(.page-form-title-input:hover) {
+  background: #f8f9fc;
+}
+
+.formPage :global(.page-form-title-input:focus-visible) {
+  border-color: #aeb8d8;
+  outline: none;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(43 56 143 / 10%);
+}
+
+.formPage :global(.page-form-slug-field) {
+  min-width: 0;
+  gap: 7px;
+  border: 1px solid #e5e8ef;
+  border-radius: 7px;
+  background: #f7f8fb;
+  padding: 6px 9px;
+  color: #8a93a5;
+}
+
+.formPage :global(.page-form-slug-field:focus-within) {
+  border-color: #aeb8d8;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(43 56 143 / 9%);
+}
+
+.formPage :global(.page-form-slug-field input) {
+  width: 100%;
+  min-width: 0;
+  color: #68738a;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.formPage :global(.page-form-slug-field input:focus-visible) {
+  outline: none;
+}
+
+.formPage :global(.page-form-status) {
+  min-height: 26px;
+  gap: 7px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.formPage :global(.page-form-status i) {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.formPage :global(.page-form-actions) {
+  gap: 7px;
+}
+
+.formPage :global(.page-form-settings-button),
+.formPage :global(.page-form-save-draft),
+.formPage :global(.page-form-publish) {
+  min-height: 40px;
+  border-radius: 8px;
+  padding-inline: 13px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.formPage :global(.page-form-settings-button),
+.formPage :global(.page-form-save-draft) {
+  border-color: #e0e4ed;
+  background: #fff;
+  color: #4f5c75;
+}
+
+.formPage :global(.page-form-settings-button:hover),
+.formPage :global(.page-form-save-draft:hover:not(:disabled)) {
+  border-color: #cbd2e2;
+  background: #f6f7fa;
+  color: var(--form-ink);
+}
+
+.formPage :global(.page-form-publish) {
+  min-width: 104px;
+  border-color: var(--form-orange);
+  background: var(--form-orange);
+  color: #fff;
+  box-shadow: 0 3px 8px rgb(244 129 33 / 17%);
+}
+
+.formPage :global(.page-form-publish:hover:not(:disabled)) {
+  transform: translateY(-1px);
+  border-color: #df6d11;
+  background: #df6d11;
+  box-shadow: 0 5px 12px rgb(244 129 33 / 23%);
+}
+
+.formPage :global(.page-form-save-draft:disabled),
+.formPage :global(.page-form-publish:disabled) {
+  cursor: not-allowed;
+  box-shadow: none;
+  opacity: 0.48;
+}
+
+.formPage :global(.page-form-back-button:focus-visible),
+.formPage :global(.page-form-settings-button:focus-visible),
+.formPage :global(.page-form-save-draft:focus-visible),
+.formPage :global(.page-form-publish:focus-visible) {
+  outline: 3px solid rgb(43 56 143 / 23%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1040px) {
+  .formPage :global(.page-form-topbar) {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+    padding-block: 12px;
+  }
+
+  .formPage :global(.page-form-identity) {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    width: 100%;
+  }
+
+  .formPage :global(.page-form-title-fields) {
+    width: 100%;
+  }
+
+  .formPage :global(.page-form-actions) {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 760px) {
+  .formPage :global(.page-form-topbar) {
+    gap: 10px;
+    padding: 11px 14px;
+  }
+
+  .formPage :global(.page-form-identity) {
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 10px;
+  }
+
+  .formPage :global(.page-form-title-fields) {
+    display: grid;
+    width: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .formPage :global(.page-form-title-input) {
+    padding: 5px 7px;
+    font-size: 17px;
+  }
+
+  .formPage :global(.page-form-slug-field) {
+    padding-block: 5px;
+  }
+
+  .formPage :global(.page-form-status) {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 0;
+  }
+
+  .formPage :global(.page-form-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    justify-content: stretch;
+    gap: 7px;
+  }
+
+  .formPage :global(.page-form-actions .page-form-settings-button) {
+    grid-column: 1 / -1;
+  }
+
+  .formPage :global(.page-form-settings-button),
+  .formPage :global(.page-form-save-draft),
+  .formPage :global(.page-form-publish) {
+    min-height: 39px;
+  }
+}
+
+@media (max-width: 420px) {
+  .formPage :global(.page-form-status) {
+    min-height: 23px;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+
+  .formPage :global(.page-form-settings-button),
+  .formPage :global(.page-form-save-draft),
+  .formPage :global(.page-form-publish) {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .formPage :global(.page-form-back-button),
+  .formPage :global(.page-form-title-input),
+  .formPage :global(.page-form-settings-button),
+  .formPage :global(.page-form-save-draft),
+  .formPage :global(.page-form-publish) {
+    transition: none;
+  }
+}

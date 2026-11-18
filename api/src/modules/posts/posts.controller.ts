@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -17,6 +18,11 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import {
+  BulkPostActionDto,
+  SavePostDraftDto,
+  SchedulePostDto,
+} from './dto/save-post-draft.dto';
 
 @Controller('posts')
 export class PostsController {
@@ -45,18 +51,64 @@ export class PostsController {
     @Query('q') q?: string,
     @Query('kategori') kategori?: string,
     @Query('page') page?: string,
+    @Query('firstPageSize') firstPageSize?: string,
   ) {
+    const parsedFirstPageSize = Number.parseInt(firstPageSize ?? '', 10);
     return this.postsService.searchPublished({
       q,
       categorySlug: kategori,
       page: page ? parseInt(page, 10) : 1,
+      firstPageSize:
+        Number.isFinite(parsedFirstPageSize) && parsedFirstPageSize > 0
+          ? parsedFirstPageSize
+          : undefined,
     });
   }
 
   @Get('trash')
   @UseGuards(JwtAuthGuard)
-  findTrash() {
-    return this.postsService.findTrash();
+  findTrash(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('q') search?: string,
+    @Query('categoryId') categoryId?: string,
+  ) {
+    return this.postsService.findTrash(
+      page ? Number.parseInt(page, 10) : 1,
+      limit ? Number.parseInt(limit, 10) : 20,
+      search,
+      categoryId,
+    );
+  }
+
+  @Get('admin')
+  @UseGuards(JwtAuthGuard)
+  findAdminList(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('categoryId') categoryId?: string,
+    @Query('q') search?: string,
+    @Query('view') view?: string,
+  ) {
+    return this.postsService.findAll(
+      page ? Number.parseInt(page, 10) : 1,
+      limit ? Number.parseInt(limit, 10) : 20,
+      categoryId,
+      search,
+      view,
+    );
+  }
+
+  @Post('working-drafts')
+  @UseGuards(JwtAuthGuard)
+  createWorkingDraft(@CurrentUser('id') userId: string) {
+    return this.postsService.createWorkingDraft(userId);
+  }
+
+  @Post('bulk')
+  @UseGuards(JwtAuthGuard)
+  bulkAction(@Body() dto: BulkPostActionDto, @CurrentUser('id') userId: string) {
+    return this.postsService.bulkAction(dto, userId);
   }
 
   @Get(':id/related')
@@ -99,6 +151,38 @@ export class PostsController {
     @CurrentUser() user: { id: string; role: Role },
   ) {
     return this.postsService.update(id, dto, user.id, user.role);
+  }
+
+  @Put(':id/draft')
+  @UseGuards(JwtAuthGuard)
+  saveWorkingDraft(
+    @Param('id') id: string,
+    @Body() dto: SavePostDraftDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.postsService.saveWorkingDraft(id, dto, userId);
+  }
+
+  @Post(':id/publish')
+  @UseGuards(JwtAuthGuard)
+  publishWorkingDraft(@Param('id') id: string, @CurrentUser('id') userId: string) {
+    return this.postsService.publishWorkingDraft(id, userId);
+  }
+
+  @Post(':id/schedule')
+  @UseGuards(JwtAuthGuard)
+  scheduleWorkingDraft(
+    @Param('id') id: string,
+    @Body() dto: SchedulePostDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.postsService.scheduleWorkingDraft(id, dto.scheduledAt, userId);
+  }
+
+  @Delete(':id/schedule')
+  @UseGuards(JwtAuthGuard)
+  cancelWorkingDraftSchedule(@Param('id') id: string, @CurrentUser('id') userId: string) {
+    return this.postsService.cancelWorkingDraftSchedule(id, userId);
   }
 
   @Post(':id/preview-token')

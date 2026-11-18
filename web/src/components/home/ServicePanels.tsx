@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
-import ContourArt from "./ContourArt";
+import TopographicLines from "./TopographicLines";
 import type { ServiceGroup } from "@/lib/home-data";
 import s from "./ServicePanels.module.css";
 
@@ -27,13 +27,8 @@ export default function ServicePanels({ groups }: { groups: readonly ServiceGrou
           onMouseEnter={() => setActive(k)}
           onFocus={() => setActive(k)}
         >
-          <ContourArt
-            className={s.pa}
-            viewBox="0 0 600 600"
-            align="xMaxYMax slice"
-            cx={470} cy={470} count={26} step={26} r0={20}
-            phase={g.phase} highlight={[8, 16]}
-          />
+          <TopographicLines seed={g.key} className={s.pa} />
+          <span className={s.panelTint} aria-hidden="true" />
           <p className={s.pd}>{g.description}</p>
           <div className={s.pt}>
             <h3>{g.name}</h3>

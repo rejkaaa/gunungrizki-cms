@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { getCategoryBySlug, getCategories, searchPosts } from "@/lib/api";
-import { ArticleCard } from "@/components/ArticleCard";
-import { Pagination } from "@/components/Pagination";
-import { KategoriTabs } from "@/components/KategoriTabs";
-import { BelumAdaKonten, GagalMemuat } from "@/components/StatusKonten";
+import { notFound, permanentRedirect } from "next/navigation";
+import { getCategories, getCategoryBySlug, searchPosts } from "@/lib/api";
+import { AWARDS_CATEGORY_SLUG } from "@/lib/article-data";
+import { categoryDescriptionFallback, toPage } from "@/lib/arsip";
+import ArsipHasil from "@/components/artikel/ArsipHasil";
+import ArsipTabs from "@/components/artikel/ArsipTabs";
+import s from "@/components/artikel/Arsip.module.css";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -13,69 +14,57 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const kategori = await getCategoryBySlug(slug);
-
-  if (!kategori) {
-    return { title: "Kategori tidak ditemukan" };
+  if (slug === AWARDS_CATEGORY_SLUG) {
+    return {
+      title: "Penghargaan",
+      alternates: { canonical: "/penghargaan" },
+    };
   }
-
+  const category = await getCategoryBySlug(slug);
+  if (!category) return { title: "Kategori tidak ditemukan" };
   return {
-    title: kategori.name,
-    description:
-      kategori.description ??
-      `Kumpulan artikel ${kategori.name} dari BPR Gunung Rizki Pusaka Utama.`,
-    alternates: {
-      canonical: `/artikel/kategori/${slug}`,
-    },
+    title: category.name,
+    description: category.description ?? categoryDescriptionFallback(category.name),
+    alternates: { canonical: `/artikel/kategori/${category.slug}` },
   };
 }
 
-export default async function ArsipKategoriPage({
-  params,
-  searchParams,
-}: Props) {
+export default async function KategoriArtikelPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { page } = await searchParams;
-
-  const halaman = Number(page) > 0 ? Number(page) : 1;
-
-  const [kategori, hasil, semuaKategori] = await Promise.all([
+  const query = await searchParams;
+  if (slug === AWARDS_CATEGORY_SLUG) {
+    const targetPage = toPage(query.page);
+    permanentRedirect(
+      targetPage > 1 ? `/penghargaan?page=${targetPage}` : "/penghargaan",
+    );
+  }
+  const page = toPage(query.page);
+  const [category, result, categories] = await Promise.all([
     getCategoryBySlug(slug),
-    searchPosts({ kategori: slug, page: halaman }),
+    searchPosts({ kategori: slug, page }),
     getCategories(),
   ]);
-
-  if (!kategori) notFound();
+  if (!category) notFound();
 
   return (
-    <div className="editorial-shell py-14 sm:py-16">
-      <p className="technical-label mb-4">Arsip kategori</p>
-      <h1 className="font-serif text-4xl font-medium tracking-[-0.04em] text-basalt sm:text-6xl">{kategori.name}</h1>
-
-      {kategori.description && (
-        <p className="mt-4 max-w-[55ch] text-kabut">{kategori.description}</p>
-      )}
-
-      <KategoriTabs kategori={semuaKategori ?? []} aktif={slug} />
-      {hasil === null ? (
-        <GagalMemuat pesan="Daftar artikel sedang tidak dapat dimuat" />
-      ) : hasil.data.length === 0 ? (
-        <BelumAdaKonten pesan="Belum ada artikel di kategori ini." />
-      ) : (
-        <>
-          <div className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {hasil.data.map((post) => (
-              <ArticleCard key={post.id} post={post} />
-            ))}
-          </div>
-
-          <Pagination
-            halaman={hasil.meta.page}
-            totalHalaman={hasil.meta.totalPages}
-            basePath={`/artikel/kategori/${slug}`}
+    <div className={s.page}>
+      <div className={s.in}>
+        <header className={s.hd}>
+          <h1>{category.name}</h1>
+          <div className={s.side}>{category.description ? <p>{category.description}</p> : null}</div>
+        </header>
+      </div>
+      {categories && categories.length > 0 ? (
+        <div className={s.in}>
+          <ArsipTabs
+            categories={categories.filter((item) => item.slug !== AWARDS_CATEGORY_SLUG)}
+            activeSlug={category.slug}
           />
-        </>
-      )}
+        </div>
+      ) : null}
+      <div className={`${s.in} ${s.content}`}>
+        <ArsipHasil result={result} kind="kategori" basePath={`/artikel/kategori/${category.slug}`} />
+      </div>
     </div>
   );
 }

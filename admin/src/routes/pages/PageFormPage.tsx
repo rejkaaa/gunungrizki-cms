@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, RefreshCw, Settings2, X } from "lucide-react";
 import { PageBuilder } from "@/components/pages/PageBuilder";
@@ -12,6 +12,7 @@ import {
 import type { Media } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
+import styles from "./PageFormPage.module.css";
 import {
   createEmptyPageLayout,
   hasRenderablePageContent,
@@ -51,15 +52,16 @@ export function PageFormPage() {
   const [layoutData, setLayoutData] = useState<PageLayoutData>(createEmptyPageLayout);
   const [builderEnabled, setBuilderEnabled] = useState(!isEdit);
   const [parentId, setParentId] = useState(searchParams.get("parentId") ?? "");
-  const [order, setOrder] = useState(0);
   const [headerPosition, setHeaderPosition] = useState<HeaderMenuPosition>("AFTER_PROFILE");
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
   const [pageSettingsOpen, setPageSettingsOpen] = useState(false);
+  const initializedPageId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!page) return;
+    if (!page || initializedPageId.current === page.id) return;
+    initializedPageId.current = page.id;
     // The fetched page initializes the controlled edit form.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTitle(page.title);
@@ -68,7 +70,6 @@ export function PageFormPage() {
     setLayoutData(normalizePageLayout(page.layoutData ?? createEmptyPageLayout()));
     setBuilderEnabled(Boolean(page.layoutData));
     setParentId(page.parentId ?? "");
-    setOrder(page.order);
     setHeaderPosition(page.headerPosition ?? "AFTER_PROFILE");
     setMetaTitle(page.metaTitle ?? "");
     setMetaDescription(page.metaDescription ?? "");
@@ -89,7 +90,7 @@ export function PageFormPage() {
     semuaHalaman?.find((item) => item.id === id)?.children?.length,
   );
 
-  async function save(status: "DRAFT" | "PUBLISHED") {
+  async function save(status: "DRAFT" | "PUBLISHED", stayInBuilder = false) {
     if (
       !isMenuGroup &&
       status === "PUBLISHED" &&
@@ -106,7 +107,6 @@ export function PageFormPage() {
           isMenuGroup: true,
           headerPosition,
           status,
-          order,
         }
       : {
           title,
@@ -114,7 +114,6 @@ export function PageFormPage() {
           ...(builderEnabled ? { layoutData } : {}),
           slug: slug || undefined,
           status,
-          order,
           parentId: parentId || null,
           featuredImageId: featuredImage?.id ?? null,
           metaTitle: metaTitle || undefined,
@@ -122,8 +121,20 @@ export function PageFormPage() {
         };
 
     try {
-      if (isEdit) await updatePage.mutateAsync(payload);
-      else await createPage.mutateAsync(payload);
+      const savedPage = isEdit
+        ? await updatePage.mutateAsync(payload)
+        : await createPage.mutateAsync(payload);
+
+      if (stayInBuilder) {
+        toast.success(
+          status === "PUBLISHED"
+            ? "Perubahan pada halaman terbit tersimpan"
+            : "Draf tersimpan",
+        );
+        if (!isEdit) navigate(`/halaman/${savedPage.id}`, { replace: true });
+        return;
+      }
+
       toast.success(status === "PUBLISHED" ? "Halaman diterbitkan" : "Draf tersimpan");
       navigate("/halaman");
     } catch (error) {
@@ -170,7 +181,7 @@ export function PageFormPage() {
   }
 
   return (
-    <div className="page-form-editor min-h-dvh">
+    <div className={`page-form-editor min-h-dvh ${styles.formPage}`}>
       <header className="page-form-topbar">
         <div className="page-form-identity">
           <button
@@ -256,7 +267,13 @@ export function PageFormPage() {
           </section>
         ) : builderEnabled ? (
           <>
-            <PageBuilder value={layoutData} onChange={setLayoutData} />
+            <PageBuilder
+              value={layoutData}
+              onChange={setLayoutData}
+              onSave={() => void save(page?.status ?? "DRAFT", true)}
+              isSaving={saving}
+              canSave={Boolean(title.trim())}
+            />
             {content.trim() && (
               <details className="page-form-legacy-content">
                 <summary>Konten lama, disimpan sebagai referensi</summary>
@@ -328,11 +345,9 @@ export function PageFormPage() {
                       ))}
                     </select>
                   </label>
-                  <label>
-                    Urutan grup pada posisi ini
-                    <input type="number" value={order} onChange={(event) => setOrder(Number(event.target.value))} />
-                    <small>Angka kecil tampil lebih dulu.</small>
-                  </label>
+                  <p className="page-builder-settings-note">
+                    Atur urutan grup dengan menyeretnya di daftar Halaman.
+                  </p>
                 </>
               ) : (
                 <>
@@ -348,11 +363,7 @@ export function PageFormPage() {
                         ))}
                       </select>
                     )}
-                  </label>
-                  <label>
-                    Urutan tampil
-                    <input type="number" value={order} onChange={(event) => setOrder(Number(event.target.value))} />
-                    <small>Angka kecil tampil lebih dulu.</small>
+                    <small>Untuk mengubah urutan atau memindahkan sub-halaman, seret itemnya dari daftar Halaman.</small>
                   </label>
                   <label>
                     Judul Google ({metaTitle.length}/70)

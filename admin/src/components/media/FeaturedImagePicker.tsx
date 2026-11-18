@@ -132,7 +132,7 @@ export function MediaDialog({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama berkas"
+            placeholder="Cari judul, nama berkas, atau tag"
             className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
           />
 
@@ -196,9 +196,10 @@ export function MediaDialog({
                     </span>
                   )}
 
-                  <p className="truncate px-2 py-1 text-left text-xs text-slate-500">
-                    {media.filename}
+                  <p className="truncate px-2 pt-1 text-left text-xs font-medium text-slate-800">
+                    {media.title || media.filename}
                   </p>
+                  <p className="truncate px-2 pb-1 text-left text-[11px] text-slate-600">{media.alt || media.filename}</p>
                 </button>
               );
             })}

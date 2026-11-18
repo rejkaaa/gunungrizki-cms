@@ -1,15 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  LoaderCircle,
+  Plus,
+  RotateCcw,
+  Save,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
 import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
 import {
   useProduct,
   useCreateProduct,
   useUpdateProduct,
-  LABEL_TIPE,
-  type ProductType,
 } from "@/features/products/useProducts";
+import { useProductCategories } from "@/features/products/useProductCategories";
 import type { Media } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
@@ -20,6 +29,7 @@ import {
   useBeforeUnload,
 } from "@/hooks/useAutosave";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
+import s from "./ProductFormPage.module.css";
 
 function formatRupiah(nilai: string) {
   const angka = nilai.replace(/\D/g, "");
@@ -30,12 +40,25 @@ export function ProductFormPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
+  const kunciDraft = id ?? "produk-baru";
 
-  const { data: product, isLoading } = useProduct(id);
+  const {
+    data: product,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useProduct(id);
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct(id ?? "");
+  const {
+    data: categories,
+    isLoading: categoriesLoading,
+    isError: categoriesError,
+  } = useProductCategories();
 
-  const [type, setType] = useState<ProductType>("TABUNGAN");
+  const [categoryId, setCategoryId] = useState("");
+  const categoryIdForForm = categoryId || (!isEdit ? categories?.[0]?.id ?? "" : "");
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [summary, setSummary] = useState("");
@@ -51,12 +74,46 @@ export function ProductFormPage() {
   const [tenorMonthsMax, setTenorMonthsMax] = useState("");
   const [requirements, setRequirements] = useState<string[]>([]);
   const [benefits, setBenefits] = useState<string[]>([]);
+  const sudahDisimpan = useRef(false);
+  const snapshotAwalForm = useRef<string | null>(null);
+  const [adaPerubahan, setAdaPerubahan] = useState(false);
+  const [formReady, setFormReady] = useState(!isEdit);
+  const [tawaranDraft, setTawaranDraft] = useState<{
+    waktu: number;
+    data: any;
+  } | null>(null);
   const confirm = useConfirm();
+
+  useEffect(() => {
+    snapshotAwalForm.current = null;
+    sudahDisimpan.current = false;
+    setAdaPerubahan(false);
+    setFormReady(!isEdit);
+  }, [id, isEdit]);
 
   useEffect(() => {
     if (!product) return;
 
-    setType(product.type);
+    snapshotAwalForm.current = JSON.stringify({
+      categoryId: product.categoryId,
+      name: product.name,
+      slug: product.slug,
+      summary: product.summary ?? "",
+      content: product.content,
+      status: product.status,
+      order: product.order,
+      featuredImageId: product.featuredImage?.id ?? null,
+      interestRate: product.interestRate ?? "",
+      interestNote: product.interestNote ?? "",
+      minimumAmount: product.minimumAmount ?? "",
+      adminFee: product.adminFee ?? "",
+      tenorMonthsMin: product.tenorMonthsMin?.toString() ?? "",
+      tenorMonthsMax: product.tenorMonthsMax?.toString() ?? "",
+      requirements: product.requirements?.map((item) => item.text) ?? [],
+      benefits: product.benefits?.map((item) => item.text) ?? [],
+    });
+
+    setCategoryId(product.categoryId);
     setName(product.name);
     setSlug(product.slug);
     setSummary(product.summary ?? "");
@@ -72,11 +129,17 @@ export function ProductFormPage() {
     setTenorMonthsMax(product.tenorMonthsMax?.toString() ?? "");
     setRequirements(product.requirements?.map((item) => item.text) ?? []);
     setBenefits(product.benefits?.map((item) => item.text) ?? []);
+    setFormReady(true);
   }, [product]);
 
   async function save(status: "DRAFT" | "PUBLISHED") {
+    if (!categoryIdForForm) {
+      toast.error("Pilih kategori produk sebelum menyimpan.");
+      return;
+    }
+
     const payload = {
-      type,
+      categoryId: categoryIdForForm,
       name,
       content,
       summary: summary || undefined,
@@ -112,32 +175,45 @@ export function ProductFormPage() {
     }
   }
 
-  const kunciDraft = id ?? "produk-baru";
-  const sudahDisimpan = useRef(false);
-  const [adaPerubahan, setAdaPerubahan] = useState(false);
-  const [tawaranDraft, setTawaranDraft] = useState<{
-    waktu: number;
-    data: any;
-  } | null>(null);
-
-  const isiForm = {
-    type,
-    name,
-    slug,
-    summary,
-    content,
-    status,
-    order,
-    featuredImageId: featuredImage?.id ?? null,
-    interestRate,
-    interestNote,
-    minimumAmount,
-    adminFee,
-    tenorMonthsMin,
-    tenorMonthsMax,
-    requirements,
-    benefits,
-  };
+  const isiForm = useMemo(
+    () => ({
+      categoryId: categoryIdForForm,
+      name,
+      slug,
+      summary,
+      content,
+      status,
+      order,
+      featuredImageId: featuredImage?.id ?? null,
+      featuredImage,
+      interestRate,
+      interestNote,
+      minimumAmount,
+      adminFee,
+      tenorMonthsMin,
+      tenorMonthsMax,
+      requirements,
+      benefits,
+    }),
+    [
+      categoryIdForForm,
+      name,
+      slug,
+      summary,
+      content,
+      status,
+      order,
+      featuredImage,
+      interestRate,
+      interestNote,
+      minimumAmount,
+      adminFee,
+      tenorMonthsMin,
+      tenorMonthsMax,
+      requirements,
+      benefits,
+    ],
+  );
 
   const { terakhirSimpan } = useAutosave(
     kunciDraft,
@@ -146,34 +222,15 @@ export function ProductFormPage() {
   );
   useBeforeUnload(adaPerubahan);
 
-  // Tandai ada perubahan setiap field disentuh
+  const snapshotForm = JSON.stringify({ ...isiForm, featuredImage: undefined });
+
   useEffect(() => {
-    if (
-      name ||
-      content ||
-      summary ||
-      slug ||
-      interestRate ||
-      interestNote ||
-      minimumAmount ||
-      adminFee ||
-      requirements.length > 0 ||
-      benefits.length > 0
-    ) {
-      setAdaPerubahan(true);
+    if (!formReady) return;
+    if (snapshotAwalForm.current === null) {
+      snapshotAwalForm.current = snapshotForm;
     }
-  }, [
-    name,
-    content,
-    summary,
-    slug,
-    interestRate,
-    interestNote,
-    minimumAmount,
-    adminFee,
-    requirements,
-    benefits,
-  ]);
+    setAdaPerubahan(snapshotForm !== snapshotAwalForm.current);
+  }, [formReady, snapshotForm]);
 
   // Periksa draf tersimpan saat form dibuka
   useEffect(() => {
@@ -197,13 +254,15 @@ export function ProductFormPage() {
     if (!tawaranDraft) return;
 
     const d = tawaranDraft.data;
-    setType(d.type ?? "TABUNGAN");
+    const legacyCategory = categories?.find((category) => category.specialType === d.type);
+    setCategoryId(d.categoryId ?? legacyCategory?.id ?? categories?.[0]?.id ?? "");
     setName(d.name ?? "");
     setSlug(d.slug ?? "");
     setSummary(d.summary ?? "");
     setContent(d.content ?? "");
     setStatus(d.status ?? "DRAFT");
     setOrder(d.order ?? 0);
+    setFeaturedImage(d.featuredImage ?? null);
     setInterestRate(d.interestRate ?? "");
     setInterestNote(d.interestNote ?? "");
     setMinimumAmount(d.minimumAmount ?? "");
@@ -234,267 +293,366 @@ export function ProductFormPage() {
   const saving = createProduct.isPending || updateProduct.isPending;
 
   if (isEdit && isLoading) {
-    return <p className="p-8 text-sm text-slate-500">Memuat produk...</p>;
+    return (
+      <main className={s.page} data-ui="product-form">
+        <div className={s.statePage} role="status" aria-live="polite">
+          <LoaderCircle className={s.loadingIcon} size={20} aria-hidden="true" />
+          <span>Memuat data produk...</span>
+        </div>
+      </main>
+    );
+  }
+
+  if (isEdit && isError) {
+    return (
+      <main className={s.page} data-ui="product-form">
+        <div className={s.statePage} role="alert">
+          <h1>Produk belum dapat dimuat</h1>
+          <p>{getApiErrorMessage(error)}</p>
+          <div className={s.stateActions}>
+            <button className={s.secondaryButton} type="button" onClick={kembali}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              Kembali ke daftar
+            </button>
+            <button className={s.secondaryButton} type="button" onClick={() => void refetch()}>
+              <RotateCcw size={15} aria-hidden="true" />
+              Coba lagi
+            </button>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   return (
-    <div className="p-8">
-      <button
-        onClick={kembali}
-        className="mb-4 flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700"
-      >
-        <ArrowLeft size={16} />
-        Kembali ke daftar
-      </button>
-
-      <h1 className="mb-6 text-xl font-semibold text-slate-800">
-        {isEdit ? "Ubah produk" : "Tambah produk"}
-      </h1>
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Nama produk
-            </label>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Contoh: Tabungan Rizki Sejahtera"
-              className="w-full rounded-md border border-slate-300 px-3 py-2 outline-none focus:border-brand-500"
-            />
+    <main className={s.page} data-ui="product-form">
+      <header className={s.topbar}>
+        <div className={s.topbarLead}>
+          <button className={s.backButton} type="button" onClick={kembali} aria-label="Kembali ke daftar produk">
+            <ArrowLeft size={16} aria-hidden="true" />
+          </button>
+          <div className={s.topbarCopy}>
+            <span className={s.topbarEyebrow}>Produk</span>
+            <span className={s.topbarName}>{name || (isEdit ? "Produk tanpa nama" : "Produk baru")}</span>
           </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Alamat halaman
-            </label>
-            <div className="flex items-center rounded-md border border-slate-300 focus-within:border-brand-500">
-              <span className="pl-3 text-sm text-slate-400">/produk/</span>
-              <input
-                value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-                placeholder="dibuat otomatis dari nama"
-                className="flex-1 bg-transparent px-1 py-2 text-sm outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Ringkasan
-            </label>
-            <textarea
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              rows={2}
-              maxLength={300}
-              placeholder="Satu kalimat yang tampil di daftar produk"
-              className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              {summary.length}/300 karakter
-            </p>
-          </div>
-
-          <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-700">
-                Informasi produk
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Data terstruktur ini dipakai untuk tabel informasi dan perbandingan di website.
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Suku bunga (%)">
-                <input
-                  value={interestRate}
-                  onChange={(e) => setInterestRate(e.target.value.replace(/[^\d.]/g, ""))}
-                  inputMode="decimal"
-                  placeholder="4.25"
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-                />
-              </Field>
-
-              <Field label="Keterangan bunga">
-                <input
-                  value={interestNote}
-                  onChange={(e) => setInterestNote(e.target.value)}
-                  placeholder="per tahun, dapat berubah sewaktu-waktu"
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-                />
-              </Field>
-
-              <Field label="Setoran minimum">
-                <div className="flex items-center rounded-md border border-slate-300 focus-within:border-brand-500">
-                  <span className="pl-3 text-sm text-slate-500">Rp</span>
-                  <input
-                    value={formatRupiah(minimumAmount)}
-                    onChange={(e) => setMinimumAmount(e.target.value.replace(/\D/g, ""))}
-                    inputMode="numeric"
-                    className="flex-1 bg-transparent px-2 py-2 text-sm outline-none"
-                  />
-                </div>
-              </Field>
-
-              <Field label="Biaya admin">
-                <div className="flex items-center rounded-md border border-slate-300 focus-within:border-brand-500">
-                  <span className="pl-3 text-sm text-slate-500">Rp</span>
-                  <input
-                    value={formatRupiah(adminFee)}
-                    onChange={(e) => setAdminFee(e.target.value.replace(/\D/g, ""))}
-                    inputMode="numeric"
-                    className="flex-1 bg-transparent px-2 py-2 text-sm outline-none"
-                  />
-                </div>
-              </Field>
-
-              <Field label="Tenor minimum (bulan)">
-                <input
-                  type="number"
-                  min={0}
-                  value={tenorMonthsMin}
-                  onChange={(e) => setTenorMonthsMin(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-                />
-              </Field>
-
-              <Field label="Tenor maksimum (bulan)">
-                <input
-                  type="number"
-                  min={0}
-                  value={tenorMonthsMax}
-                  onChange={(e) => setTenorMonthsMax(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-                />
-              </Field>
-            </div>
-
-            <DaftarTerurut label="Syarat" items={requirements} onChange={setRequirements} />
-            <DaftarTerurut label="Keunggulan" items={benefits} onChange={setBenefits} />
-          </div>
-
-          {tawaranDraft && (
-            <div className="flex items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-4 py-3">
-              <p className="text-sm text-amber-900">
-                Ada draf produk yang belum tersimpan.
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    hapusDraft(kunciDraft);
-                    setTawaranDraft(null);
-                  }}
-                  className="rounded-md px-3 py-1.5 text-sm text-amber-800 hover:bg-amber-100"
-                >
-                  Abaikan
-                </button>
-                <button
-                  type="button"
-                  onClick={pulihkanDraft}
-                  className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
-                >
-                  Pulihkan
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Deskripsi lengkap
-            </label>
-            <RichTextEditor value={content} onChange={setContent} />
-          </div>
+          <span className={`${s.statusBadge} ${status === "PUBLISHED" ? s.statusPublished : s.statusDraft}`}>
+            <span className={s.statusDot} aria-hidden="true" />
+            {status === "PUBLISHED" ? "Terbit" : "Draf"}
+          </span>
         </div>
+        <div className={s.topbarActions}>
+          <span className={s.autosaveState} role="status" aria-live="polite">
+            <span className={`${s.savedDot} ${adaPerubahan && !terakhirSimpan ? s.pendingDot : ""}`} aria-hidden="true" />
+            {terakhirSimpan
+              ? `Tersimpan otomatis ${terakhirSimpan.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
+              : adaPerubahan
+                ? "Menunggu simpan otomatis"
+                : "Semua perubahan tersimpan"}
+          </span>
+          <button
+            type="button"
+            onClick={() => save("DRAFT")}
+            disabled={saving || !name.trim() || !categoryIdForForm}
+            className={s.secondaryButton}
+          >
+            <Save size={15} aria-hidden="true" />
+            Simpan draf
+          </button>
+          <button
+            type="button"
+            onClick={() => save("PUBLISHED")}
+            disabled={saving || !name.trim() || !categoryIdForForm}
+            className={s.publishButton}
+          >
+            {saving ? <LoaderCircle className={s.loadingIcon} size={15} aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
+            {saving ? "Menyimpan..." : "Terbitkan"}
+          </button>
+        </div>
+      </header>
 
-        <aside className="space-y-6">
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Jenis produk
-            </label>
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value as ProductType)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-            >
-              {Object.entries(LABEL_TIPE).map(([nilai, label]) => (
-                <option key={nilai} value={nilai}>
-                  {label}
-                </option>
-              ))}
-            </select>
-
-            <label className="mb-1 mt-4 block text-sm font-medium text-slate-700">
-              Urutan tampil
-            </label>
-            <input
-              type="number"
-              value={order}
-              onChange={(e) => setOrder(Number(e.target.value))}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              Angka kecil tampil lebih dulu, dalam kelompok jenisnya.
+      <div className={s.content}>
+        <header className={s.pageIntro}>
+          <div>
+            <h1 className={s.title}>{isEdit ? "Ubah produk" : "Tambah produk"}</h1>
+            <p className={s.subtitle}>
+              {isEdit
+                ? `Perbarui informasi${name ? ` untuk ${name}` : ""} yang tampil di website.`
+                : "Lengkapi informasi produk sebelum menyimpannya atau menerbitkannya."}
             </p>
           </div>
+          {!name.trim() && <p className={s.validationHint}>Isi nama produk untuk mengaktifkan aksi simpan.</p>}
+        </header>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <p className="mb-3 text-sm font-medium text-slate-700">
-              Gambar produk
-            </p>
-            <FeaturedImagePicker
-              value={featuredImage}
-              onChange={setFeaturedImage}
-            />
-          </div>
-
-          <div className="space-y-2">
-            {terakhirSimpan && (
-              <p className="text-xs text-slate-400">
-                Tersimpan otomatis {terakhirSimpan.toLocaleTimeString("id-ID", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </p>
+        <div className={s.layout}>
+          <div className={s.mainColumn}>
+            {tawaranDraft && (
+              <section className={s.restoreNotice} aria-label="Draf tersedia">
+                <div>
+                  <h2>Ada perubahan tersimpan otomatis</h2>
+                  <p>Pulihkan draf untuk melanjutkan perubahan terakhir.</p>
+                </div>
+                <div className={s.noticeActions}>
+                  <button
+                    type="button"
+                    className={s.noticeTextButton}
+                    onClick={() => {
+                      hapusDraft(kunciDraft);
+                      setTawaranDraft(null);
+                    }}
+                  >
+                    Abaikan
+                  </button>
+                  <button
+                    type="button"
+                    className={s.noticeRestoreButton}
+                    onClick={pulihkanDraft}
+                    disabled={categoriesLoading || !categories?.length}
+                  >
+                    Pulihkan draf
+                  </button>
+                </div>
+              </section>
             )}
-            <button
-              onClick={() => save("DRAFT")}
-              disabled={saving || !name}
-              className="w-full rounded-md border border-slate-300 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              Simpan sebagai draf
-            </button>
-            <button
-              onClick={() => save("PUBLISHED")}
-              disabled={saving || !name}
-              className="w-full rounded-md bg-brand-600 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-            >
-              {saving ? "Menyimpan..." : "Terbitkan"}
-            </button>
+
+            <section className={s.panel} aria-labelledby="product-basics-heading">
+              <header className={s.panelHeader}>
+                <div>
+                  <h2 id="product-basics-heading" className={s.panelTitle}>Informasi dasar</h2>
+                  <p className={s.panelDescription}>Nama dan ringkasan yang dikenali calon nasabah.</p>
+                </div>
+              </header>
+              <div className={s.panelBody}>
+                <Field id="product-name" label="Nama produk">
+                  <input
+                    id="product-name"
+                    className={s.input}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Contoh: Tabungan Rizki Sejahtera"
+                    autoComplete="off"
+                  />
+                </Field>
+
+                <Field id="product-slug" label="Alamat halaman" hint="Bagian setelah /produk/ dapat disesuaikan.">
+                  <div className={s.slugField}>
+                    <span>/produk/</span>
+                    <input
+                      id="product-slug"
+                      value={slug}
+                      onChange={(event) => setSlug(event.target.value)}
+                      placeholder="dibuat otomatis dari nama"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </div>
+                </Field>
+
+                <Field id="product-summary" label="Ringkasan" hint="Tampil pada daftar dan bagian ringkasan produk.">
+                  <textarea
+                    id="product-summary"
+                    className={s.textarea}
+                    value={summary}
+                    onChange={(event) => setSummary(event.target.value)}
+                    rows={3}
+                    maxLength={300}
+                    placeholder="Jelaskan manfaat utama produk dalam satu atau dua kalimat."
+                    aria-describedby="summary-count"
+                  />
+                  <span id="summary-count" className={s.counter}>
+                    {summary.length} / 300 karakter
+                  </span>
+                </Field>
+              </div>
+            </section>
+
+            <section className={s.panel} aria-labelledby="product-data-heading">
+              <header className={s.panelHeader}>
+                <div>
+                  <h2 id="product-data-heading" className={s.panelTitle}>Informasi produk</h2>
+                  <p className={s.panelDescription}>
+                    Data terstruktur ini digunakan pada tabel informasi dan perbandingan di website.
+                  </p>
+                </div>
+              </header>
+              <div className={s.panelBody}>
+                <div className={s.fieldGrid}>
+                  <Field id="interest-rate" label="Suku bunga (%)">
+                    <input
+                      id="interest-rate"
+                      className={s.input}
+                      value={interestRate}
+                      onChange={(event) => setInterestRate(event.target.value.replace(/[^\d.]/g, ""))}
+                      inputMode="decimal"
+                      placeholder="4.25"
+                    />
+                  </Field>
+
+                  <Field id="interest-note" label="Keterangan bunga">
+                    <input
+                      id="interest-note"
+                      className={s.input}
+                      value={interestNote}
+                      onChange={(event) => setInterestNote(event.target.value)}
+                      placeholder="Per tahun, dapat berubah sewaktu-waktu"
+                    />
+                  </Field>
+
+                  <Field id="minimum-amount" label="Setoran minimum">
+                    <div className={s.amountField}>
+                      <span>Rp</span>
+                      <input
+                        id="minimum-amount"
+                        value={formatRupiah(minimumAmount)}
+                        onChange={(event) => setMinimumAmount(event.target.value.replace(/\D/g, ""))}
+                        inputMode="numeric"
+                        placeholder="0"
+                      />
+                    </div>
+                  </Field>
+
+                  <Field id="admin-fee" label="Biaya admin">
+                    <div className={s.amountField}>
+                      <span>Rp</span>
+                      <input
+                        id="admin-fee"
+                        value={formatRupiah(adminFee)}
+                        onChange={(event) => setAdminFee(event.target.value.replace(/\D/g, ""))}
+                        inputMode="numeric"
+                        placeholder="0"
+                      />
+                    </div>
+                  </Field>
+
+                  <Field id="tenor-min" label="Tenor minimum (bulan)">
+                    <input
+                      id="tenor-min"
+                      className={s.input}
+                      type="number"
+                      min={0}
+                      value={tenorMonthsMin}
+                      onChange={(event) => setTenorMonthsMin(event.target.value)}
+                      placeholder="—"
+                    />
+                  </Field>
+
+                  <Field id="tenor-max" label="Tenor maksimum (bulan)">
+                    <input
+                      id="tenor-max"
+                      className={s.input}
+                      type="number"
+                      min={0}
+                      value={tenorMonthsMax}
+                      onChange={(event) => setTenorMonthsMax(event.target.value)}
+                      placeholder="—"
+                    />
+                  </Field>
+                </div>
+
+                <div className={s.listGrid}>
+                  <DaftarTerurut label="Syarat" items={requirements} onChange={setRequirements} />
+                  <DaftarTerurut label="Keunggulan" items={benefits} onChange={setBenefits} />
+                </div>
+              </div>
+            </section>
+
+            <section className={s.panel} aria-labelledby="product-description-heading">
+              <header className={s.panelHeader}>
+                <div>
+                  <h2 id="product-description-heading" className={s.panelTitle}>Deskripsi lengkap</h2>
+                  <p className={s.panelDescription}>Susun penjelasan detail yang tampil di halaman produk.</p>
+                </div>
+              </header>
+              <div className={s.editorBody}>
+                <RichTextEditor value={content} onChange={setContent} />
+              </div>
+            </section>
           </div>
-        </aside>
+
+          <aside className={s.sideColumn} aria-label="Pengaturan produk">
+            <section className={s.panel} aria-labelledby="product-placement-heading">
+              <header className={s.panelHeader}>
+                <div>
+                  <h2 id="product-placement-heading" className={s.panelTitle}>Penempatan</h2>
+                  <p className={s.panelDescription}>Atur kategori dan posisi produk.</p>
+                </div>
+              </header>
+              <div className={s.panelBody}>
+                <Field id="product-category" label="Kategori produk">
+                  <select
+                    id="product-category"
+                    className={s.select}
+                    value={categoryIdForForm}
+                    required
+                    disabled={categoriesLoading || categoriesError || !categories?.length}
+                    onChange={(event) => setCategoryId(event.target.value)}
+                  >
+                    {!categoryIdForForm && <option value="">Pilih kategori</option>}
+                    {(categories ?? []).map((category) => (
+                      <option key={category.id} value={category.id}>{category.name}</option>
+                    ))}
+                  </select>
+                </Field>
+                {categoriesLoading && <p className={s.panelDescription}>Memuat kategori produk...</p>}
+                {categoriesError && (
+                  <p className={s.panelDescription} role="alert">
+                    Kategori tidak dapat dimuat. Muat ulang halaman atau coba lagi.
+                  </p>
+                )}
+                {!categoriesLoading && !categoriesError && !categories?.length && (
+                  <p className={s.panelDescription} role="status">
+                    Buat kategori terlebih dahulu di tab Kategori pada daftar produk.
+                  </p>
+                )}
+                <Field id="product-order" label="Urutan tampil" hint="Angka kecil tampil lebih dulu dalam kategori.">
+                  <input
+                    id="product-order"
+                    className={s.input}
+                    type="number"
+                    min={0}
+                    value={order}
+                    onChange={(event) => setOrder(Number(event.target.value))}
+                  />
+                </Field>
+              </div>
+            </section>
+
+            <section className={`${s.panel} ${s.imagePanel}`} aria-labelledby="product-image-heading">
+              <header className={s.panelHeader}>
+                <div>
+                  <h2 id="product-image-heading" className={s.panelTitle}>Gambar utama</h2>
+                  <p className={s.panelDescription}>Gambar ini mewakili produk di halaman publik.</p>
+                </div>
+              </header>
+              <div className={s.imageBody}>
+                <FeaturedImagePicker value={featuredImage} onChange={setFeaturedImage} />
+              </div>
+            </section>
+
+          </aside>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 function Field({
   label,
+  id,
+  hint,
   children,
 }: {
   label: string;
+  id: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <label className="mb-1 block text-xs font-medium text-slate-600">
+    <div className={s.field}>
+      <label className={s.fieldLabel} htmlFor={id}>
         {label}
       </label>
       {children}
+      {hint && <small className={s.fieldHint}>{hint}</small>}
     </div>
   );
 }
@@ -522,37 +680,44 @@ function DaftarTerurut({
   }
 
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <p className="text-xs font-medium text-slate-600">{label}</p>
+    <section className={s.orderedList} aria-label={label}>
+      <div className={s.listHeader}>
+        <div>
+          <h3 className={s.listTitle}>{label}</h3>
+          <p className={s.listDescription}>Urutkan sesuai prioritas.</p>
+        </div>
         <button
           type="button"
           onClick={() => onChange([...items, ""])}
-          className="flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline"
+          className={s.addButton}
         >
-          <Plus size={14} /> Tambah
+          <Plus size={15} aria-hidden="true" />
+          Tambah
         </button>
       </div>
 
-      <div className="space-y-2">
+      <div className={s.listItems}>
         {items.length === 0 && (
-          <p className="text-xs text-slate-400">Belum ada {label.toLowerCase()}.</p>
+          <p className={s.listEmpty}>Belum ada {label.toLowerCase()}.</p>
         )}
 
         {items.map((item, index) => (
-          <div key={`${label}-${index}`} className="flex items-center gap-1">
+          <div key={`${label}-${index}`} className={s.listRow}>
+            <span className={s.listIndex}>{index + 1}</span>
             <input
               value={item}
               onChange={(e) => ubah(index, e.target.value)}
               placeholder={`${label} ${index + 1}`}
-              className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+              aria-label={`${label} ${index + 1}`}
+              className={s.listInput}
             />
             <button
               type="button"
               onClick={() => geser(index, -1)}
               disabled={index === 0}
-              className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+              className={s.reorderButton}
               title="Naikkan urutan"
+              aria-label={`Naikkan ${label.toLowerCase()} ${index + 1}`}
             >
               <ChevronUp size={16} />
             </button>
@@ -560,22 +725,24 @@ function DaftarTerurut({
               type="button"
               onClick={() => geser(index, 1)}
               disabled={index === items.length - 1}
-              className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+              className={s.reorderButton}
               title="Turunkan urutan"
+              aria-label={`Turunkan ${label.toLowerCase()} ${index + 1}`}
             >
               <ChevronDown size={16} />
             </button>
             <button
               type="button"
               onClick={() => onChange(items.filter((_, i) => i !== index))}
-              className="rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-600"
+              className={`${s.reorderButton} ${s.removeButton}`}
               title={`Hapus ${label.toLowerCase()}`}
+              aria-label={`Hapus ${label.toLowerCase()} ${index + 1}`}
             >
               <Trash2 size={15} />
             </button>
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

@@ -10,6 +10,14 @@
 .pv { opacity: 1; z-index: 1; }
 .art, .photo { position: absolute; inset: 0; width: 100%; height: 100%; }
 .photo { object-fit: cover; }
+.photoDesktop { display: block; }
+.photoMobile { display: none; }
+
+@media (max-width: 768px) {
+  .photoDesktop { display: none; }
+  .photoMobile { display: block; }
+}
+
 .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.12) 70%); }
 .art path { stroke: var(--rz-ln); }
 .art g { transform-box: fill-box; transform-origin: center; animation: drift 50s ease-in-out infinite alternate; }

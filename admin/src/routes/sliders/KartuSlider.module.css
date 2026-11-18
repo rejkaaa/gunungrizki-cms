@@ -1,0 +1,702 @@
+.card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e0e4ec;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.card:hover {
+  border-color: #cbd2e1;
+  box-shadow: 0 5px 18px rgb(22 34 66 / 4%);
+}
+
+.cardInactive {
+  border-color: #e4e6eb;
+  background: #fcfcfd;
+}
+
+.cardBody {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(230px, 0.35fr) minmax(0, 1fr) 132px;
+  align-items: stretch;
+  gap: 20px;
+  padding: 16px;
+}
+
+.previewColumn {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.previewFrame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #e1e5eb;
+  border-radius: 8px;
+  background: #edf0f5;
+}
+
+.previewFrame::after {
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, rgb(13 21 45 / 36%));
+  content: "";
+  pointer-events: none;
+}
+
+.previewFrame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 250ms ease;
+}
+
+.card:hover .previewFrame img {
+  transform: scale(1.025);
+}
+
+.cardInactive .previewFrame img {
+  filter: saturate(0.72);
+}
+
+.previewOrder,
+.previewStatus {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  min-height: 22px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 5px;
+  background: rgb(20 29 57 / 78%);
+  padding: 0 7px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 680;
+  letter-spacing: 0.045em;
+  line-height: 1;
+  backdrop-filter: blur(8px);
+}
+
+.previewOrder {
+  top: 9px;
+  left: 9px;
+}
+
+.previewStatus {
+  right: 9px;
+  bottom: 9px;
+  letter-spacing: 0;
+}
+
+.previewStatus > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a7adbc;
+}
+
+.previewStatusActive > span {
+  background: #6dd6a0;
+  box-shadow: 0 0 0 2px rgb(109 214 160 / 16%);
+}
+
+.previewStatusHidden > span {
+  background: #f3c66f;
+}
+
+.changeImageButton {
+  display: inline-flex;
+  min-height: 33px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  border: 1px solid #dce1ea;
+  border-radius: 6px;
+  background: #fff;
+  color: #4f5c75;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 610;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.changeImageButton:hover {
+  border-color: #c4ccdc;
+  background: #f7f8fb;
+  color: var(--brand, #2b388f);
+}
+
+.filename {
+  overflow: hidden;
+  margin: 6px 1px 0;
+  color: #80899b;
+  font-size: 11px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editorFields {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 12px;
+}
+
+.editorHeading {
+  display: flex;
+  min-width: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #edf0f4;
+  padding-bottom: 9px;
+}
+
+.editorEyebrow {
+  color: #818b9e;
+  font-size: 11px;
+  font-weight: 670;
+  letter-spacing: 0.11em;
+  line-height: 13px;
+  text-transform: uppercase;
+}
+
+.editorHeading h3 {
+  margin: 1px 0 0;
+  color: #202b45;
+  font-size: 15px;
+  font-weight: 660;
+  line-height: 17px;
+}
+
+.saveState {
+  display: inline-flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  color: #828c9e;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: right;
+}
+
+.spinner {
+  flex: 0 0 auto;
+  animation: spin 900ms linear infinite;
+}
+
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.field > span {
+  color: #546078;
+  font-size: 12px;
+  font-weight: 620;
+  line-height: 14px;
+}
+
+.field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid #d7dce6;
+  border-radius: 6px;
+  outline: 0;
+  background: #fff;
+  padding: 0 9px;
+  color: #26314d;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.field input::placeholder {
+  color: #808a9c;
+  opacity: 1;
+}
+
+.field input:focus-visible {
+  border-color: #8490c1;
+  box-shadow: 0 0 0 3px rgb(43 56 143 / 9%);
+}
+
+.linkFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.controls {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  border-left: 1px solid #edf0f4;
+  padding-left: 14px;
+}
+
+.orderGroup {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.orderLabel {
+  color: #7b8599;
+  font-size: 11px;
+  font-weight: 620;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.orderNumber {
+  color: #202b45;
+  font-size: 19px;
+  font-weight: 690;
+  font-variant-numeric: tabular-nums;
+}
+
+.orderButtons {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 5px;
+}
+
+.iconButton,
+.visibilityButton,
+.deleteButton {
+  display: inline-flex;
+  min-height: 33px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #dfe3eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #5e6980;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.iconButton {
+  width: 33px;
+  flex: 1 1 33px;
+}
+
+.iconButton:hover:not(:disabled),
+.visibilityButton:hover:not(:disabled) {
+  border-color: #cbd2e1;
+  background: #f7f8fb;
+  color: #2b388f;
+}
+
+.iconButton:disabled,
+.visibilityButton:disabled,
+.deleteButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.controlDivider {
+  height: 1px;
+  background: #edf0f4;
+  margin: 2px 0;
+}
+
+.visibilityButton,
+.deleteButton {
+  justify-content: flex-start;
+  padding: 0 8px;
+}
+
+.visibilityButton[aria-pressed="true"] {
+  border-color: #d6e8dc;
+  background: #f3f9f5;
+  color: #326f4e;
+}
+
+.deleteButton {
+  border-color: transparent;
+  background: transparent;
+  color: #7c8699;
+}
+
+.deleteButton:hover:not(:disabled) {
+  border-color: #f0d7d5;
+  background: #fff5f4;
+  color: #a33b36;
+}
+
+.cardFooter {
+  display: flex;
+  min-height: 35px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #edf0f4;
+  background: #fafbfc;
+  padding: 7px 16px;
+  color: #7a8497;
+  font-size: 11px;
+}
+
+.cardFooter > span {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.footerDot {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: #f48121;
+}
+
+.changeImageButton:focus-visible,
+.iconButton:focus-visible,
+.visibilityButton:focus-visible,
+.deleteButton:focus-visible {
+  outline: 3px solid rgb(43 56 143 / 20%);
+  outline-offset: 2px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1060px) {
+  .cardBody {
+    grid-template-columns: minmax(200px, 0.34fr) minmax(0, 1fr) 118px;
+    gap: 14px;
+    padding: 13px;
+  }
+
+  .controls {
+    padding-left: 11px;
+  }
+
+  .saveState {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 820px) {
+  .cardBody {
+    grid-template-columns: minmax(190px, 0.4fr) minmax(0, 1fr);
+  }
+
+  .controls {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: auto 1px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid #edf0f4;
+    border-left: 0;
+    padding: 10px 0 0;
+  }
+
+  .orderGroup {
+    display: flex;
+    gap: 8px;
+  }
+
+  .orderButtons {
+    display: flex;
+    gap: 3px;
+  }
+
+  .iconButton {
+    width: 31px;
+    height: 31px;
+    flex-basis: 31px;
+  }
+
+  .controlDivider {
+    width: 1px;
+    height: 25px;
+    margin: 0;
+  }
+
+  .visibilityButton {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 580px) {
+  .cardBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+    padding: 11px;
+  }
+
+  .previewFrame {
+    aspect-ratio: 16 / 8.7;
+  }
+
+  .editorFields {
+    gap: 10px;
+  }
+
+  .editorHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .saveState {
+    font-size: 11px;
+  }
+
+  .controls {
+    grid-template-columns: auto 1px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .orderGroup {
+    gap: 5px;
+  }
+
+  .orderLabel {
+    display: none;
+  }
+
+  .orderNumber {
+    font-size: 16px;
+  }
+
+  .visibilityButton,
+  .deleteButton {
+    min-height: 32px;
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+
+  .cardFooter {
+    padding-inline: 11px;
+  }
+}
+
+@media (max-width: 400px) {
+  .linkFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .controls {
+    grid-template-columns: auto 1px minmax(0, 1fr) auto;
+  }
+
+  .visibilityButton span,
+  .deleteButton span {
+    display: none;
+  }
+
+  .visibilityButton,
+  .deleteButton {
+    width: 34px;
+    justify-content: center;
+  }
+
+  .cardFooter > span:last-child {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- Device Toggle Tabs ---- */
+.deviceTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  background: #edf0f5;
+  padding: 3px;
+  border-radius: 7px;
+  border: 1px solid #dfe3eb;
+}
+
+.deviceTab {
+  flex: 1;
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #63708a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  transition: all 140ms ease;
+  position: relative;
+}
+
+.deviceTab:hover {
+  color: #2b388f;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.deviceTabActive {
+  background: #fff !important;
+  color: #2b388f !important;
+  box-shadow: 0 1px 4px rgba(22, 34, 66, 0.08);
+  font-weight: 680;
+}
+
+.deviceTabDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f48121;
+  margin-left: 2px;
+}
+
+.previewFrameDesktop {
+  aspect-ratio: 16 / 9;
+}
+
+.previewFrameMobile {
+  aspect-ratio: 16 / 10;
+}
+
+.previewFrameEmptyMobile {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed #cbd2e1;
+  background: #f7f9fc;
+}
+
+.emptyMobileContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px;
+  gap: 4px;
+  color: #727e96;
+}
+
+.emptyMobileIcon {
+  color: #9aa5b9;
+  margin-bottom: 2px;
+}
+
+.emptyMobileContent strong {
+  font-size: 12px;
+  color: #3b4761;
+}
+
+.emptyMobileContent p {
+  margin: 0;
+  font-size: 11px;
+  color: #838ea3;
+  line-height: 1.35;
+  max-width: 200px;
+}
+
+.deviceBadge {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 1;
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  border-radius: 4px;
+  background: rgba(20, 29, 57, 0.72);
+  padding: 0 6px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 10px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mobileActionRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.mobileActionRow .changeImageButton {
+  flex: 1;
+  margin-top: 0;
+}
+
+.removeMobileButton {
+  display: inline-flex;
+  min-height: 33px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid #fed7d7;
+  border-radius: 6px;
+  background: #fff5f5;
+  color: #c53030;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 140ms ease;
+  flex: 0 0 auto;
+}
+
+.removeMobileButton:hover:not(:disabled) {
+  background: #fed7d7;
+  color: #9b2c2c;
+}
+
+.removeMobileButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.addMobileButton {
+  color: #2b388f;
+  border-color: #c4ccdc;
+}
+
+.addMobileButton:hover {
+  background: #eef2fa;
+  border-color: #2b388f;
+}

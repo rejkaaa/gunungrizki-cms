@@ -121,11 +121,25 @@ export class UsersService {
       }
     }
 
-    const hasil = await this.prisma.user.update({
-      where: { id },
-      data: dto,
-      select: AMAN,
-    });
+    const hasil =
+      dto.isActive === false
+        ? await this.prisma.$transaction(async (tx) => {
+            const updated = await tx.user.update({
+              where: { id },
+              data: dto,
+              select: AMAN,
+            });
+            await tx.refreshToken.updateMany({
+              where: { userId: id, revokedAt: null },
+              data: { revokedAt: new Date() },
+            });
+            return updated;
+          })
+        : await this.prisma.user.update({
+            where: { id },
+            data: dto,
+            select: AMAN,
+          });
 
     const perubahan: string[] = [];
 
@@ -163,10 +177,16 @@ export class UsersService {
 
     const password = await bcrypt.hash(newPassword, 12);
 
-    await this.prisma.user.update({
-      where: { id },
-      data: { password },
-    });
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id },
+        data: { password },
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
 
     await this.audit.catat({
       action: AuditAction.UPDATE,

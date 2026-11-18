@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Trash2, X } from "lucide-react";
 import type { PageBlockProps, PageBuilderBlock } from "@/features/pages/page-layout";
 import { BorderRadiusControl, boundedNumberProp, stringProp } from "./block-utils";
@@ -20,6 +21,12 @@ export function PageButtonInspector({
   onClose: () => void;
 }) {
   const props = block.props;
+  const fontSize = boundedNumberProp(props, "fontSize", 12, 8, 48);
+  const [fontSizeInput, setFontSizeInput] = useState(String(fontSize));
+
+  useEffect(() => {
+    setFontSizeInput(String(fontSize));
+  }, [fontSize]);
 
   return (
     <aside
@@ -109,6 +116,46 @@ export function PageButtonInspector({
               </span>
             </label>
 
+            <div className="page-builder-inspector-fields">
+              <label>
+                Font size
+                <span className="page-builder-image-unit-input">
+                  <input
+                    type="number"
+                    min={8}
+                    max={48}
+                    value={fontSizeInput}
+                    onChange={(event) => {
+                      const rawValue = event.target.value;
+                      setFontSizeInput(rawValue);
+                      if (!rawValue.trim()) return;
+                      const value = Number(rawValue);
+                      if (
+                        Number.isInteger(value) &&
+                        value >= 8 &&
+                        value <= 48
+                      ) {
+                        onPropsChange({ fontSize: value });
+                      }
+                    }}
+                    onBlur={() => {
+                      const parsedValue = Number(fontSizeInput);
+                      const nextFontSize = fontSizeInput.trim()
+                        ? Number.isFinite(parsedValue)
+                          ? Math.max(8, Math.min(48, Math.round(parsedValue)))
+                          : fontSize
+                        : fontSize;
+                      setFontSizeInput(String(nextFontSize));
+                      if (nextFontSize !== fontSize) {
+                        onPropsChange({ fontSize: nextFontSize });
+                      }
+                    }}
+                  />
+                  <span>px</span>
+                </span>
+              </label>
+            </div>
+
             <div className="page-builder-button-layout-row">
               <span>Layout</span>
               <div role="group" aria-label="Layout tombol">
@@ -128,7 +175,7 @@ export function PageButtonInspector({
             </div>
 
             <details className="page-builder-inspector-disclosure page-builder-button-corners">
-              <summary>Corner radius</summary>
+              <summary>Radius sudut</summary>
               <BorderRadiusControl props={props} onChange={onPropsChange} />
             </details>
 

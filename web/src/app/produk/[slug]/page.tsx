@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { getProductBySlug, mediaUrl } from "@/lib/api";
+import { getProductBySlug, getProductCategoryBySlug, mediaUrl } from "@/lib/api";
 import TopographicLines from "@/components/home/TopographicLines";
+import DynamicProductCategoryPage from "@/components/home/DynamicProductCategoryPage";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -13,6 +14,14 @@ function formatNominal(value: string | null) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const category = await getProductCategoryBySlug(slug);
+  if (category) {
+    return {
+      title: category.name,
+      description: category.description ?? `Daftar produk kategori ${category.name} BPR Gunung Rizki.`,
+    };
+  }
+
   const product = await getProductBySlug(slug);
   if (!product) return { title: "Produk tidak ditemukan" };
 
@@ -24,12 +33,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProdukDetailPage({ params }: Props) {
   const { slug } = await params;
+  const category = await getProductCategoryBySlug(slug);
+  if (category) return <DynamicProductCategoryPage slug={slug} categoryData={category} />;
+
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
   const requirements = product.requirements ?? [];
   const benefits = product.benefits ?? [];
-  const typeLabel = product.type === "TABUNGAN" ? "Tabungan" : product.type === "DEPOSITO" ? "Deposito" : "Kredit";
+  const typeLabel = product.category.name;
 
   return (
     <div className="bg-kertas">
@@ -39,7 +51,7 @@ export default async function ProdukDetailPage({ params }: Props) {
           <span className="mx-2">/</span>
           <span>Produk</span>
           <span className="mx-2">/</span>
-          <Link href={`/produk/${product.type.toLowerCase()}`} className="hover:text-navy">
+          <Link href={`/produk/${product.category.slug}`} className="hover:text-navy">
             {typeLabel}
           </Link>
           <span className="mx-2">/</span>

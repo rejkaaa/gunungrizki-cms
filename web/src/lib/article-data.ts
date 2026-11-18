@@ -9,11 +9,14 @@ export type ArticleCard = {
   date?: string;
   iso?: string;
   images: string[];
+  imageObjectPosition?: string;
   isEvent: boolean;
+  isAward: boolean;
 };
 
 /** Kategori CMS yang dianggap event (tidak peka huruf besar/kecil). */
 export const EVENT_CATEGORY = "event";
+export const AWARDS_CATEGORY_SLUG = "penghargaan";
 
 const fmt = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -46,14 +49,19 @@ export function toArticleCards(posts: readonly Post[] | null | undefined): Artic
       date: iso ? fmt.format(new Date(`${iso}T00:00:00Z`)) : undefined,
       iso,
       images,
+      imageObjectPosition:
+        galleryImages.length === 0 && p.featuredImage
+          ? `${p.featuredImageFocalX ?? 50}% ${p.featuredImageFocalY ?? 50}%`
+          : undefined,
       isEvent: catSlug.toLowerCase().includes(EVENT_CATEGORY),
+      isAward: catSlug.toLowerCase() === AWARDS_CATEGORY_SLUG,
     };
   });
 }
 
-/** Satu event utama (artikel besar) dan hingga empat artikel info. */
+/** Artikel Event/Penghargaan terbaru sebagai utama, lalu hingga empat artikel info. */
 export function pickHomeArticles(cards: ArticleCard[]) {
-  const event = cards.find((c) => c.isEvent) ?? cards[0];
+  const event = cards.find((c) => c.isEvent || c.isAward) ?? cards[0];
   const info = cards.filter((c) => c !== event).slice(0, 4);
   return { event, info };
 }

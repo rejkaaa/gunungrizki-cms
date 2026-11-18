@@ -37,6 +37,14 @@ export class DocumentsService {
       throw new BadRequestException('Berkas harus berformat PDF');
     }
 
+    const category = await this.prisma.documentCategory.findUnique({
+      where: { id: dto.categoryId },
+      select: { id: true },
+    });
+    if (!category) {
+      throw new NotFoundException('Kategori laporan tidak ditemukan');
+    }
+
     await fs.mkdir(this.dir, { recursive: true });
 
     const storedName = randomUUID();
@@ -46,7 +54,7 @@ export class DocumentsService {
     const doc = await this.prisma.document.create({
       data: {
         title: dto.title,
-        category: dto.category,
+        categoryId: dto.categoryId,
         year: dto.year,
         filename: file.originalname,
         storedName,
@@ -56,6 +64,7 @@ export class DocumentsService {
           status === PostStatus.PUBLISHED ? new Date() : null,
         uploadedById: userId,
       },
+      include: { category: true },
     });
 
     await this.audit.catat({
@@ -74,8 +83,13 @@ export class DocumentsService {
 
   async findAll() {
     return this.prisma.document.findMany({
-      orderBy: [{ year: 'desc' }, { category: 'asc' }],
+      orderBy: [
+        { year: 'desc' },
+        { category: { order: 'asc' } },
+        { title: 'asc' },
+      ],
       where: { deletedAt: null },
+      include: { category: true },
     });
   }
 
@@ -83,7 +97,16 @@ export class DocumentsService {
   async findPublishedByYear() {
     const semua = await this.prisma.document.findMany({
       where: { status: PostStatus.PUBLISHED, deletedAt: null },
-      orderBy: [{ year: 'desc' }, { category: 'asc' }, { title: 'asc' }],
+      orderBy: [
+        { year: 'desc' },
+        { category: { order: 'asc' } },
+        { title: 'asc' },
+      ],
+      include: {
+        category: {
+          select: { id: true, name: true, slug: true, order: true },
+        },
+      },
     });
 
     const tahun = [...new Set(semua.map((d) => d.year))];
@@ -175,7 +198,16 @@ export class DocumentsService {
     const data: Prisma.DocumentUpdateInput = {};
 
     if (dto.title) data.title = dto.title;
-    if (dto.category) data.category = dto.category;
+    if (dto.categoryId !== undefined) {
+      const category = await this.prisma.documentCategory.findUnique({
+        where: { id: dto.categoryId },
+        select: { id: true },
+      });
+      if (!category) {
+        throw new NotFoundException('Kategori laporan tidak ditemukan');
+      }
+      data.category = { connect: { id: dto.categoryId } };
+    }
     if (dto.year) data.year = dto.year;
     if (dto.status) data.status = dto.status;
 
@@ -187,7 +219,11 @@ export class DocumentsService {
 
     if (baruTerbit) data.publishedAt = new Date();
 
-    const hasil = await this.prisma.document.update({ where: { id }, data });
+    const hasil = await this.prisma.document.update({
+      where: { id },
+      data,
+      include: { category: true },
+    });
 
     await this.audit.catat({
       action: AuditAction.UPDATE,
@@ -227,6 +263,7 @@ export class DocumentsService {
     return this.prisma.document.findMany({
       where: { deletedAt: { not: null } },
       orderBy: { deletedAt: 'desc' },
+      include: { category: true },
     });
   }
 

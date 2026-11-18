@@ -53,6 +53,14 @@
   overflow-wrap: anywhere;
 }
 
+.articleFeedBlock {
+  grid-row: var(--desktop-row) / span 1;
+  min-height: max-content;
+  height: max-content;
+  align-self: start;
+  overflow: visible;
+}
+
 .textBlock {
   display: flex;
   flex-direction: column;
@@ -1166,6 +1174,10 @@
     grid-column: var(--mobile-column) / span var(--mobile-width);
     grid-row: var(--mobile-row) / span var(--mobile-height);
     z-index: var(--mobile-layer, 1);
+  }
+
+  .articleFeedBlock {
+    grid-row: var(--mobile-row) / span 1;
   }
 
   .split {

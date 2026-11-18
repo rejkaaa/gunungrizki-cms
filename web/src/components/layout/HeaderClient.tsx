@@ -1,16 +1,5 @@
 "use client";
 
-/**
- * HeaderClient — redesign header/navbar web publik BPR Gunung Rizki.
- *
- * PERUBAHAN: tampilan + interaksi saja. Kontrak props, sumber data (Header.tsx, nav.ts,
- * getPublishedPages) dan tautan TIDAK diubah. Desktop dan seluler merender dari `items` yang sama.
- *
- * Asumsi tipe di nav.ts (sesuaikan bila berbeda):
- *   type NavLink = { label: string; href: string; external?: boolean };
- *   type NavItem = { label: string; href?: string; external?: boolean; activePrefix?: string; children?: NavLink[] };
- */
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -19,6 +8,7 @@ import {
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import type { NavItem, NavLink } from "./nav";
@@ -30,295 +20,406 @@ type Props = {
   logoColor: ReactNode;
 };
 
-const ChevronIcon = () => (
-  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={styles.chev}>
-    <path d="m5 8 5 5 5-5" />
-  </svg>
-);
+/** Mulai 861px memakai navigasi desktop; sampai 860px memakai panel seluler. */
+const DESKTOP_MQ = "(min-width: 861px)";
+/** Jeda sebelum dropdown tertutup saat pointer keluar. */
+const CLOSE_DELAY = 140;
+/** Header berubah solid ketika scrollY melewati tinggi viewport dikurangi nilai ini. */
+const HERO_OFFSET = 72;
 
-const ExternalIcon = () => (
-  <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={styles.ext}>
-    <path d="M8 5h7v7M15 5 6 14" />
-  </svg>
-);
+const cx = (...c: Array<string | false | null | undefined>) =>
+  c.filter(Boolean).join(" ");
 
-/** Tautan internal memakai next/link, eksternal memakai <a> baru-tab. */
+/* ------------------------------------------------------------------ */
+/* Status rute aktif                                                   */
+/* ------------------------------------------------------------------ */
+
+function cleanPath(p: string) {
+  const base = p.split(/[?#]/)[0] || "/";
+  return base.length > 1 && base.endsWith("/") ? base.slice(0, -1) : base;
+}
+
+function pathMatches(pathname: string, target: string) {
+  const t = cleanPath(target);
+  if (t === "/") return pathname === "/";
+  return pathname === t || pathname.startsWith(t + "/");
+}
+
+function isLinkActive(pathname: string, link: { href?: string; external?: boolean }) {
+  if (!link.href || link.external) return false;
+  return pathMatches(pathname, link.href);
+}
+
+function isItemActive(pathname: string, item: NavItem) {
+  if (item.activePrefix && pathMatches(pathname, item.activePrefix)) return true;
+  if (isLinkActive(pathname, item)) return true;
+  return (item.children ?? []).some((c) => isLinkActive(pathname, c));
+}
+
+/* ------------------------------------------------------------------ */
+/* Ikon                                                                */
+/* ------------------------------------------------------------------ */
+
+function ChevronIcon() {
+  return (
+    <svg className={styles.chevron} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ExternalIcon() {
+  return (
+    <svg className={styles.ext} width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M4.5 9.5 9.5 4.5M5 4.5h4.5V9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Tautan: next/link untuk internal, <a> tab baru untuk eksternal      */
+/* ------------------------------------------------------------------ */
+
 function NavAnchor({
   link,
+  active,
   className,
-  current,
+  onNavigate,
   children,
 }: {
   link: NavLink;
+  active: boolean;
   className: string;
-  current?: boolean;
-  children: ReactNode;
+  onNavigate?: () => void;
+  children?: ReactNode;
 }) {
-  const aria = current ? ({ "aria-current": "page" } as const) : {};
+  const current = active ? ("page" as const) : undefined;
   if (link.external) {
     return (
-      <a href={link.href} className={className} target="_blank" rel="noopener noreferrer" {...aria}>
-        {children}
+      <a
+        href={link.href}
+        className={className}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onNavigate}
+      >
+        <span>{link.label}</span>
         <ExternalIcon />
+        {children}
       </a>
     );
   }
   return (
-    <Link href={link.href} className={className} {...aria}>
+    <Link href={link.href} className={className} aria-current={current} onClick={onNavigate}>
+      <span>{link.label}</span>
       {children}
     </Link>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Komponen utama                                                      */
+/* ------------------------------------------------------------------ */
+
 export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const isHome = pathname === "/";
-  const baseId = useId();
+  const uid = useId().replace(/:/g, "");
+  const panelId = `${uid}-panel`;
 
   const [scrolled, setScrolled] = useState(false);
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const headerRef = useRef<HTMLElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const solid = !isHome || scrolled || mobileOpen;
 
-  /* Status solid: di beranda setelah melewati (tinggi viewport - 72px), halaman lain selalu solid. */
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = undefined;
+    }
+  }, []);
+
+  const closeMenus = useCallback(() => {
+    clearCloseTimer();
+    setOpenIdx(null);
+  }, [clearCloseTimer]);
+
+  const closeAll = useCallback(() => {
+    closeMenus();
+    setMobileOpen(false);
+  }, [closeMenus]);
+
+  /* Transparan di atas hero homepage, solid setelah melewati hero. */
   useEffect(() => {
-    if (!isHome) return;
-    let frame = 0;
+    if (!isHome) {
+      return;
+    }
+    let raf = 0;
     const update = () => {
-      frame = 0;
-      setScrolled(window.scrollY > window.innerHeight - 72);
+      raf = 0;
+      setScrolled(window.scrollY > window.innerHeight - HERO_OFFSET);
     };
     const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (!raf) raf = requestAnimationFrame(update);
     };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      if (frame) cancelAnimationFrame(frame);
+      if (raf) cancelAnimationFrame(raf);
     };
   }, [isHome]);
 
-  /* Panel tertutup tidak boleh bisa difokus (inert diset lewat properti agar aman di semua versi React). */
+  /* Rute berubah → tutup dropdown dan panel seluler. */
   useEffect(() => {
-    if (panelRef.current) panelRef.current.inert = !mobileOpen;
-  }, [mobileOpen]);
+    const frame = window.requestAnimationFrame(closeAll);
+    return () => window.cancelAnimationFrame(frame);
+  }, [pathname, closeAll]);
 
-  /* Perubahan rute menutup panel dan submenu. */
+  /* Klik di luar header menutup dropdown. */
   useEffect(() => {
-    setOpenIndex(null);
-    setMobileOpen(false);
-  }, [pathname]);
+    if (openIdx === null) return;
+    const onDown = (e: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        closeMenus();
+      }
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [openIdx, closeMenus]);
 
-  /* Escape menutup submenu dan menu seluler; klik di luar header menutup submenu. */
+  /* Escape: tutup dropdown/panel dan kembalikan fokus ke pemicunya. */
   useEffect(() => {
+    if (openIdx === null && !mobileOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (openIndex !== null) {
-        const btn = headerRef.current?.querySelector<HTMLElement>(`[data-trigger="${openIndex}"]`);
-        setOpenIndex(null);
-        btn?.focus();
-      }
       if (mobileOpen) {
         setMobileOpen(false);
-        toggleRef.current?.focus();
+        burgerRef.current?.focus();
+      } else if (openIdx !== null) {
+        const trigger = triggerRefs.current[openIdx];
+        closeMenus();
+        trigger?.focus();
       }
     };
-    const onPointer = (e: PointerEvent) => {
-      if (headerRef.current && !headerRef.current.contains(e.target as Node)) setOpenIndex(null);
-    };
     document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
-  }, [openIndex, mobileOpen]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [openIdx, mobileOpen, closeMenus]);
 
-  /* Kunci scroll saat panel seluler terbuka; tutup bila layar melebar ke desktop. */
+  /* Panel seluler: kunci scroll, tutup saat viewport melebar ke desktop. */
   useEffect(() => {
     if (!mobileOpen) return;
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    const mq = window.matchMedia("(min-width: 861px)");
-    const onChange = () => mq.matches && setMobileOpen(false);
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = "hidden";
+    const mq = window.matchMedia(DESKTOP_MQ);
+    const onChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMobileOpen(false);
+    };
     mq.addEventListener("change", onChange);
     return () => {
-      document.documentElement.style.overflow = prev;
+      root.style.overflow = prev;
       mq.removeEventListener("change", onChange);
     };
   }, [mobileOpen]);
 
-  const clearTimer = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = null;
-  };
-  const hoverOpen = useCallback((i: number, e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    clearTimer();
-    setOpenIndex(i);
-  }, []);
-  const hoverClose = useCallback((i: number, e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    clearTimer();
-    closeTimer.current = setTimeout(() => setOpenIndex((cur) => (cur === i ? null : cur)), 180);
-  }, []);
-  useEffect(() => clearTimer, []);
+  /* Panel tertutup tidak boleh bisa difokus. */
+  useEffect(() => {
+    const el = panelRef.current as (HTMLDivElement & { inert: boolean }) | null;
+    if (el) el.inert = !mobileOpen;
+  }, [mobileOpen]);
 
-  const matches = (href?: string, prefix?: string) => {
-    if (!href && !prefix) return false;
-    if (prefix) return pathname === prefix || pathname.startsWith(prefix + "/");
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(href + "/");
+  useEffect(() => clearCloseTimer, [clearCloseTimer]);
+
+  const toggleMobile = () => {
+    closeMenus();
+    setMobileOpen((v) => !v);
   };
-  const itemActive = (item: NavItem) =>
-    item.children
-      ? item.children.some((c) => matches(c.href)) || matches(item.href, item.activePrefix)
-      : matches(item.href, item.activePrefix);
+
+  /* Daftar anak sebuah item. Jika grup juga punya href, halamannya jadi tautan pertama. */
+  const linksOf = (item: NavItem): NavLink[] => {
+    const kids = item.children ?? [];
+    if (!kids.length) return [];
+    return item.href
+      ? [{ label: item.label, href: item.href, external: item.external }, ...kids]
+      : kids;
+  };
 
   return (
     <header
       ref={headerRef}
-      className={`${styles.header} ${solid ? styles.solid : ""} ${mobileOpen ? styles.menuOpen : ""}`}
+      className={cx(styles.header, solid && styles.solid, mobileOpen && styles.mobileOpen)}
     >
       <div className={styles.bar}>
+        {/* Logo: dua kotak ukuran sama (168 × 28) agar navbar tidak bergeser. */}
         <div className={styles.brand}>
-          <span className={styles.logoWhite}>{logoWhite}</span>
-          <span className={styles.logoColor}>{logoColor}</span>
+          <span
+            className={cx(styles.logo, styles.logoWhite)}
+            onClick={closeAll}
+          >
+            {logoWhite}
+          </span>
+          <span
+            className={cx(styles.logo, styles.logoColor)}
+            onClick={closeAll}
+          >
+            {logoColor}
+          </span>
         </div>
 
-        <nav className={styles.nav} aria-label="Navigasi utama">
+        {/* ---------- Desktop ---------- */}
+        <nav className={styles.desktopNav} aria-label="Navigasi utama">
           <ul className={styles.list}>
             {items.map((item, i) => {
-              const active = itemActive(item);
-              if (item.children?.length) {
-                const open = openIndex === i;
-                const menuId = `${baseId}-menu-${i}`;
+              const links = linksOf(item);
+              const active = isItemActive(pathname, item);
+              const open = openIdx === i;
+              const menuId = `${uid}-menu-${i}`;
+
+              if (links.length) {
                 return (
                   <li
-                    key={item.label}
-                    className={`${styles.item} ${open ? styles.open : ""}`}
-                    onPointerEnter={(e) => hoverOpen(i, e)}
-                    onPointerLeave={(e) => hoverClose(i, e)}
+                    key={`${item.label}-${i}`}
+                    className={cx(styles.item, open && styles.itemOpen)}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType !== "mouse") return;
+                      clearCloseTimer();
+                      setOpenIdx(i);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType !== "mouse") return;
+                      clearCloseTimer();
+                      closeTimer.current = setTimeout(() => setOpenIdx(null), CLOSE_DELAY);
+                    }}
                     onBlur={(e) => {
-                      if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpenIndex((cur) => (cur === i ? null : cur));
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setOpenIdx((cur) => (cur === i ? null : cur));
+                      }
                     }}
                   >
                     <button
                       type="button"
-                      className={styles.trigger}
-                      data-trigger={i}
-                      data-active={active || undefined}
+                      ref={(el) => {
+                        triggerRefs.current[i] = el;
+                      }}
+                      className={cx(styles.link, styles.trigger, active && styles.active)}
                       aria-expanded={open}
                       aria-controls={menuId}
-                      onClick={() => setOpenIndex(open ? null : i)}
+                      aria-haspopup="true"
+                      onClick={() => {
+                        clearCloseTimer();
+                        setOpenIdx(i);
+                      }}
                     >
-                      {item.label}
+                      <span>{item.label}</span>
                       <ChevronIcon />
                     </button>
                     <ul id={menuId} className={styles.menu}>
-                      {item.children.map((child) => (
-                        <li key={child.href}>
+                      {links.map((l) => (
+                        <li key={`${l.href}-${l.label}`}>
                           <NavAnchor
-                            link={child}
+                            link={l}
+                            active={isLinkActive(pathname, l)}
                             className={styles.menuLink}
-                            current={matches(child.href)}
-                          >
-                            {child.label}
-                          </NavAnchor>
+                            onNavigate={closeMenus}
+                          />
                         </li>
                       ))}
                     </ul>
                   </li>
                 );
               }
-              if (!item.href) {
-                return (
-                  <li key={item.label} className={styles.item}>
-                    <span className={`${styles.link} ${styles.groupLabel}`} aria-disabled="true">
-                      {item.label}
-                    </span>
-                  </li>
-                );
-              }
+
               return (
-                <li key={item.label} className={styles.item}>
-                  <NavAnchor
-                    link={{ label: item.label, href: item.href, external: item.external }}
-                    className={styles.link}
-                    current={active}
-                  >
-                    {item.label}
-                  </NavAnchor>
+                <li key={`${item.label}-${i}`} className={styles.item}>
+                  {item.href ? (
+                    <NavAnchor
+                      link={{ label: item.label, href: item.href, external: item.external }}
+                      active={active}
+                      className={cx(styles.link, active && styles.active)}
+                      onNavigate={closeAll}
+                    />
+                  ) : (
+                    <span className={cx(styles.link, styles.plain)}>{item.label}</span>
+                  )}
                 </li>
               );
             })}
           </ul>
         </nav>
 
+        {/* ---------- Tombol hamburger ---------- */}
         <button
-          ref={toggleRef}
           type="button"
+          ref={burgerRef}
           className={styles.burger}
           aria-label={mobileOpen ? "Tutup menu" : "Buka menu"}
           aria-expanded={mobileOpen}
-          aria-controls={`${baseId}-mobile`}
-          onClick={() => {
-            setOpenIndex(null);
-            setMobileOpen((v) => !v);
-          }}
+          aria-controls={panelId}
+          onClick={toggleMobile}
         >
-          <span aria-hidden="true" />
-          <span aria-hidden="true" />
+          <span className={styles.burgerLine} />
+          <span className={styles.burgerLine} />
         </button>
       </div>
 
-      {/* Panel seluler: dirender dari `items` yang sama, tanpa akordeon. */}
+      {/* ---------- Panel seluler ---------- */}
       <div
+        id={panelId}
         ref={panelRef}
-        id={`${baseId}-mobile`}
-        className={styles.panel}
+        className={cx(styles.panel, mobileOpen && styles.panelOpen)}
         aria-hidden={!mobileOpen}
       >
-        <nav aria-label="Navigasi seluler">
-          <ul className={styles.mList}>
-            {items.map((item, i) => (
-              <li key={item.label} className={styles.mItem} style={{ ["--i" as string]: i }}>
-                {item.children?.length ? (
-                  <>
-                    <p className={styles.mGroup}>{item.label}</p>
-                    <ul className={styles.mSub}>
-                      {item.children.map((child) => (
-                        <li key={child.href}>
-                          <NavAnchor link={child} className={styles.mSubLink} current={matches(child.href)}>
-                            {child.label}
-                          </NavAnchor>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : item.href ? (
+        <nav className={styles.panelNav} aria-label="Navigasi seluler">
+          {items.map((item, i) => {
+            const links = linksOf(item);
+            const active = isItemActive(pathname, item);
+            const style = { "--i": i } as CSSProperties;
+
+            if (links.length) {
+              return (
+                <section key={`${item.label}-${i}`} className={styles.group} style={style}>
+                  <p className={cx(styles.groupLabel, active && styles.groupActive)}>{item.label}</p>
+                  <ul className={styles.groupList}>
+                    {links.map((l) => (
+                      <li key={`${l.href}-${l.label}`}>
+                        <NavAnchor
+                          link={l}
+                          active={isLinkActive(pathname, l)}
+                          className={styles.panelLink}
+                          onNavigate={closeAll}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            }
+
+            return (
+              <div key={`${item.label}-${i}`} className={styles.group} style={style}>
+                {item.href ? (
                   <NavAnchor
                     link={{ label: item.label, href: item.href, external: item.external }}
-                    className={styles.mLink}
-                    current={itemActive(item)}
-                  >
-                    {item.label}
-                  </NavAnchor>
+                    active={active}
+                    className={cx(styles.panelTop, active && styles.panelTopActive)}
+                    onNavigate={closeAll}
+                  />
                 ) : (
-                  <p className={styles.mGroup} aria-disabled="true">{item.label}</p>
+                  <span className={cx(styles.panelTop, styles.plain)}>{item.label}</span>
                 )}
-              </li>
-            ))}
-          </ul>
+              </div>
+            );
+          })}
         </nav>
       </div>
     </header>

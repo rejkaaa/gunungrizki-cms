@@ -21,7 +21,7 @@ export function useMediaList(page: number, search: string) {
       });
       return res.data as {
         data: Media[];
-        meta: { page: number; totalPages: number };
+        meta: { page: number; limit: number; total: number; totalPages: number };
       };
     },
   });

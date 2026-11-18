@@ -1,17 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
-export type DocumentCategory =
-  | "LAPORAN_TAHUNAN"
-  | "LAPORAN_KEUANGAN"
-  | "GCG"
-  | "KEBERLANJUTAN"
-  | "PIAGAM_AUDIT"
-  | "LAINNYA";
+export type DocumentCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  order: number;
+  _count?: { documents: number };
+};
 
 export type DocumentItem = {
   id: string;
   title: string;
+  categoryId: string;
   category: DocumentCategory;
   year: number;
   filename: string;
@@ -19,16 +21,9 @@ export type DocumentItem = {
   size: number;
   downloadCount: number;
   status: "DRAFT" | "PUBLISHED";
+  publishedAt: string | null;
   createdAt: string;
-};
-
-export const LABEL_KATEGORI: Record<DocumentCategory, string> = {
-  LAPORAN_TAHUNAN: "Laporan Tahunan",
-  LAPORAN_KEUANGAN: "Laporan Keuangan",
-  GCG: "Tata Kelola Perusahaan",
-  KEBERLANJUTAN: "Laporan Keberlanjutan",
-  PIAGAM_AUDIT: "Piagam Audit Internal",
-  LAINNYA: "Lainnya",
+  updatedAt: string;
 };
 
 export function formatUkuran(bytes: number) {
@@ -42,6 +37,75 @@ export function useDocuments() {
     queryFn: async () => {
       const res = await api.get("/documents");
       return res.data as DocumentItem[];
+    },
+  });
+}
+
+export function useDocumentCategories() {
+  return useQuery({
+    queryKey: ["document-categories"],
+    queryFn: async () => {
+      const res = await api.get("/document-categories/admin");
+      return res.data as DocumentCategory[];
+    },
+  });
+}
+
+export function useCreateDocumentCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { name: string; description?: string }) => {
+      const res = await api.post("/document-categories", input);
+      return res.data as DocumentCategory;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["document-categories"] });
+    },
+  });
+}
+
+export function useUpdateDocumentCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id: string;
+      name?: string;
+      description?: string;
+    }) => {
+      const { id, ...payload } = input;
+      const res = await api.patch(`/document-categories/${id}`, payload);
+      return res.data as DocumentCategory;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["document-categories"] });
+      qc.invalidateQueries({ queryKey: ["documents"] });
+    },
+  });
+}
+
+export function useDeleteDocumentCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await api.delete(`/document-categories/${id}`);
+      return res.data as { message: string };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["document-categories"] });
+    },
+  });
+}
+
+export function useReorderDocumentCategories() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      const res = await api.patch("/document-categories/reorder", { ids });
+      return res.data as DocumentCategory[];
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["document-categories"] });
+      qc.invalidateQueries({ queryKey: ["documents"] });
     },
   });
 }
@@ -66,14 +130,14 @@ export function useCreateDocument() {
     mutationFn: async (input: {
       file: File;
       title: string;
-      category: DocumentCategory;
+      categoryId: string;
       year: number;
       status: "DRAFT" | "PUBLISHED";
     }) => {
       const form = new FormData();
       form.append("file", input.file);
       form.append("title", input.title);
-      form.append("category", input.category);
+      form.append("categoryId", input.categoryId);
       form.append("year", String(input.year));
       form.append("status", input.status);
 
@@ -82,6 +146,7 @@ export function useCreateDocument() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["documents"] });
+      qc.invalidateQueries({ queryKey: ["document-categories"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
@@ -94,7 +159,7 @@ export function useUpdateDocument(id: string) {
     mutationFn: async (
       payload: Partial<{
         title: string;
-        category: DocumentCategory;
+        categoryId: string;
         year: number;
         status: "DRAFT" | "PUBLISHED";
       }>,
@@ -104,6 +169,7 @@ export function useUpdateDocument(id: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["documents"] });
+      qc.invalidateQueries({ queryKey: ["document-categories"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
@@ -116,6 +182,7 @@ export function useDeleteDocument() {
     mutationFn: (id: string) => api.delete(`/documents/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["documents"] });
+      qc.invalidateQueries({ queryKey: ["document-categories"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });

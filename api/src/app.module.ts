@@ -10,7 +10,9 @@ import { RevisionsModule } from './modules/revisions/revisions.module';
 import { PagesModule } from './modules/pages/pages.module';
 import { PageAssetsModule } from './modules/page-assets/page-assets.module';
 import { ProductsModule } from './modules/products/products.module';
+import { ProductCategoriesModule } from './modules/product-categories/product-categories.module';
 import { DocumentsModule } from './modules/documents/documents.module';
+import { DocumentCategoriesModule } from './modules/document-categories/document-categories.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { SlidersModule } from './modules/slider/sliders.module';
 import { AuditModule } from './modules/audit/audit.module';
@@ -52,7 +54,9 @@ import { validateEnv } from './common/utils/validate-env';
     PagesModule,
     PageAssetsModule,
     ProductsModule,
+    ProductCategoriesModule,
     DocumentsModule,
+    DocumentCategoriesModule,
     CategoriesModule,
     SlidersModule,
     AuditModule,

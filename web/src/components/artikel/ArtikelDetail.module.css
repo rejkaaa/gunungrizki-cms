@@ -1,24 +1,21 @@
 /* Halaman detail artikel. Token dari styles/tokens.css (--rz-*). .article-body global tidak diubah. */
 .progress { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: 3px; background: #f48121; transform-origin: left; transform: scaleX(0); }
+.previewNotice { position: relative; z-index: 1; padding: 0.55rem 1rem; background: #0d2820; color: #f7f1e3; text-align: center; font-size: 0.8rem; font-weight: 500; }
 .in { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: var(--rz-gutter); }
 
 /* ---------- pita judul ---------- */
 .band {
-  position: relative; overflow: hidden; color: #f7f1e3;
-  background: radial-gradient(60% 90% at 82% 30%, color-mix(in srgb, var(--rz-hl) 26%, transparent), transparent 70%), var(--rz-bg1);
+  color: var(--rz-ink);
+  background: transparent;
 }
-.art { position: absolute; inset: 0; width: 100%; height: 100%; }
-.art path { stroke: var(--rz-ln); }
-.art g { transform-box: fill-box; transform-origin: center; animation: drift 40s ease-in-out infinite alternate; }
-@keyframes drift { to { transform: rotate(5deg) scale(1.05); } }
 .bi { position: relative; max-width: 78rem; margin-inline: auto; padding: calc(var(--gr-header-h, 4rem) + 2.5rem) var(--rz-gutter) 9.5rem; }
 .noCover .bi { padding-bottom: 4rem; }
-.back { display: inline-block; color: #e6dcc7; text-decoration: none; font-size: 0.95rem; transition: color 0.25s; }
+.back { display: inline-block; color: var(--rz-ink2); text-decoration: none; font-size: 0.95rem; transition: color 0.25s; }
 .back:hover, .back:focus-visible { color: #f48121; }
 .bi h1 { margin: 1.5rem 0 0; max-width: 24ch; font-size: clamp(2.4rem, 6.5vw, 5rem); font-weight: 700; font-stretch: 108%; line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
 
 /* ---------- isi ---------- */
-.rest { background: var(--rz-bg); color: var(--rz-ink); padding-bottom: 6rem; }
+.rest { background: transparent; color: var(--rz-ink); padding-bottom: 6rem; }
 .cover { position: relative; z-index: 2; margin-top: -6.5rem; aspect-ratio: 2 / 1; border-radius: 22px; overflow: hidden; background: #dce1de; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.55); }
 .coverImg { object-fit: cover; }
 .grid { margin-top: 3.5rem; display: grid; grid-template-columns: 14rem minmax(0, 42rem); gap: 4rem; justify-content: center; }

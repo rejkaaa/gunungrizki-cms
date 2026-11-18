@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Media } from "@/features/posts/usePosts";
+import type { ProductCategory } from "./useProductCategories";
 
-export type ProductType = "TABUNGAN" | "DEPOSITO" | "KREDIT";
+export type ProductSpecialType = "TABUNGAN" | "DEPOSITO" | "KREDIT";
 
 export type Product = {
   id: string;
-  type: ProductType;
+  categoryId: string;
+  category: ProductCategory;
   name: string;
   slug: string;
   summary: string | null;
@@ -26,7 +28,7 @@ export type Product = {
 };
 
 export type ProductPayload = {
-  type: ProductType;
+  categoryId: string;
   name: string;
   content: string;
   summary?: string;
@@ -42,12 +44,6 @@ export type ProductPayload = {
   tenorMonthsMax?: number | null;
   requirements?: string[];
   benefits?: string[];
-};
-
-export const LABEL_TIPE: Record<ProductType, string> = {
-  TABUNGAN: "Tabungan",
-  DEPOSITO: "Deposito",
-  KREDIT: "Kredit",
 };
 
 export function useProducts() {

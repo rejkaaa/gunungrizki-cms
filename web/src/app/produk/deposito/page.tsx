@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
-import ProductCategoryPage from "@/components/products/ProductCategoryPage";
+import DynamicProductCategoryPage from "@/components/home/DynamicProductCategoryPage";
+import { getProductCategoryBySlug } from "@/lib/api";
 
-export const metadata: Metadata = {
-  title: "Deposito",
-  description: "Daftar produk deposito BPR Gunung Rizki Pusaka Utama.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const category = await getProductCategoryBySlug("deposito");
+  return {
+    title: category?.name ?? "Deposito",
+    description: category?.description ?? "Daftar produk deposito BPR Gunung Rizki Pusaka Utama.",
+  };
+}
 
-export default function DepositoPage() {
-  return <ProductCategoryPage slug="deposito" />;
+export default async function DepositoPage() {
+  const category = await getProductCategoryBySlug("deposito");
+  return <DynamicProductCategoryPage slug="deposito" categoryData={category} />;
 }

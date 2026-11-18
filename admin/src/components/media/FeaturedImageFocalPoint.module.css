@@ -1,0 +1,414 @@
+.root {
+  display: grid;
+  gap: 10px;
+}
+
+.launcher {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #d7dde2;
+  border-radius: 7px;
+  background: #fff;
+  color: #27333f;
+  cursor: pointer;
+  font: inherit;
+  padding: 8px 10px;
+  text-align: left;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.launcher:hover {
+  border-color: #9ba5cf;
+  background: #fafaff;
+}
+
+.launchIcon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border-radius: 6px;
+  background: #f0f1fa;
+  color: #2b388f;
+}
+
+.launchCopy {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+
+.launchCopy strong {
+  color: #27333f;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 17px;
+}
+
+.launchCopy span {
+  overflow: hidden;
+  color: #596571;
+  font-size: 12px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.launchAction {
+  flex: 0 0 auto;
+  color: #2b388f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.launcher:focus-visible,
+.closeButton:focus-visible,
+.frame:focus-visible,
+.control input:focus-visible,
+.reset:focus-visible,
+.done:focus-visible {
+  outline: 2px solid #7580c0;
+  outline-offset: 3px;
+}
+
+.dialog {
+  width: min(1000px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(900px, calc(100dvh - 32px));
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid #d9dee4;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 72px rgb(12 20 45 / 24%);
+  color: #18212b;
+  padding: 0;
+}
+
+.dialog::backdrop {
+  background: rgb(12 20 45 / 52%);
+  backdrop-filter: blur(2px);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialogHeader {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid #e8ebef;
+  padding: 18px 20px 15px;
+}
+
+.dialogHeading {
+  display: grid;
+  gap: 4px;
+}
+
+.dialogHeading h2 {
+  margin: 0;
+  color: #202b35;
+  font-size: 18px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  line-height: 22px;
+}
+
+.dialogHeading p {
+  max-width: 70ch;
+  margin: 0;
+  color: #596571;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.closeButton {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #596571;
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  border-color: #e1e5e9;
+  background: #f5f7f8;
+  color: #202b35;
+}
+
+.dialogBody {
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 20px 20px;
+}
+
+.previewGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) repeat(2, minmax(0, 0.9fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.figure {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  margin: 0;
+}
+
+.previewLabel {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #596571;
+  font-size: 12px;
+  line-height: 14px;
+}
+
+.previewLabel strong {
+  color: #27333f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 7px;
+  appearance: none;
+  background: #e5e9ed;
+  color: inherit;
+  padding: 0;
+}
+
+button.frame {
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+button.frame:hover {
+  box-shadow: inset 0 0 0 2px rgb(43 56 143 / 45%);
+}
+
+.detailFrame {
+  aspect-ratio: 2 / 1;
+}
+
+.cardFrame {
+  aspect-ratio: 16 / 10;
+}
+
+.mobileFrame {
+  aspect-ratio: 4 / 3;
+}
+
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.centerMark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(12 20 45 / 65%), inset 0 0 0 1px rgb(12 20 45 / 50%);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.centerMark::before,
+.centerMark::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  content: "";
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(12 20 45 / 70%);
+  transform: translate(-50%, -50%);
+}
+
+.centerMark::before {
+  width: 28px;
+  height: 1px;
+}
+
+.centerMark::after {
+  width: 1px;
+  height: 28px;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 22px;
+  border-top: 1px solid #edf0f2;
+  padding-top: 18px;
+}
+
+.control {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.controlHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #27333f;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.controlHead output {
+  color: #596571;
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+}
+
+.control input {
+  width: 100%;
+  margin: 0;
+  accent-color: #2b388f;
+  cursor: pointer;
+}
+
+.dialogFooter {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #e8ebef;
+  background: #fafbfc;
+  padding: 12px 20px;
+}
+
+.reset,
+.done {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #d7dde2;
+  border-radius: 6px;
+  background: #fff;
+  color: #34404c;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 0 11px;
+}
+
+.reset:hover:not(:disabled) {
+  background: #f5f7f8;
+}
+
+.reset:disabled {
+  color: #68737e;
+  cursor: default;
+}
+
+.done {
+  min-width: 86px;
+  border-color: #2b388f;
+  background: #2b388f;
+  color: #fff;
+}
+
+.done:hover {
+  background: #222e7b;
+}
+
+@media (max-width: 720px) {
+  .dialog {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .dialogHeader {
+    padding: 15px 16px 13px;
+  }
+
+  .dialogBody {
+    padding: 14px 16px 18px;
+  }
+
+  .previewGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .primaryFigure {
+    grid-column: 1 / -1;
+  }
+
+  .controls {
+    gap: 16px;
+    margin-top: 18px;
+    padding-top: 15px;
+  }
+
+  .dialogFooter {
+    padding: 10px 16px;
+  }
+}
+
+@media (max-width: 460px) {
+  .launchAction {
+    display: none;
+  }
+
+  .previewLabel {
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+  }
+
+  .controls {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .dialogFooter {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .reset,
+  .done {
+    width: 100%;
+  }
+}

@@ -43,7 +43,7 @@ export function cleanHtml(dirty: string): string {
 
     allowedAttributes: {
       a: ['href', 'target', 'rel', 'title'],
-      img: ['src', 'alt', 'width', 'height', 'title'],
+      img: ['src', 'alt', 'width', 'height', 'title', 'style'],
       td: ['colspan', 'rowspan', 'style'],
       th: ['colspan', 'rowspan', 'style'],
       col: ['style'],

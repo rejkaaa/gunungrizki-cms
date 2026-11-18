@@ -29,6 +29,16 @@ export class SLidersService {
       throw new BadRequestException('Gambar tidak ditemukan');
     }
 
+    if (dto.mobileImageId) {
+      const mobileMedia = await this.prisma.media.findUnique({
+        where: { id: dto.mobileImageId },
+      });
+
+      if (!mobileMedia) {
+        throw new BadRequestException('Gambar mobile tidak ditemukan');
+      }
+    }
+
     // Slider baru diletakkan di urutan terakhir
     const terakhir = await this.prisma.slider.findFirst({
       orderBy: { order: 'desc' },
@@ -38,6 +48,7 @@ export class SLidersService {
     const slider = await this.prisma.slider.create({
       data: {
         imageId: dto.imageId,
+        mobileImageId: dto.mobileImageId ?? null,
         title: dto.title,
         subtitle: dto.subtitle,
         linkUrl: dto.linkUrl,
@@ -45,7 +56,7 @@ export class SLidersService {
         order: dto.order ?? (terakhir ? terakhir.order + 1 : 0),
         isActive: dto.isActive ?? true,
       },
-      include: { image: true },
+      include: { image: true, mobileImage: true },
     });
     await this.audit.catat({
       action: AuditAction.CREATE,
@@ -61,7 +72,7 @@ export class SLidersService {
   async findAll() {
     return this.prisma.slider.findMany({
       orderBy: { order: 'asc' },
-      include: { image: true },
+      include: { image: true, mobileImage: true },
     });
   }
 
@@ -69,14 +80,14 @@ export class SLidersService {
     return this.prisma.slider.findMany({
       where: { isActive: true },
       orderBy: { order: 'asc' },
-      include: { image: true },
+      include: { image: true, mobileImage: true },
     });
   }
 
   async findOne(id: string) {
     const slider = await this.prisma.slider.findUnique({
       where: { id },
-      include: { image: true },
+      include: { image: true, mobileImage: true },
     });
 
     if (!slider) {
@@ -98,10 +109,21 @@ export class SLidersService {
       }
     }
 
+    if (dto.mobileImageId) {
+      const mobileMedia = await this.prisma.media.findUnique({
+        where: { id: dto.mobileImageId },
+      });
+
+      if (!mobileMedia) {
+        throw new BadRequestException('Gambar mobile tidak ditemukan');
+      }
+    }
+
     const hasil = await this.prisma.slider.update({
       where: { id },
       data: {
         imageId: dto.imageId,
+        mobileImageId: dto.mobileImageId,
         title: dto.title,
         subtitle: dto.subtitle,
         linkUrl: dto.linkUrl,
@@ -109,13 +131,16 @@ export class SLidersService {
         order: dto.order,
         isActive: dto.isActive,
       },
-      include: { image: true },
+      include: { image: true, mobileImage: true },
     });
     const nama = namaBanner(hasil.title);
 
     const disembunyikan = dto.isActive === false && slider.isActive;
     const ditampilkan = dto.isActive === true && !slider.isActive;
     const gantiGambar = dto.imageId && dto.imageId !== slider.imageId;
+    const gantiGambarMobile =
+      dto.mobileImageId !== undefined &&
+      dto.mobileImageId !== slider.mobileImageId;
 
     await this.audit.catat({
       action: AuditAction.UPDATE,
@@ -127,7 +152,11 @@ export class SLidersService {
           ? `Menampilkan banner: ${nama}`
           : gantiGambar
             ? `Mengganti gambar banner: ${nama}`
-            : `Mengubah banner: ${nama}`,
+            : gantiGambarMobile
+              ? dto.mobileImageId
+                ? `Mengganti gambar mobile banner: ${nama}`
+                : `Menghapus gambar mobile banner: ${nama}`
+              : `Mengubah banner: ${nama}`,
       userId,
     });
 

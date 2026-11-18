@@ -1,6 +1,6 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+﻿import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
-  ArrowDown, ArrowUp, Monitor, Moon, Plus, Redo2, Settings2, Smartphone, Sun, Trash2, Type, Undo2,
+  ArrowDown, ArrowUp, Monitor, Moon, Plus, Redo2, Save, Settings2, Smartphone, Sun, Trash2, Type, Undo2,
 } from "lucide-react";
 import { MediaDialog } from "@/components/media/FeaturedImagePicker";
 import {
@@ -32,24 +32,29 @@ import {
 import { PageSectionGrid } from "./page-builder/PageSectionGrid";
 import { PublicPagePreview } from "./page-builder/PublicPagePreview";
 import { SectionResizeHandle } from "./page-builder/SectionResizeHandle";
-import {
-  SectionSettingsDialog,
-  type SettingsTab,
-} from "./page-builder/SectionSettingsDialog";
+import { SectionSettingsDialog } from "./page-builder/SectionSettingsDialog";
 import { BlockLibraryDrawer, buildSectionTemplate, type SectionTemplateId } from "./page-builder/BlockLibraryDrawer";
 import { NewBlockInspector } from "./page-builder/new-block-inspector";
 import { PagePdfInspector } from "./page-builder/pdf-inspector";
+import { ArticleFeedInspector } from "./page-builder/ArticleFeedInspector";
 import { RightSidebar } from "./page-builder/RightSidebar";
 import { usePageHistory } from "./page-builder/useHistory";
 import { useCanvasZoom, type CanvasZoomPreset } from "./page-builder/useCanvasZoom";
 import { useKeyboardShortcuts } from "./page-builder/useKeyboardShortcuts";
+import styles from "./page-builder/PageBuilder.module.css";
 
 export function PageBuilder({
   value,
   onChange,
+  onSave,
+  isSaving = false,
+  canSave = true,
 }: {
   value: PageLayoutData;
   onChange: (value: PageLayoutData) => void;
+  onSave?: () => void;
+  isSaving?: boolean;
+  canSave?: boolean;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const topbarRef = useRef<HTMLDivElement>(null);
@@ -77,13 +82,12 @@ export function PageBuilder({
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
   const [layoutMode, setLayoutMode] = useState<PageLayoutMode>("desktop");
   const { preset: zoomPreset, setPreset: setZoomPreset, zoom: canvasZoom } =
-    useCanvasZoom(canvasScrollRef, layoutMode);
+    useCanvasZoom(canvasScrollRef, layoutMode, view === "canvas");
   const [toolDialogOpen, setToolDialogOpen] = useState(false);
   const [settingsTarget, setSettingsTarget] = useState<{
     sectionId: string;
     blockId: string | null;
   } | null>(() => value.sections[0] ? { sectionId: value.sections[0].id, blockId: null } : null);
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>("design");
   const [imageInspectorTab, setImageInspectorTab] =
     useState<ImageInspectorTab>("design");
   const [buttonInspectorTab, setButtonInspectorTab] =
@@ -189,7 +193,6 @@ export function PageBuilder({
       setToolDialogOpen(false);
       setSettingsTarget({ sectionId: nextSection.id, blockId: block.id });
       if (needsSettings) {
-        setSettingsTab("design");
         setImageInspectorTab("design");
         setButtonInspectorTab("design");
       }
@@ -206,7 +209,6 @@ export function PageBuilder({
     setToolDialogOpen(false);
     setSettingsTarget({ sectionId: section.id, blockId: block.id });
     if (needsSettings) {
-      setSettingsTab("design");
       setImageInspectorTab("design");
       setButtonInspectorTab("design");
     }
@@ -388,7 +390,6 @@ export function PageBuilder({
     setActiveSectionId(sectionId);
     setSelected(blockId ? { sectionId, blockId } : null);
     setSettingsTarget({ sectionId, blockId });
-    setSettingsTab("design");
     setImageInspectorTab("design");
     setButtonInspectorTab("design");
     setTextInspectorTab("design");
@@ -483,27 +484,8 @@ export function PageBuilder({
     : "Pengaturan section";
 
   return (
-    <div ref={shellRef} className="page-builder-shell">
+    <div ref={shellRef} className={`page-builder-shell ${styles.builder}`}>
       <div ref={topbarRef} className="page-builder-topbar">
-        <div className="page-builder-topbar-meta">
-          <span className="page-builder-topbar-title">
-            {view === "canvas"
-              ? "Kanvas halaman"
-              : view === "desktop-preview"
-                ? "Pratinjau web · desktop"
-                : "Pratinjau web · mobile"}
-          </span>
-          {view === "canvas" && (
-            <span className="page-builder-grid-spec">
-              {layoutMode === "desktop"
-                ? `Desktop ${PAGE_GRID.artboardWidth} px / ${PAGE_GRID.columns} kolom`
-                : `Mobile ${PAGE_GRID.mobileArtboardWidth} px / ${PAGE_GRID.mobileColumns} kolom`}
-              {" / "}
-              sel {PAGE_GRID.cellWidth} x {PAGE_GRID.cellHeight} px / jarak{" "}
-              {PAGE_GRID.gap} px
-            </span>
-          )}
-        </div>
         <div className="page-builder-topbar-actions">
           {view === "canvas" && (
             <button
@@ -611,6 +593,18 @@ export function PageBuilder({
               </select>
             </label>
           )}
+          {onSave && (
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={isSaving || !canSave}
+              className="page-builder-toolbar-button page-builder-save-button"
+              title="Simpan tanpa meninggalkan Page Builder"
+            >
+              <Save size={15} />
+              {isSaving ? "Menyimpan..." : "Simpan"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -640,7 +634,10 @@ export function PageBuilder({
               }
             }}
           >
-            <div className="page-builder-canvas" style={{ zoom: canvasZoom }}>
+            <div
+              className={`page-builder-canvas ${layoutMode === "mobile" ? "is-mobile-layout" : ""}`}
+              style={{ zoom: canvasZoom }}
+            >
               {value.sections.map((section, index) =>
                 (() => {
                   const rowCount = Math.max(
@@ -874,6 +871,27 @@ export function PageBuilder({
           </RightSidebar>
         )}
 
+        {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "article-feed" && (
+          <RightSidebar
+            title="Daftar artikel kategori"
+            onClose={() => showSectionSettings(settingsTarget.sectionId)}
+            block={settingsBlock}
+            layoutMode={layoutMode}
+            onPlacementChange={onPlacementChange}
+          >
+            <ArticleFeedInspector
+              block={settingsBlock}
+              onPropsChange={(partial) =>
+                updateBlockProps(settingsTarget.sectionId, settingsBlock.id, {
+                  ...settingsBlock.props,
+                  ...partial,
+                })
+              }
+              onDelete={() => removeBlock(settingsTarget.sectionId, settingsBlock.id)}
+            />
+          </RightSidebar>
+        )}
+
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock && ["accordion", "feature-card", "callout", "office-locations"].includes(settingsBlock.component) && (
           <NewBlockInspector
             block={settingsBlock}
@@ -886,14 +904,12 @@ export function PageBuilder({
           />
         )}
 
-        {view === "canvas" && settingsTarget && settingsSection && (!settingsBlock || !["image", "button", "text", "accordion", "feature-card", "callout", "pdf-viewer", "office-locations"].includes(settingsBlock.component)) && (
+        {view === "canvas" && settingsTarget && settingsSection && (!settingsBlock || !["image", "button", "text", "accordion", "feature-card", "callout", "article-feed", "pdf-viewer", "office-locations"].includes(settingsBlock.component)) && (
           <SectionSettingsDialog
             settingsSection={settingsSection}
             settingsBlock={settingsBlock}
             settingsTitle={settingsTitle}
             layoutMode={layoutMode}
-            settingsTab={settingsTab}
-            setSettingsTab={setSettingsTab}
             updateSelectedProps={updateSelectedProps}
             changeSectionRows={changeSectionRows}
             setSectionStyle={setSectionStyle}

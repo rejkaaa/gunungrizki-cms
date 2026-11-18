@@ -11,15 +11,6 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { slugify } from '../../common/utils/slug.util';
 import { cleanHtml } from '../../common/utils/sanitize.util';
 
-const LABEL_TIPE: Record<string, string> = {
-  TABUNGAN: 'Tabungan',
-  DEPOSITO: 'Deposito',
-  KREDIT: 'Kredit',
-};
-
-const PRODUCT_CATEGORY_SLUGS = ['deposito', 'kredit', 'tabungan'] as const;
-type ProductCategorySlug = (typeof PRODUCT_CATEGORY_SLUGS)[number];
-
 @Injectable()
 export class ProductsService {
   constructor(
@@ -28,6 +19,7 @@ export class ProductsService {
   ) {}
 
   private readonly includeTerstruktur = {
+    category: true,
     featuredImage: true,
     requirements: { orderBy: { order: 'asc' as const } },
     benefits: { orderBy: { order: 'asc' as const } },
@@ -36,6 +28,7 @@ export class ProductsService {
   private serialisasi(product: any) {
     return {
       ...product,
+      type: product.category?.specialType ?? null,
       requirements: product.requirements ?? [],
       benefits: product.benefits ?? [],
       interestRate: product.interestRate?.toString() ?? null,
@@ -74,11 +67,18 @@ export class ProductsService {
     let counter = 1;
 
     while (true) {
-      const existing = await this.prisma.product.findUnique({
-        where: { slug },
-      });
+      const [existing, category] = await Promise.all([
+        this.prisma.product.findUnique({
+          where: { slug },
+          select: { id: true },
+        }),
+        this.prisma.productCategory.findUnique({
+          where: { slug },
+          select: { id: true },
+        }),
+      ]);
 
-      if (!existing || existing.id === ignoreId) break;
+      if ((!existing || existing.id === ignoreId) && !category) break;
 
       counter += 1;
       slug = `${base}-${counter}`;
@@ -89,11 +89,18 @@ export class ProductsService {
 
   async create(dto: CreateProductDto, userId: string) {
     this.validasiStruktur(dto);
+    const category = await this.prisma.productCategory.findUnique({
+      where: { id: dto.categoryId },
+      select: { id: true, name: true },
+    });
+    if (!category) {
+      throw new NotFoundException('Kategori produk tidak ditemukan');
+    }
     const slug = await this.generateUniqueSlug(dto.slug || dto.name);
 
     const product = await this.prisma.product.create({
       data: {
-        type: dto.type,
+        categoryId: category.id,
         name: dto.name,
         slug,
         summary: dto.summary,
@@ -122,8 +129,8 @@ export class ProductsService {
       entityId: product.id,
       summary:
         product.status === PostStatus.PUBLISHED
-          ? `Membuat dan menerbitkan produk ${LABEL_TIPE[product.type]}: ${product.name}`
-          : `Membuat draf produk ${LABEL_TIPE[product.type]}: ${product.name}`,
+          ? `Membuat dan menerbitkan produk di kategori ${category.name}: ${product.name}`
+          : `Membuat draf produk di kategori ${category.name}: ${product.name}`,
       userId,
     });
 
@@ -133,68 +140,36 @@ export class ProductsService {
   async findAll() {
     const products = await this.prisma.product.findMany({
       where: { deletedAt: null },
-      orderBy: [{ type: 'asc' }, { order: 'asc' }],
+      orderBy: [
+        { category: { order: 'asc' } },
+        { order: 'asc' },
+        { name: 'asc' },
+      ],
       include: this.includeTerstruktur,
     });
 
     return products.map((product) => this.serialisasi(product));
   }
 
-  /** Dikelompokkan per jenis, untuk situs publik. */
+  /** Dikelompokkan berdasarkan slug kategori untuk situs publik. */
   async findPublishedGrouped() {
-    const semua = await this.prisma.product.findMany({
-      where: { status: PostStatus.PUBLISHED, deletedAt: null },
+    const categories = await this.prisma.productCategory.findMany({
       orderBy: [{ order: 'asc' }, { name: 'asc' }],
-      include: this.includeTerstruktur,
-    });
-
-    return {
-      TABUNGAN: semua
-        .filter((p) => p.type === 'TABUNGAN')
-        .map((product) => this.serialisasi(product)),
-      DEPOSITO: semua
-        .filter((p) => p.type === 'DEPOSITO')
-        .map((product) => this.serialisasi(product)),
-      KREDIT: semua
-        .filter((p) => p.type === 'KREDIT')
-        .map((product) => this.serialisasi(product)),
-    };
-  }
-
-  /** Gambar kategori publik diambil dari Media CMS yang nama berkasnya cocok dengan slug kategori. */
-  async findCategoryImages() {
-    const media = await this.prisma.media.findMany({
-      where: {
-        mimeType: 'image/webp',
-        OR: PRODUCT_CATEGORY_SLUGS.map((slug) => ({
-          filename: { contains: slug, mode: 'insensitive' as const },
-        })),
-      },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        filename: true,
-        storedName: true,
-        alt: true,
-        width: true,
-        height: true,
+      include: {
+        products: {
+          where: { status: PostStatus.PUBLISHED, deletedAt: null },
+          orderBy: [{ order: 'asc' }, { name: 'asc' }],
+          include: this.includeTerstruktur,
+        },
       },
     });
 
-    const images: Partial<Record<ProductCategorySlug, (typeof media)[number]>> = {};
-    for (const item of media) {
-      const stem = item.filename.replace(/\.[^.]+$/, '');
-      const slug = slugify(stem).replace(/-gr$/, '') as ProductCategorySlug;
-      if (PRODUCT_CATEGORY_SLUGS.includes(slug) && !images[slug]) {
-        images[slug] = item;
-      }
-    }
-
-    return {
-      deposito: images.deposito ?? null,
-      kredit: images.kredit ?? null,
-      tabungan: images.tabungan ?? null,
-    };
+    return Object.fromEntries(
+      categories.map((category) => [
+        category.slug,
+        category.products.map((product) => this.serialisasi(product)),
+      ]),
+    );
   }
 
   async findOne(id: string) {
@@ -237,7 +212,16 @@ export class ProductsService {
 
     const data: any = {};
 
-    if (dto.type) data.type = dto.type;
+    if (dto.categoryId !== undefined && dto.categoryId !== product.categoryId) {
+      const category = await this.prisma.productCategory.findUnique({
+        where: { id: dto.categoryId },
+        select: { id: true },
+      });
+      if (!category) {
+        throw new NotFoundException('Kategori produk tidak ditemukan');
+      }
+      data.categoryId = category.id;
+    }
     if (dto.name) data.name = dto.name;
 
     const slugSource = dto.slug || dto.name;
@@ -258,8 +242,10 @@ export class ProductsService {
     if (dto.interestNote !== undefined) data.interestNote = dto.interestNote;
     if (dto.minimumAmount !== undefined) data.minimumAmount = dto.minimumAmount;
     if (dto.adminFee !== undefined) data.adminFee = dto.adminFee;
-    if (dto.tenorMonthsMin !== undefined) data.tenorMonthsMin = dto.tenorMonthsMin;
-    if (dto.tenorMonthsMax !== undefined) data.tenorMonthsMax = dto.tenorMonthsMax;
+    if (dto.tenorMonthsMin !== undefined)
+      data.tenorMonthsMin = dto.tenorMonthsMin;
+    if (dto.tenorMonthsMax !== undefined)
+      data.tenorMonthsMax = dto.tenorMonthsMax;
 
     const hasil = await this.prisma.$transaction(async (tx) => {
       if (dto.requirements !== undefined) {
@@ -305,7 +291,7 @@ export class ProductsService {
       dto.status === PostStatus.DRAFT &&
       product.status === PostStatus.PUBLISHED;
 
-    const gantiJenis = dto.type && dto.type !== product.type;
+    const gantiKategori = Boolean(data.categoryId);
 
     await this.audit.catat({
       action: AuditAction.UPDATE,
@@ -315,8 +301,8 @@ export class ProductsService {
         ? `Menerbitkan produk: ${hasil.name}`
         : ditarik
           ? `Menarik produk dari publikasi: ${hasil.name}`
-          : gantiJenis
-            ? `Memindahkan produk ${hasil.name} dari ${LABEL_TIPE[product.type]} ke ${LABEL_TIPE[hasil.type]}`
+          : gantiKategori
+            ? `Memindahkan produk ${hasil.name} ke kategori ${hasil.category.name}`
             : `Mengubah produk: ${hasil.name}`,
       userId,
     });
@@ -336,7 +322,7 @@ export class ProductsService {
       action: AuditAction.DELETE,
       entity: 'Product',
       entityId: id,
-      summary: `Memindahkan produk ${LABEL_TIPE[product.type]} ke tempat sampah: ${product.name}`,
+      summary: `Memindahkan produk ${product.category.name} ke tempat sampah: ${product.name}`,
       userId,
     });
 
@@ -347,7 +333,7 @@ export class ProductsService {
     return this.prisma.product.findMany({
       where: { deletedAt: { not: null } },
       orderBy: { deletedAt: 'desc' },
-      include: { featuredImage: true },
+      include: { category: true, featuredImage: true },
     });
   }
 

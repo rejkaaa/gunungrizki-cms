@@ -13,6 +13,10 @@ export class CreateSliderDto {
   imageId!: string;
 
   @IsOptional()
+  @IsUUID()
+  mobileImageId?: string | null;
+
+  @IsOptional()
   @IsString()
   @MaxLength(120)
   title?: string;

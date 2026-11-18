@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { Post } from "./usePosts";
 
 export type RevisionSummary = {
   id: string;
@@ -12,6 +13,7 @@ export type RevisionDetail = RevisionSummary & {
   slug: string;
   excerpt: string | null;
   content: string;
+  snapshot?: Record<string, unknown> | null;
 };
 
 export function useRevisions(postId?: string) {
@@ -40,8 +42,8 @@ export function useRestoreRevision(postId: string) {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: (revisionId: string) =>
-      api.post(`/revisions/${revisionId}/restore`),
+    mutationFn: async (revisionId: string) =>
+      (await api.post(`/revisions/${revisionId}/restore`)).data as Post,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["posts", postId] });
       qc.invalidateQueries({ queryKey: ["revisions", postId] });

@@ -226,6 +226,25 @@ body {
 
 .article-body img {
   margin: 1.5rem 0;
+  border-radius: 12px;
+}
+
+.article-body img[style*="center"] {
+  display: block;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.article-body img[style*="right"] {
+  display: block;
+  margin-right: 0;
+  margin-left: auto;
+}
+
+.article-body img[style*="left"] {
+  display: block;
+  margin-right: auto;
+  margin-left: 0;
 }
 
 .article-body mark {
@@ -266,15 +285,45 @@ body {
 .article-body table {
   width: 100%;
   margin: 1rem 0;
-  border-collapse: collapse;
+  border: 1px solid var(--gr-hair);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  overflow: hidden;
   text-align: left;
 }
 
 .article-body th,
 .article-body td {
   padding: 0.65rem 0.75rem;
-  border: 1px solid var(--gr-hair);
+  border: 0;
+  border-right: 1px solid var(--gr-hair);
+  border-bottom: 1px solid var(--gr-hair);
   vertical-align: top;
+}
+
+.article-body tr > :last-child {
+  border-right: 0;
+}
+
+.article-body tr:last-child > * {
+  border-bottom: 0;
+}
+
+.article-body tr:first-child > :first-child {
+  border-top-left-radius: 11px;
+}
+
+.article-body tr:first-child > :last-child {
+  border-top-right-radius: 11px;
+}
+
+.article-body tr:last-child > :first-child {
+  border-bottom-left-radius: 11px;
+}
+
+.article-body tr:last-child > :last-child {
+  border-bottom-right-radius: 11px;
 }
 
 .article-body th {

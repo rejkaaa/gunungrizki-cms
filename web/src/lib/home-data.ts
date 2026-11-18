@@ -9,17 +9,18 @@ export type HeroSlide = {
   text?: string;
   /** URL gambar dari CMS. Bila kosong, dipakai ilustrasi kontur. */
   image?: string;
+  /** URL gambar mobile dari CMS. Bila kosong, dipakai fallback gambar desktop. */
+  mobileImage?: string;
   palette: Palette;
   phase: number;
 };
 
 export type ServiceGroup = {
-  key: "tabungan" | "deposito" | "kredit";
+  key: string;
   name: string;
   description: string;
   href: string;
   palette: Palette;
-  phase: number;
 };
 
 export const PALETTES: Palette[] = [
@@ -27,8 +28,6 @@ export const PALETTES: Palette[] = [
   { bg: "#0C2431", line: "#7FD1C4", hl: "#5CC8D6" },
   { bg: "#34190F", line: "#F2A777", hl: "#F27F4B" },
 ];
-const PHASES = [0.9, 2.6, 4.3];
-
 /** Tiga kelompok layanan. Rute tetap /produk/{tabungan|deposito|kredit}. */
 export const SERVICE_GROUPS: ServiceGroup[] = [
   {
@@ -37,7 +36,6 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     description: "Simpan dana harian maupun berencana, setor dan tarik langsung di kantor.",
     href: "/produk/tabungan",
     palette: PALETTES[0],
-    phase: PHASES[0],
   },
   {
     key: "deposito",
@@ -45,7 +43,6 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     description: "Simpanan berjangka dengan tenor pilihan, dijamin LPS sesuai ketentuan.",
     href: "/produk/deposito",
     palette: PALETTES[1],
-    phase: PHASES[1],
   },
   {
     key: "kredit",
@@ -53,9 +50,10 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     description: "Modal usaha, kebutuhan keluarga, hingga pertanian, dengan survei langsung.",
     href: "/produk/kredit",
     palette: PALETTES[2],
-    phase: PHASES[2],
   },
 ];
+
+const PHASES = [0.9, 2.6, 4.3];
 
 /** Dipakai hanya bila CMS tidak mengembalikan banner aktif. */
 const FALLBACK_SLIDES: HeroSlide[] = [
@@ -73,6 +71,7 @@ export function toHeroSlides(items: readonly SliderItem[] | null | undefined): H
     name: s.title!.trim(),
     tagline: s.subtitle?.trim() ?? "",
     image: mediaUrl(s.image, "large"),
+    mobileImage: s.mobileImage ? mediaUrl(s.mobileImage, "large") : undefined,
     palette: PALETTES[k % PALETTES.length],
     phase: PHASES[k % PHASES.length] + k,
   }));

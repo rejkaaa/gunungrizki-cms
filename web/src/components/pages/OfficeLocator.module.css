@@ -1,11 +1,11 @@
 .officeNetwork {
   container-name: office-network;
   container-type: inline-size;
-  width: 100%;
-  max-width: 1480px;
+  width: calc(100% - var(--rz-gutter) - var(--rz-gutter));
+  max-width: 78rem;
   margin-inline: auto;
-  color: var(--gr-ink, #0c142d);
-  font-family: var(--font-plus-jakarta, "Plus Jakarta Sans"), Arial, sans-serif;
+  color: var(--rz-ink);
+  font-family: var(--gr-sans, "Archivo"), "Helvetica Neue", Arial, sans-serif;
 }
 
 .editorPreview {
@@ -13,20 +13,20 @@
 }
 
 .introduction {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: clamp(2rem, 6vw, 7rem);
-  margin-bottom: clamp(2rem, 4vw, 4.25rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.8fr);
+  align-items: end;
+  gap: 1.5rem 4rem;
+  margin-bottom: clamp(1.5rem, 3.5vw, 2.75rem);
 }
 
 .introduction h2 {
-  max-width: 11ch;
+  max-width: 12ch;
   margin: 0;
-  color: var(--gr-ink, #0c142d);
-  font-family: var(--font-archivo, Archivo), "Helvetica Neue", Arial, sans-serif;
-  font-size: clamp(3rem, 5.4vw, 6rem);
-  font-weight: 250;
+  color: var(--rz-ink);
+  font-size: clamp(2.6rem, 5.5vw, 5rem);
+  font-weight: 650;
+  font-stretch: 112%;
   letter-spacing: -0.045em;
   line-height: 0.98;
   text-wrap: balance;
@@ -34,71 +34,86 @@
 
 .introduction p {
   max-width: 42ch;
+  justify-self: end;
   margin: 0 0 0.2rem;
-  color: var(--gr-ink-2, #50586c);
-  font-size: clamp(1rem, 1.1vw, 1.2rem);
-  line-height: 1.55;
+  color: var(--rz-ink2);
+  font-size: clamp(1rem, 1.1vw, 1.15rem);
+  line-height: 1.6;
 }
 
 .locator {
   display: grid;
-  min-height: 640px;
-  grid-template-columns: minmax(320px, 0.72fr) minmax(0, 1.28fr);
-  background: var(--gr-bg-2, #e1e3e7);
+  min-height: 37rem;
+  grid-template-columns: minmax(17rem, 0.72fr) minmax(0, 1.28fr);
+  overflow: hidden;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--rz-ink) 4%, var(--rz-bg));
 }
 
 .locationList {
   min-width: 0;
-  background: var(--gr-bg, #ecedef);
-  padding: clamp(1.25rem, 2.6vw, 2.5rem);
+  padding: clamp(1.35rem, 2.7vw, 2.25rem);
+  background: color-mix(in srgb, var(--rz-ink) 3%, var(--rz-bg));
 }
 
 .locationList > h3 {
-  margin: 0 0 1rem;
-  color: var(--gr-ink, #0c142d);
-  font-family: var(--font-archivo, Archivo), "Helvetica Neue", Arial, sans-serif;
+  margin: 0;
+  color: var(--rz-ink);
   font-size: 1.25rem;
-  font-weight: 450;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.locationHint {
+  margin: 0.35rem 0 1.1rem;
+  color: var(--rz-ink2);
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .locationOptions {
   display: grid;
+  gap: 0.55rem;
 }
 
 .locationOption {
   display: grid;
   width: 100%;
-  gap: 0.65rem;
+  gap: 0.55rem;
   border: 0;
-  border-bottom: 1px solid var(--gr-hair, rgb(12 20 45 / 18%));
+  border-radius: 16px;
   background: transparent;
-  padding: 1.15rem 0.85rem;
-  color: var(--gr-ink, #0c142d);
+  padding: 1rem;
+  color: var(--rz-ink);
   cursor: pointer;
   font: inherit;
   text-align: left;
-  transition: background-color 160ms ease, padding-inline 160ms ease;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    transform 350ms var(--rz-ease);
 }
 
-.locationOption:first-child {
-  border-top: 1px solid var(--gr-hair, rgb(12 20 45 / 18%));
+.locationOption:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--rz-ink) 7%, var(--rz-bg));
+  transform: translateX(3px);
 }
 
-.locationOption:hover:not(:disabled),
 .locationOption:focus-visible {
-  background: var(--gr-bg-2, #e1e3e7);
-}
-
-.locationOption:focus-visible,
-.officeAction:focus-visible {
-  outline: 2px solid var(--gr-accent, #a75200);
+  outline: 2px solid var(--rz-ink);
   outline-offset: 3px;
 }
 
-.locationSelected {
-  border-left: 4px solid var(--gr-accent, #a75200);
-  background: var(--gr-bg-2, #e1e3e7);
-  padding-left: 0.65rem;
+.officeAction:focus-visible {
+  outline: 2px solid var(--rz-gold);
+  outline-offset: 3px;
+}
+
+.locationSelected,
+.locationSelected:hover {
+  background: var(--rz-forest);
+  color: var(--rz-cream);
+  transform: none;
 }
 
 .locationOption:disabled {
@@ -110,44 +125,82 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  color: var(--gr-ink, #0c142d);
+  color: inherit;
   font-size: 1rem;
   font-weight: 650;
+  line-height: 1.35;
 }
 
 .locationName svg {
   flex: 0 0 auto;
-  color: var(--gr-brand-blue, #2b388f);
+  color: var(--rz-ink);
+}
+
+.locationSelected .locationName svg {
+  color: var(--rz-gold);
 }
 
 .locationAddress {
   padding-left: 1.55rem;
-  color: var(--gr-ink-2, #50586c);
-  font-size: 0.9rem;
+  color: var(--rz-ink2);
+  font-size: 0.875rem;
   line-height: 1.5;
+}
+
+.locationSelected .locationAddress {
+  color: var(--rz-cream-muted);
 }
 
 .mapColumn {
   display: grid;
   min-width: 0;
-  grid-template-rows: minmax(360px, 1fr) auto;
+  grid-template-rows: minmax(25rem, clamp(25rem, 42vw, 38rem)) auto;
 }
 
 .mapFrame {
   display: block;
   width: 100%;
-  min-height: 440px;
+  height: 100%;
+  min-height: 25rem;
   border: 0;
-  background: var(--gr-bg-2, #e1e3e7);
+  background: color-mix(in srgb, var(--rz-ink) 8%, var(--rz-bg));
 }
 
 .officeDetails {
+  position: relative;
   display: flex;
-  align-items: flex-start;
+  min-width: 0;
+  min-height: 11.5rem;
+  align-items: center;
   justify-content: space-between;
-  gap: 2rem;
-  background: var(--gr-bg, #ecedef);
-  padding: clamp(1.25rem, 2.4vw, 2.25rem);
+  gap: 1.5rem 2rem;
+  overflow: hidden;
+  background: var(--rz-forest);
+  padding: clamp(1.35rem, 2.7vw, 2.25rem);
+  color: var(--rz-cream);
+}
+
+.officeContour {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+.officeContour path {
+  fill: none;
+  stroke: var(--rz-gold);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.officeCopy,
+.officeActions {
+  position: relative;
+  z-index: 1;
 }
 
 .officeCopy {
@@ -156,17 +209,18 @@
 
 .officeCopy h3 {
   margin: 0 0 0.45rem;
-  color: var(--gr-ink, #0c142d);
-  font-family: var(--font-archivo, Archivo), "Helvetica Neue", Arial, sans-serif;
-  font-size: clamp(1.4rem, 2vw, 2rem);
-  font-weight: 350;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  color: var(--rz-cream);
+  font-size: clamp(1.55rem, 2.6vw, 2.35rem);
+  font-weight: 650;
+  font-stretch: 110%;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 .officeCopy address {
   max-width: 58ch;
-  color: var(--gr-ink-2, #50586c);
+  color: var(--rz-cream-muted);
   font-size: 0.95rem;
   font-style: normal;
   line-height: 1.55;
@@ -177,7 +231,7 @@
   align-items: flex-start;
   gap: 0.55rem;
   margin: 0.85rem 0 0;
-  color: var(--gr-ink-2, #50586c);
+  color: var(--rz-cream-muted);
   font-size: 0.875rem;
   line-height: 1.5;
 }
@@ -185,42 +239,76 @@
 .officeHours svg {
   flex: 0 0 auto;
   margin-top: 0.15rem;
-  color: var(--gr-brand-blue, #2b388f);
+  color: var(--rz-gold);
 }
 
 .officeActions {
-  display: grid;
+  display: flex;
   flex: 0 0 auto;
-  align-content: start;
-  justify-items: start;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
 }
 
 .officeAction {
   display: inline-flex;
-  min-height: 2.5rem;
+  min-height: 2.8rem;
   align-items: center;
+  justify-content: center;
   gap: 0.45rem;
-  border-bottom: 1px solid var(--gr-brand-blue, #2b388f);
-  color: var(--gr-link, #2b388f);
+  border-radius: 999px;
+  padding: 0.65rem 1rem;
+  color: var(--rz-cream);
   font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: 650;
+  line-height: 1.3;
   text-decoration: none;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    transform 350ms var(--rz-ease);
+}
+
+.officeActionPrimary {
+  background: var(--rz-cream);
+  color: var(--rz-forest);
+}
+
+a.officeAction {
+  cursor: pointer;
+}
+
+.officeActionSecondary {
+  border: 1px solid var(--rz-dark-hair);
 }
 
 .officeAction:hover {
-  border-color: var(--gr-accent, #a75200);
-  color: var(--gr-accent, #a75200);
+  transform: translateY(-2px);
+}
+
+.officeActionPrimary:hover {
+  background: var(--rz-gold);
+}
+
+.officeActionSecondary:hover {
+  border-color: var(--rz-cream);
+  background: color-mix(in srgb, var(--rz-cream) 12%, transparent);
+}
+
+.officeAction svg {
+  flex: 0 0 auto;
 }
 
 .empty {
   display: grid;
-  min-height: 160px;
+  min-height: 10rem;
   place-items: center;
-  background: var(--gr-bg-2, #e1e3e7);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--rz-ink) 4%, var(--rz-bg));
   padding: 1.5rem;
-  color: var(--gr-ink-2, #50586c);
+  color: var(--rz-ink2);
   text-align: center;
 }
 
@@ -230,19 +318,19 @@
 
 @container office-network (max-width: 760px) {
   .introduction {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 1rem;
-    margin-bottom: 1.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+    margin-bottom: 1.5rem;
   }
 
   .introduction h2 {
-    max-width: 12ch;
-    font-size: clamp(2.6rem, 11vw, 3.6rem);
+    max-width: 14ch;
+    font-size: clamp(2.5rem, 10vw, 3.8rem);
   }
 
   .introduction p {
-    max-width: 48ch;
+    max-width: 50ch;
+    justify-self: start;
     font-size: 1rem;
   }
 
@@ -253,32 +341,57 @@
 
   .mapColumn {
     grid-row: 1;
-    grid-template-rows: minmax(250px, clamp(250px, 64cqi, 360px)) auto;
+    grid-template-rows: clamp(16rem, 64cqi, 25rem) auto;
   }
 
   .mapFrame {
-    min-height: 250px;
-    max-height: 360px;
-  }
-
-  .officeDetails {
-    flex-direction: column;
-    gap: 1.1rem;
-  }
-
-  .officeActions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
+    min-height: 16rem;
   }
 
   .locationList {
     grid-row: 2;
+    padding: 1.25rem;
+  }
+
+  .officeDetails {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+
+  .officeActions {
+    justify-content: flex-start;
+  }
+}
+
+@container office-network (max-width: 420px) {
+  .locator {
+    border-radius: 18px;
+  }
+
+  .locationList {
+    padding: 1rem;
+  }
+
+  .officeDetails {
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+
+  .officeActions {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .officeAction {
+    justify-content: space-between;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .locationOption {
+  .locationOption,
+  .officeAction {
     transition-duration: 0.01ms;
   }
 }

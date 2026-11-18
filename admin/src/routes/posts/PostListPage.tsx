@@ -1,199 +1,412 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Plus, Trash2, Pencil } from "lucide-react";
-import { usePosts, useDeletePost } from "@/features/posts/usePosts";
-import { getApiErrorMessage } from "@/lib/api";
-import { useCategories } from "@/features/categories/useCategories";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  FileText,
+  Image as ImageIcon,
+  LoaderCircle,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
-import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useCategories } from "@/features/categories/useCategories";
+import {
+  useBulkPostAction,
+  usePosts,
+  useTrashPosts,
+  type Post,
+} from "@/features/posts/usePosts";
+import { mediaUrl } from "@/features/media/useMedia";
+import { getApiErrorMessage } from "@/lib/api";
+import { CategoryManagementPanel } from "@/routes/categories/CategoryListPage";
+import s from "./PostListPage.module.css";
+
+type View = "ALL" | "PUBLISHED" | "DRAFT" | "SCHEDULED" | "TRASH";
+
+const TABS: { id: View; label: string }[] = [
+  { id: "ALL", label: "Semua" },
+  { id: "PUBLISHED", label: "Terbit" },
+  { id: "DRAFT", label: "Draf" },
+  { id: "SCHEDULED", label: "Terjadwal" },
+  { id: "TRASH", label: "Sampah" },
+];
+
+function formatTanggal(value?: string | null) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+function formatJadwal(value?: string | null) {
+  if (!value) return "";
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+function rowStatus(post: Post, view: View) {
+  if (view === "TRASH") return { label: "Sampah", className: s.statusTrash };
+  if (post.workingDraft?.scheduledAt) {
+    return {
+      label: post.status === "PUBLISHED" ? "Pembaruan terjadwal" : "Terjadwal",
+      className: s.statusScheduled,
+    };
+  }
+  if (post.status === "PUBLISHED") return { label: "Terbit", className: s.statusPublished };
+  return { label: "Draf", className: s.statusDraft };
+}
 
 export function PostListPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const section = searchParams.get("tab") === "kategori" ? "CATEGORIES" : "ARTICLES";
+  const [view, setView] = useState<View>("ALL");
   const [page, setPage] = useState(1);
-  const [filterKategori, setFilterKategori] = useState("");
-
-  const { data, isLoading, isError, error } = usePosts(page, filterKategori);
+  const [categoryId, setCategoryId] = useState("");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
   const { data: categories } = useCategories();
-  const deletePost = useDeletePost();
-  const confirm = useConfirm();
+  const postsQuery = usePosts(
+    page,
+    categoryId,
+    query,
+    view === "TRASH" ? "ALL" : view,
+    section === "ARTICLES" && view !== "TRASH",
+  );
+  const trashQuery = useTrashPosts(
+    page,
+    categoryId,
+    query,
+    section === "ARTICLES" && view === "TRASH",
+  );
+  const bulkAction = useBulkPostAction();
 
-  async function handleDelete(id: string, title: string) {
-    const setuju = await confirm({
-      judul: "Hapus artikel",
-      pesan: `"${title}" akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.`,
-      teksSetuju: "Hapus",
-      berbahaya: true,
-    });
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
-    if (!setuju) return;
+  const activeQuery = view === "TRASH" ? trashQuery : postsQuery;
+  const data = view === "TRASH" ? trashQuery.data : postsQuery.data;
+  const items = data?.data ?? [];
+  const total = data?.meta.total ?? 0;
+  const totalPages = data?.meta.totalPages ?? 0;
+  const counts = postsQuery.data?.meta.counts;
+  const selectedRows = useMemo(
+    () => items.filter((post) => selected.includes(post.id)),
+    [items, selected],
+  );
+  const hasPublishable = selectedRows.some(
+    (post) => post.status === "DRAFT" || Boolean(post.workingDraft),
+  );
 
+  function switchSection(next: "ARTICLES" | "CATEGORIES") {
+    const nextParams = new URLSearchParams(searchParams);
+    if (next === "CATEGORIES") nextParams.set("tab", "kategori");
+    else nextParams.delete("tab");
+    setSearchParams(nextParams);
+  }
+
+  useEffect(() => {
+    setSelected([]);
+  }, [view, page, categoryId, query]);
+
+  function switchView(next: View) {
+    setView(next);
+    setPage(1);
+    setSelected([]);
+  }
+
+  function toggleAll(checked: boolean) {
+    setSelected(checked ? items.map((post) => post.id) : []);
+  }
+
+  function toggleOne(id: string, checked: boolean) {
+    setSelected((current) =>
+      checked ? [...new Set([...current, id])] : current.filter((item) => item !== id),
+    );
+  }
+
+  async function runBulk(action: "PUBLISH" | "TRASH" | "RESTORE") {
     try {
-      await deletePost.mutateAsync(id);
-      toast.success("Artikel dihapus");
-    } catch (err) {
-      toast.error(getApiErrorMessage(err));
+      const result = await bulkAction.mutateAsync({ ids: selected, action });
+      const label = action === "PUBLISH" ? "diterbitkan" : action === "TRASH" ? "dipindahkan ke sampah" : "dipulihkan";
+      toast.success(`${result.updated} artikel ${label}`);
+      setSelected([]);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
     }
   }
 
+  async function runOne(id: string, action: "TRASH" | "RESTORE") {
+    try {
+      await bulkAction.mutateAsync({ ids: [id], action });
+      toast.success(action === "RESTORE" ? "Artikel dipulihkan" : "Artikel dipindahkan ke sampah");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    }
+  }
+
+  const error = activeQuery.isError ? getApiErrorMessage(activeQuery.error) : null;
+
   return (
-    <div className="p-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-slate-800">Artikel</h1>
-
-        <Link
-          to="/artikel/baru"
-          className="flex items-center gap-2 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          <Plus size={16} />
-          Tulis artikel
-        </Link>
-      </div>
-      <div className="mb-4 flex items-center gap-3">
-        <select
-          value={filterKategori}
-          onChange={(e) => {
-            setFilterKategori(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-        >
-          <option value="">Semua kategori</option>
-          {categories?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name} ({c._count?.posts ?? 0})
-            </option>
-          ))}
-        </select>
-
-        {filterKategori && (
-          <button
-            onClick={() => {
-              setFilterKategori("");
-              setPage(1);
-            }}
-            className="text-sm text-slate-500 hover:text-slate-700"
-          >
-            Hapus penyaring
-          </button>
-        )}
-      </div>
-
-      {isLoading && <p className="text-sm text-slate-500">Memuat artikel...</p>}
-
-      {isError && (
-        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          {getApiErrorMessage(error)}
-        </p>
-      )}
-
-      {data && data.data.length === 0 && (
-        <div className="rounded-lg border border-dashed border-slate-300 p-12 text-center">
-          <p className="text-slate-600">Belum ada artikel.</p>
-          <Link
-            to="/artikel/baru"
-            className="mt-2 inline-block text-sm font-medium text-brand-600 hover:underline"
-          >
-            Tulis artikel pertama
-          </Link>
-        </div>
-      )}
-
-      {data && data.data.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-left text-slate-600">
-              <tr>
-                <th className="px-4 py-3 font-medium">Judul</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Penulis</th>
-                <th className="px-4 py-3 font-medium">Tanggal</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {data.data.map((post) => (
-                <tr key={post.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-slate-800">{post.title}</p>
-                    <div className="mt-0.5 flex items-center gap-2">
-                      <span className="text-xs text-slate-400">
-                        /{post.slug}
-                      </span>
-                      {post.category && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-                          {post.category.name}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        post.status === "PUBLISHED"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {post.status === "PUBLISHED" ? "Terbit" : "Draf"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {post.author.name}
-                  </td>
-                  <td className="px-4 py-3 text-slate-500">
-                    {new Date(post.createdAt).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-1">
-                      <Link
-                        to={`/artikel/${post.id}`}
-                        className="rounded p-2 text-slate-500 hover:bg-slate-100"
-                        title="Ubah"
-                      >
-                        <Pencil size={16} />
-                      </Link>
-                      <button
-                        onClick={() => handleDelete(post.id, post.title)}
-                        className="rounded p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                        title="Hapus"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {data && data.meta.totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-sm">
-          <p className="text-slate-500">
-            Halaman {data.meta.page} dari {data.meta.totalPages}
-          </p>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setPage((p) => p - 1)}
-              disabled={page === 1}
-              className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40 hover:bg-slate-100"
-            >
-              Sebelumnya
-            </button>
-            <button
-              onClick={() => setPage((p) => p + 1)}
-              disabled={page >= data.meta.totalPages}
-              className="rounded-md border border-slate-300 px-3 py-1.5 disabled:opacity-40 hover:bg-slate-100"
-            >
-              Berikutnya
-            </button>
+    <div className={s.page} data-ui="article-list">
+      <section className={s.sheet} aria-labelledby="article-list-title">
+        <header className={s.header}>
+          <div>
+            <h1 id="article-list-title" className={s.title}>Artikel</h1>
+            <p className={s.subtitle}>
+              {section === "ARTICLES"
+                ? "Kelola artikel, draf bersama, dan jadwal terbit."
+                : "Atur kategori yang digunakan untuk mengelompokkan artikel."}
+            </p>
           </div>
+          {section === "ARTICLES" && (
+            <Link to="/artikel/baru" className={s.primary}>
+              <Plus size={16} aria-hidden="true" />
+              Tulis artikel
+            </Link>
+          )}
+        </header>
+
+        <nav className={s.sectionTabs} aria-label="Bagian artikel">
+          <button
+            type="button"
+            aria-pressed={section === "ARTICLES"}
+            className={s.sectionTab}
+            onClick={() => switchSection("ARTICLES")}
+          >
+            Artikel
+          </button>
+          <button
+            type="button"
+            aria-pressed={section === "CATEGORIES"}
+            className={s.sectionTab}
+            onClick={() => switchSection("CATEGORIES")}
+          >
+            Kategori
+            {categories && <span className={s.tabCount}>{categories.length}</span>}
+          </button>
+        </nav>
+
+        <div>
+          {section === "CATEGORIES" ? (
+            <CategoryManagementPanel />
+          ) : (
+            <>
+              <div className={s.tabs} role="group" aria-label="Filter status artikel">
+                {TABS.map((tab) => {
+                  const count = tab.id === "TRASH"
+                    ? view === "TRASH" ? total : undefined
+                    : counts?.[tab.id.toLowerCase() as "all" | "published" | "draft" | "scheduled"];
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-pressed={view === tab.id}
+                      className={s.tab}
+                      onClick={() => switchView(tab.id)}
+                    >
+                      {tab.label}
+                      {count !== undefined && <span className={s.tabCount}>{count}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className={s.toolbar}>
+                <div className={s.filters}>
+                  <label className={s.search}>
+                    <Search size={15} aria-hidden="true" />
+                    <input
+                      value={search}
+                      onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                      placeholder="Cari judul atau slug"
+                      aria-label="Cari artikel"
+                    />
+                  </label>
+                  <select
+                    className={s.filter}
+                    value={categoryId}
+                    onChange={(event) => { setCategoryId(event.target.value); setPage(1); }}
+                    aria-label="Filter kategori"
+                  >
+                    <option value="">Semua kategori</option>
+                    {categories?.map((category) => (
+                      <option key={category.id} value={category.id}>{category.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className={s.toolbarMeta}>
+                  <span className={s.count}>{total} artikel</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Urutan: pembaruan terbaru</span>
+                </div>
+              </div>
+
+              {selected.length > 0 && (
+                <div className={s.bulkBar}>
+                  <span className={s.bulkLabel}>{selected.length} dipilih</span>
+                  <div className={s.bulkActions}>
+                    {view === "TRASH" ? (
+                      <button className={s.secondary} onClick={() => runBulk("RESTORE")} disabled={bulkAction.isPending}>
+                        <RotateCcw size={14} /> Pulihkan
+                      </button>
+                    ) : (
+                      <>
+                        {hasPublishable && (
+                          <button className={s.secondary} onClick={() => runBulk("PUBLISH")} disabled={bulkAction.isPending}>
+                            Terbitkan yang dipilih
+                          </button>
+                        )}
+                        <button className={`${s.secondary} ${s.danger}`} onClick={() => runBulk("TRASH")} disabled={bulkAction.isPending}>
+                          <Trash2 size={14} /> Pindahkan ke sampah
+                        </button>
+                      </>
+                    )}
+                    <button className={s.textButton} onClick={() => setSelected([])}>Batal</button>
+                  </div>
+                </div>
+              )}
+
+              {activeQuery.isLoading ? (
+                <div className={s.skeleton} role="status" aria-live="polite" aria-label="Memuat artikel">
+                  {Array.from({ length: 6 }, (_, index) => <div className={s.skeletonRow} key={index} />)}
+                </div>
+              ) : error ? (
+                <div className={s.error} role="alert">
+                  <span>{error}</span>
+                  <button className={s.secondary} type="button" onClick={() => void activeQuery.refetch()}>
+                    <RotateCcw size={14} aria-hidden="true" />
+                    Coba lagi
+                  </button>
+                </div>
+              ) : items.length === 0 ? (
+                <div className={s.empty}>
+                  {query || categoryId
+                    ? "Tidak ada artikel yang cocok dengan pencarian ini."
+                    : view === "TRASH"
+                      ? "Tempat sampah artikel masih kosong."
+                      : view === "SCHEDULED"
+                        ? "Belum ada artikel yang dijadwalkan."
+                        : view === "PUBLISHED"
+                          ? "Belum ada artikel yang diterbitkan."
+                          : view === "DRAFT"
+                            ? "Belum ada draf artikel."
+                            : "Belum ada artikel."}
+                  {view !== "TRASH" && !query && !categoryId && (
+                    <div><Link className={s.emptyAction} to="/artikel/baru">Tulis artikel pertama</Link></div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className={s.tableWrap}>
+                    <table className={s.table}>
+                      <thead>
+                        <tr>
+                          <th><input className={s.rowCheck} type="checkbox" aria-label="Pilih semua artikel" checked={items.length > 0 && selected.length === items.length} onChange={(event) => toggleAll(event.target.checked)} /></th>
+                          <th>Artikel</th>
+                          <th>Kategori</th>
+                          <th>Status</th>
+                          <th>Penulis · terakhir diubah</th>
+                          <th><span className="sr-only">Aksi</span></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {items.map((post) => {
+                          const draft = post.workingDraft;
+                          const title = draft ? draft.title || "Tanpa judul" : post.title;
+                          const slug = draft ? draft.slug : post.slug;
+                          const category = draft ? draft.category : post.category;
+                          const featuredImage = draft ? draft.featuredImage : post.featuredImage;
+                          const status = rowStatus(post, view);
+                          const scheduledAt = draft?.scheduledAt;
+                          return (
+                            <tr className={s.row} data-selected={selected.includes(post.id)} key={post.id}>
+                              <td>
+                                <input className={s.rowCheck} type="checkbox" aria-label={`Pilih ${title}`} checked={selected.includes(post.id)} onChange={(event) => toggleOne(post.id, event.target.checked)} />
+                              </td>
+                              <td>
+                                <div className={s.articleCell}>
+                                  <div className={s.thumbFrame}>
+                                    {featuredImage ? (
+                                      <img className={s.thumb} src={mediaUrl(featuredImage, "thumb")} alt={featuredImage.alt || ""} />
+                                    ) : (
+                                      <div className={`${s.thumb} ${s.noThumb}`} role="img" aria-label="Belum ada gambar utama">
+                                        <ImageIcon size={16} aria-hidden="true" />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className={s.articleText}>
+                                    <Link className={s.articleTitle} to={`/artikel/${post.id}`}>{title || "Tanpa judul"}</Link>
+                                    <div className={s.articleMeta}>
+                                      <span className={s.slug}>/artikel/{slug}</span>
+                                      {draft && post.status === "PUBLISHED" && <span className={s.categoryTag}>· Ada perubahan draf</span>}
+                                    </div>
+                                    <span className={s.mobileMeta}>
+                                      {[category?.name, status.label, draft?.updatedBy?.name ?? post.author?.name, formatTanggal(draft?.updatedAt ?? post.publishedAt ?? post.createdAt), scheduledAt ? `${formatJadwal(scheduledAt)} WIB` : null].filter(Boolean).join(" · ")}
+                                    </span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className={s.mutedCell}>{category?.name ?? "—"}</td>
+                              <td>
+                                <span className={`${s.status} ${status.className}`}>
+                                  <span className={s.statusDot} aria-hidden="true" />{status.label}
+                                </span>
+                                {scheduledAt && post.status === "PUBLISHED" && (
+                                  <span className={s.secondaryLine}>Pembaruan {formatJadwal(scheduledAt)} WIB</span>
+                                )}
+                              </td>
+                              <td>
+                                <span className={s.lastEdited}>{draft?.updatedBy?.name ?? post.author?.name ?? "—"}</span>
+                                <span className={s.secondaryLine}>
+                                  {draft ? `Diubah ${formatTanggal(draft.updatedAt)}` : post.publishedAt ? `Terbit ${formatTanggal(post.publishedAt)}` : `Dibuat ${formatTanggal(post.createdAt)}`}
+                                </span>
+                              </td>
+                              <td>
+                                {view === "TRASH" ? (
+                                  <button className={s.iconButton} title="Pulihkan artikel" onClick={() => runOne(post.id, "RESTORE")} aria-label={`Pulihkan ${title}`}>
+                                    <RotateCcw size={15} />
+                                  </button>
+                                ) : (
+                                  <Link className={s.iconButton} title="Ubah artikel" to={`/artikel/${post.id}`} aria-label={`Ubah ${title}`}>
+                                    <FileText size={15} />
+                                  </Link>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <footer className={s.footer}>
+                    <span>{total === 0 ? "0 artikel" : `${(page - 1) * 20 + 1}–${Math.min(page * 20, total)} dari ${total} artikel`}</span>
+                    <div className={s.pager}>
+                      <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1}>Sebelumnya</button>
+                      <button type="button" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={page >= totalPages}>Berikutnya</button>
+                    </div>
+                  </footer>
+                </>
+              )}
+
+              {bulkAction.isPending && (
+                <span className="sr-only" role="status"><LoaderCircle className="animate-spin" /> Memproses artikel yang dipilih</span>
+              )}
+            </>
+          )}
         </div>
-      )}
+      </section>
     </div>
   );
 }

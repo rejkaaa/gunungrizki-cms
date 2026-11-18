@@ -13,6 +13,7 @@ import { WARNA_TEKS, WARNA_SOROT } from './extensions';
 type Props = {
   editor: Editor;
   onSisipGambar: () => void;
+  enableImageAlignment?: boolean;
 };
 
 function Tombol({
@@ -45,8 +46,18 @@ function Pemisah() {
   return <div className="mx-1 my-1 w-px bg-slate-300" />;
 }
 
-export function EditorToolbar({ editor, onSisipGambar }: Props) {
+export function EditorToolbar({ editor, onSisipGambar, enableImageAlignment = false }: Props) {
   const [bukaWarna, setBukaWarna] = useState<'teks' | 'sorot' | null>(null);
+  const selectedImage = enableImageAlignment && editor.isActive('image');
+  const currentImageAlignment = selectedImage
+    ? editor.getAttributes('image').textAlign ?? 'left'
+    : null;
+
+  function alignmentIsActive(alignment: 'left' | 'center' | 'right' | 'justify') {
+    return selectedImage
+      ? currentImageAlignment === alignment
+      : editor.isActive({ textAlign: alignment });
+  }
 
   function aturTautan() {
     const sekarang = editor.getAttributes('link').href ?? '';
@@ -177,30 +188,31 @@ export function EditorToolbar({ editor, onSisipGambar }: Props) {
       <Pemisah />
 
       <Tombol
-        aktif={editor.isActive({ textAlign: 'left' })}
+        aktif={alignmentIsActive('left')}
         onClick={() => editor.chain().focus().setTextAlign('left').run()}
         title="Rata kiri"
       >
         <AlignLeft size={16} />
       </Tombol>
       <Tombol
-        aktif={editor.isActive({ textAlign: 'center' })}
+        aktif={alignmentIsActive('center')}
         onClick={() => editor.chain().focus().setTextAlign('center').run()}
         title="Rata tengah"
       >
         <AlignCenter size={16} />
       </Tombol>
       <Tombol
-        aktif={editor.isActive({ textAlign: 'right' })}
+        aktif={alignmentIsActive('right')}
         onClick={() => editor.chain().focus().setTextAlign('right').run()}
         title="Rata kanan"
       >
         <AlignRight size={16} />
       </Tombol>
       <Tombol
-        aktif={editor.isActive({ textAlign: 'justify' })}
+        aktif={alignmentIsActive('justify')}
         onClick={() => editor.chain().focus().setTextAlign('justify').run()}
         title="Rata kanan-kiri"
+        nonaktif={selectedImage}
       >
         <AlignJustify size={16} />
       </Tombol>

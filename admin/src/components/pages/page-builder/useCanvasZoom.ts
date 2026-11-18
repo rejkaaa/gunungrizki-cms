@@ -6,6 +6,7 @@ export type CanvasZoomPreset = "fit" | "100" | "75" | "50";
 export function useCanvasZoom(
   scrollRef: RefObject<HTMLElement | null>,
   mode: PageLayoutMode,
+  enabled = true,
 ) {
   const [preset, setPreset] = useState<CanvasZoomPreset>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
@@ -13,6 +14,8 @@ export function useCanvasZoom(
     mode === "mobile" ? PAGE_GRID.mobileArtboardWidth : PAGE_GRID.artboardWidth;
 
   useEffect(() => {
+    if (!enabled) return;
+
     const element = scrollRef.current;
     if (!element) return;
     const update = () => setAvailableWidth(element.clientWidth);
@@ -20,7 +23,7 @@ export function useCanvasZoom(
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [scrollRef, mode]);
+  }, [scrollRef, mode, enabled]);
 
   const zoom =
     preset === "fit"

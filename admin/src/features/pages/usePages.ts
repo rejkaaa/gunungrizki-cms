@@ -18,11 +18,17 @@ export type StaticMenuLinkKey =
   | "LAPORAN";
 
 export type StaticMenuLinkCatalogItem = {
+  id: string | null;
   key: StaticMenuLinkKey;
   defaultLabel: string;
+  label: string;
+  customLabel: string | null;
   href: string;
   originalLocation: "PRODUCTS" | "ARTIKEL" | "LAPORAN";
   originalOrder: number;
+  groupId: string | null;
+  headerPosition: HeaderMenuPosition | null;
+  order: number;
 };
 
 export type StaticMenuLinkSummary = StaticMenuLinkCatalogItem & {
@@ -68,6 +74,10 @@ export type PagePayload = {
   metaTitle?: string;
   metaDescription?: string;
 };
+
+export type PageMenuOrderUpdate =
+  | { kind: "PAGE"; id: string; order: number; parentId: string | null }
+  | { kind: "STATIC_LINK"; id: string; order: number };
 
 export function usePages() {
   return useQuery({
@@ -120,6 +130,21 @@ export function useUpdatePage(id: string) {
   });
 }
 
+export function useReorderPageMenuItems() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (items: PageMenuOrderUpdate[]) => {
+      const res = await api.patch("/pages/reorder", { items });
+      return res.data as { message: string };
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["pages"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+}
+
 export function useDeletePage() {
   const qc = useQueryClient();
 
@@ -147,13 +172,17 @@ export function useSaveStaticMenuLink() {
 
   return useMutation({
     mutationFn: async (input: {
-      groupId: string;
+      groupId?: string | null;
       key: StaticMenuLinkKey;
       label: string;
       order: number;
+      headerPosition?: HeaderMenuPosition | null;
     }) => {
       const { groupId, ...payload } = input;
-      const res = await api.post(`/pages/${groupId}/static-links`, payload);
+      const path = groupId
+        ? `/pages/${groupId}/static-links`
+        : "/pages/static-links";
+      const res = await api.post(path, payload);
       return res.data as StaticMenuLinkSummary;
     },
     onSuccess: () => {

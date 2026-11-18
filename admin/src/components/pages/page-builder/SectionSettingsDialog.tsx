@@ -1,5 +1,6 @@
-import { Image as ImageIcon, Plus, Trash2, X } from "lucide-react";
+import { Image as ImageIcon, Trash2 } from "lucide-react";
 import { MediaDialog } from "@/components/media/FeaturedImagePicker";
+import { getSectionThemeMode } from "@/features/pages/page-layout";
 import type {
   PageBlockProps,
   PageBuilderBlock,
@@ -8,17 +9,14 @@ import type {
 } from "@/features/pages/page-layout";
 import { BorderRadiusControl, mediaProp, stringProp } from "./block-utils";
 import { DialogShell } from "./DialogShell";
+import { FormInspector } from "./form-inspector";
 import { sectionContentRows } from "./block-model";
-
-export type SettingsTab = "design" | "background" | "color";
 
 type SectionSettingsDialogProps = {
   settingsSection: PageBuilderSection;
   settingsBlock: PageBuilderBlock | undefined;
   settingsTitle: string;
   layoutMode: PageLayoutMode;
-  settingsTab: SettingsTab;
-  setSettingsTab: (tab: SettingsTab) => void;
   updateSelectedProps: (partial: PageBlockProps) => void;
   changeSectionRows: (sectionId: string, rows: number) => void;
   setSectionStyle: (patch: Partial<PageBuilderSection>) => void;
@@ -35,8 +33,6 @@ export function SectionSettingsDialog({
   settingsBlock,
   settingsTitle,
   layoutMode,
-  settingsTab,
-  setSettingsTab,
   updateSelectedProps,
   changeSectionRows,
   setSectionStyle,
@@ -51,45 +47,15 @@ export function SectionSettingsDialog({
 
   return (
     <DialogShell title={settingsTitle} onClose={onClose} mode="inspector" block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange} closable={Boolean(settingsBlock)}>
-      {!isFormBlock && (
-        <div
-          className="page-builder-settings-tabs"
-          role="tablist"
-          aria-label="Pengaturan section dan blok"
-        >
-          {(
-            [
-              ["design", "Design"],
-              ["background", "Background"],
-              ["color", "Color"],
-            ] as [SettingsTab, string][]
-          ).map(([tab, label]) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={settingsTab === tab}
-              key={tab}
-              onClick={() => setSettingsTab(tab)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="page-builder-settings-content">
-        {(settingsTab === "design" || isFormBlock) && (
-          <div className="page-builder-settings-fields">
+        <div className="page-builder-settings-fields">
             {settingsBlock ? (
               <>
                 {isFormBlock ? (
-                  <div className="page-builder-form-settings-intro">
-                    <strong>Pengaturan formulir</strong>
-                    <p>
-                      Atur tujuan pengiriman, tombol, dan kolom yang diisi
-                      pengunjung.
-                    </p>
-                  </div>
+                  <FormInspector
+                    props={settingsBlock.props}
+                    onPropsChange={updateSelectedProps}
+                  />
                 ) : (
                   <>
                     <p className="page-builder-settings-note">
@@ -97,7 +63,7 @@ export function SectionSettingsDialog({
                       tersedia di bawah.
                     </p>
                     <details className="page-builder-inspector-disclosure">
-                      <summary>Corner radius</summary>
+                      <summary>Radius sudut</summary>
                       <BorderRadiusControl
                         props={settingsBlock.props}
                         onChange={updateSelectedProps}
@@ -217,145 +183,6 @@ export function SectionSettingsDialog({
                     />
                   </label>
                 )}
-                {settingsBlock.component === "form" && (
-                  <>
-                    <label>
-                      Alamat tujuan pengiriman
-                      <input
-                        type="url"
-                        value={stringProp(
-                          settingsBlock.props,
-                          "actionUrl",
-                        )}
-                        onChange={(event) =>
-                          updateSelectedProps({
-                            actionUrl: event.target.value,
-                          })
-                        }
-                        placeholder="https://layanan-form-anda/..."
-                      />
-                      <small>
-                        Formulir dikirim dengan metode POST ke alamat ini.
-                      </small>
-                    </label>
-                    <label>
-                      Teks tombol kirim
-                      <input
-                        value={stringProp(
-                          settingsBlock.props,
-                          "submitLabel",
-                          "Kirim",
-                        )}
-                        onChange={(event) =>
-                          updateSelectedProps({
-                            submitLabel: event.target.value,
-                          })
-                        }
-                      />
-                    </label>
-                    <div className="page-builder-form-fields-editor">
-                      <div className="page-builder-form-editor-title">
-                        <span>Kolom formulir</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const fields = Array.isArray(
-                              settingsBlock.props.fields,
-                            )
-                              ? settingsBlock.props.fields
-                              : [];
-                            const nextIndex = fields.length + 1;
-                            updateSelectedProps({
-                              fields: [
-                                ...fields,
-                                {
-                                  name: `kolom_${nextIndex}`,
-                                  label: `Kolom ${nextIndex}`,
-                                  type: "text",
-                                  required: false,
-                                },
-                              ],
-                            });
-                          }}
-                        >
-                          <Plus size={14} /> Tambah kolom
-                        </button>
-                      </div>
-                      {(Array.isArray(settingsBlock.props.fields)
-                        ? settingsBlock.props.fields
-                        : []
-                      ).map((field, index) => {
-                        const item = field as Record<string, unknown>;
-                        const fields = settingsBlock.props
-                          .fields as Record<string, unknown>[];
-                        const updateField = (
-                          patch: Record<string, unknown>,
-                        ) => {
-                          updateSelectedProps({
-                            fields: fields.map((entry, i) =>
-                              i === index
-                                ? { ...entry, ...patch }
-                                : entry,
-                            ),
-                          });
-                        };
-                        return (
-                          <div
-                            className="page-builder-form-field-row"
-                            key={String(item.name ?? index)}
-                          >
-                            <input
-                              aria-label={`Label kolom ${index + 1}`}
-                              value={String(item.label ?? "")}
-                              onChange={(event) =>
-                                updateField({ label: event.target.value })
-                              }
-                            />
-                            <select
-                              aria-label={`Jenis kolom ${index + 1}`}
-                              value={String(item.type ?? "text")}
-                              onChange={(event) =>
-                                updateField({ type: event.target.value })
-                              }
-                            >
-                              <option value="text">Teks</option>
-                              <option value="email">Email</option>
-                              <option value="tel">Telepon</option>
-                              <option value="textarea">
-                                Pesan panjang
-                              </option>
-                            </select>
-                            <label className="page-builder-required-toggle">
-                              <input
-                                type="checkbox"
-                                checked={item.required === true}
-                                onChange={(event) =>
-                                  updateField({
-                                    required: event.target.checked,
-                                  })
-                                }
-                              />
-                              Wajib
-                            </label>
-                            <button
-                              type="button"
-                              aria-label={`Hapus kolom ${index + 1}`}
-                              onClick={() =>
-                                updateSelectedProps({
-                                  fields: fields.filter(
-                                    (_, i) => i !== index,
-                                  ),
-                                })
-                              }
-                            >
-                              <X size={14} />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
                 {settingsBlock.component === "line" && (
                   <label>
                     Gaya garis
@@ -428,7 +255,7 @@ export function SectionSettingsDialog({
                 <label>
                   Mode warna section
                   <select
-                    value={settingsSection.themeMode ?? "auto"}
+                    value={getSectionThemeMode(settingsSection)}
                     onChange={(event) =>
                       setSectionStyle({
                         themeMode: event.target.value as "auto" | "manual",
@@ -440,109 +267,73 @@ export function SectionSettingsDialog({
                   </select>
                   <small className="page-builder-settings-note">
                     Mode otomatis mengikuti tema terang atau gelap pengunjung.
-                    Warna tetap memakai pilihan di tab Background dan Color.
+                    Pilih warna tetap untuk mengatur latar dan warna teks section.
                   </small>
                 </label>
+                {getSectionThemeMode(settingsSection) === "manual" && (
+                  <>
+                    <label className="page-builder-color-control">
+                      <span>Warna latar section</span>
+                      <input
+                        type="color"
+                        value={settingsSection.backgroundColor ?? "#ffffff"}
+                        onChange={(event) =>
+                          setSectionStyle({
+                            themeMode: "manual",
+                            backgroundColor: event.target.value,
+                          })
+                        }
+                      />
+                      <code>{settingsSection.backgroundColor ?? "#ffffff"}</code>
+                    </label>
+                    <label className="page-builder-color-control">
+                      <span>Warna teks section</span>
+                      <input
+                        type="color"
+                        value={settingsSection.color ?? "#263238"}
+                        onChange={(event) =>
+                          setSectionStyle({
+                            themeMode: "manual",
+                            color: event.target.value,
+                          })
+                        }
+                      />
+                      <code>{settingsSection.color ?? "#263238"}</code>
+                    </label>
+                  </>
+                )}
                 <p className="page-builder-settings-note">
-                  Layout {layoutMode === "mobile" ? "mobile" : "desktop"}{" "}
-                  memiliki jumlah baris minimum sendiri. Konten dapat
-                  memperpanjang section.
+                  Konten dapat memperpanjang section melewati jumlah baris
+                  minimum.
                 </p>
-                <label>
-                  Row Count ·{" "}
-                  {layoutMode === "mobile" ? "Mobile" : "Desktop"}
-                  <input
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={Math.max(
-                      layoutMode === "mobile"
-                        ? settingsSection.mobileMinRows
-                        : settingsSection.minRows,
-                      sectionContentRows(settingsSection, layoutMode),
-                    )}
-                    onChange={(event) =>
-                      changeSectionRows(
-                        settingsSection.id,
-                        Number(event.target.value) || 1,
-                      )
-                    }
-                  />
-                </label>
+                {layoutMode === "mobile" && (
+                  <>
+                    <label>
+                      Jumlah baris minimum · Mobile
+                      <input
+                        type="number"
+                        min={1}
+                        max={200}
+                        value={Math.max(
+                          settingsSection.mobileMinRows,
+                          sectionContentRows(settingsSection, layoutMode),
+                        )}
+                        onChange={(event) =>
+                          changeSectionRows(
+                            settingsSection.id,
+                            Number(event.target.value) || 1,
+                          )
+                        }
+                      />
+                    </label>
+                  </>
+                )}
               </>
             )}
-            {!isFormBlock && (
-              <label>
-                Padding section
-                <select
-                  value={settingsSection.padding ?? 13}
-                  onChange={(event) =>
-                    setSectionStyle({
-                      padding: Number(event.target.value) as 13 | 26 | 39,
-                    })
-                  }
-                >
-                  <option value={13}>13 px, 1 gap</option>
-                  <option value={26}>26 px, 2 gap</option>
-                  <option value={39}>39 px, 3 gap</option>
-                </select>
-              </label>
-            )}
-          </div>
-        )}
-        {!isFormBlock && settingsTab === "background" && (
-          <div className="page-builder-settings-fields">
-            {settingsSection.themeMode === "auto" && (
-              <p className="page-builder-settings-note">
-                Section sedang mengikuti tema website. Pilih “Warna tetap” di
-                tab Design untuk mengatur warna sendiri.
-              </p>
-            )}
-            <label className="page-builder-color-control">
-              <span>Warna latar section</span>
-              <input
-                type="color"
-                value={settingsSection.backgroundColor ?? "#ffffff"}
-                disabled={settingsSection.themeMode === "auto"}
-                onChange={(event) =>
-                  setSectionStyle({
-                    themeMode: "manual",
-                    backgroundColor: event.target.value,
-                  })
-                }
-              />
-              <code>{settingsSection.backgroundColor ?? "#ffffff"}</code>
-            </label>
-          </div>
-        )}
-        {!isFormBlock && settingsTab === "color" && (
-          <div className="page-builder-settings-fields">
-            {settingsSection.themeMode === "auto" && (
-              <p className="page-builder-settings-note">
-                Section sedang mengikuti tema website. Pilih “Warna tetap” di
-                tab Design untuk mengatur warna sendiri.
-              </p>
-            )}
-            <label className="page-builder-color-control">
-              <span>Warna teks section</span>
-              <input
-                type="color"
-                value={settingsSection.color ?? "#263238"}
-                disabled={settingsSection.themeMode === "auto"}
-                onChange={(event) =>
-                  setSectionStyle({
-                    themeMode: "manual",
-                    color: event.target.value,
-                  })
-                }
-              />
-              <code>{settingsSection.color ?? "#263238"}</code>
-            </label>
-          </div>
-        )}
+        </div>
       </div>
 
-      {settingsTab === "design" && settingsBlock && (
+      {settingsBlock && (
         <footer className="page-builder-dialog-footer">
           <button
             type="button"

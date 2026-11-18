@@ -26,11 +26,6 @@ export class ProductsController {
     return this.productsService.findPublishedGrouped();
   }
 
-  @Get('category-images')
-  findCategoryImages() {
-    return this.productsService.findCategoryImages();
-  }
-
   @Get('slug/:slug')
   findBySlug(@Param('slug') slug: string) {
     return this.productsService.findBySlug(slug);

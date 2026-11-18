@@ -8,6 +8,8 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  StreamableFile,
   UploadedFile,
   UploadedFiles,
   UseGuards,
@@ -24,6 +26,8 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { MAX_FILE_SIZE } from './media.constants';
+import { createReadStream } from 'fs';
+import type { Response } from 'express';
 
 @Controller('media')
 @UseGuards(JwtAuthGuard)
@@ -102,15 +106,34 @@ export class MediaController {
     return this.mediaService.findOne(id);
   }
 
+  @Get(':id/usage')
+  getUsage(@Param('id') id: string) {
+    return this.mediaService.getUsage(id);
+  }
+
+  @Get(':id/original')
+  async getOriginal(
+    @Param('id') id: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const original = await this.mediaService.getOriginalPath(id);
+    response.setHeader(
+      'Content-Disposition',
+      `attachment; filename*=UTF-8''${encodeURIComponent(original.filename)}`,
+    );
+    response.setHeader('Content-Type', 'application/octet-stream');
+    return new StreamableFile(createReadStream(original.path));
+  }
+
   @Patch(':id')
-  updateAlt(@Param('id') id: string, @Body() dto: UpdateMediaDto) {
-    return this.mediaService.updateAlt(id, dto.alt);
+  update(@Param('id') id: string, @Body() dto: UpdateMediaDto) {
+    return this.mediaService.updateMetadata(id, dto);
   }
 
   @Delete(':id')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
-  remove(@Param('id') id: string) {
-    return this.mediaService.remove(id);
+  remove(@Param('id') id: string, @Query('paksa') paksa?: string) {
+    return this.mediaService.remove(id, paksa === 'true');
   }
 }

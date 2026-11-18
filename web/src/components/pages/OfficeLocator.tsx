@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowUpRight, Clock3, MapPin, Navigation } from "lucide-react";
+import TopographicLines from "../home/TopographicLines";
 import type { OfficeLocationData } from "./office-locations";
 import styles from "./OfficeLocator.module.css";
 
@@ -66,8 +67,9 @@ export function OfficeLocator({
       </header>
 
       <div className={styles.locator}>
-        <nav className={styles.locationList} aria-label="Pilih kantor">
+        <nav className={styles.locationList} aria-label="Lokasi kantor">
           <h3>Lokasi kantor</h3>
+          <p className={styles.locationHint}>Pilih kantor untuk melihat peta dan informasi layanan.</p>
           <div className={styles.locationOptions}>
             {locations.map((office) => {
               const selected = office.id === activeOffice.id;
@@ -93,7 +95,6 @@ export function OfficeLocator({
 
         <div className={styles.mapColumn}>
           <iframe
-            key={activeOffice.id}
             className={styles.mapFrame}
             src={mapsEmbedUrl(activeOffice)}
             title={`Peta lokasi ${activeOffice.name}`}
@@ -103,6 +104,11 @@ export function OfficeLocator({
           />
 
           <div className={styles.officeDetails} aria-live="polite">
+            <TopographicLines
+              className={styles.officeContour}
+              seed={activeOffice.id}
+              variant="field"
+            />
             <div className={styles.officeCopy}>
               <h3>{activeOffice.name}</h3>
               <address>{activeOffice.address}</address>
@@ -115,17 +121,18 @@ export function OfficeLocator({
             </div>
             <div className={styles.officeActions}>
               {preview ? (
-                <span className={styles.officeAction}>
+                <span className={`${styles.officeAction} ${styles.officeActionPrimary}`}>
                   <Navigation size={16} aria-hidden="true" />
                   Petunjuk arah
                   <ArrowUpRight size={15} aria-hidden="true" />
                 </span>
               ) : (
                 <a
-                  className={styles.officeAction}
+                  className={`${styles.officeAction} ${styles.officeActionPrimary}`}
                   href={mapLink}
                   target="_blank"
                   rel="noreferrer"
+                  aria-label={`Petunjuk arah ke ${activeOffice.name}`}
                 >
                   <Navigation size={16} aria-hidden="true" />
                   Petunjuk arah
@@ -133,16 +140,17 @@ export function OfficeLocator({
                 </a>
               )}
               {whatsapp && (preview ? (
-                <span className={styles.officeAction}>
+                <span className={`${styles.officeAction} ${styles.officeActionSecondary}`}>
                   Hubungi via WhatsApp
                   <ArrowUpRight size={15} aria-hidden="true" />
                 </span>
               ) : (
                 <a
-                  className={styles.officeAction}
+                  className={`${styles.officeAction} ${styles.officeActionSecondary}`}
                   href={whatsapp}
                   target="_blank"
                   rel="noreferrer"
+                  aria-label={`Hubungi ${activeOffice.name} via WhatsApp`}
                 >
                   Hubungi via WhatsApp
                   <ArrowUpRight size={15} aria-hidden="true" />

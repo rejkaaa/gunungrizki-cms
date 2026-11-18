@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { Code2, Eye } from 'lucide-react';
 import { toast } from 'sonner';
-import { editorExtensions } from './extensions';
+import { articleEditorExtensions, editorExtensions } from './extensions';
 import { EditorToolbar } from './EditorToolbar';
 import { MediaDialog } from '@/components/media/FeaturedImagePicker';
 import { mediaUrl } from '@/features/media/useMedia';
@@ -10,20 +10,21 @@ import { mediaUrl } from '@/features/media/useMedia';
 type Props = {
   value: string;
   onChange: (html: string) => void;
+  enableImageAlignment?: boolean;
 };
 
-export function RichTextEditor({ value, onChange }: Props) {
+export function RichTextEditor({ value, onChange, enableImageAlignment = false }: Props) {
   const [modeHtml, setModeHtml] = useState(false);
   const [htmlMentah, setHtmlMentah] = useState('');
   const [bukaMedia, setBukaMedia] = useState(false);
 
   const editor = useEditor({
-    extensions: editorExtensions,
+    extensions: enableImageAlignment ? articleEditorExtensions : editorExtensions,
     content: value,
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
       attributes: {
-        class: 'prose-editor min-h-[360px] px-4 py-3 outline-none',
+        class: `prose-editor min-h-[360px] px-4 py-3 outline-none${enableImageAlignment ? ' article-content-editor' : ''}`,
       },
     },
   });
@@ -88,6 +89,7 @@ export function RichTextEditor({ value, onChange }: Props) {
         <>
           <EditorToolbar
             editor={editor}
+            enableImageAlignment={enableImageAlignment}
             onSisipGambar={() => setBukaMedia(true)}
           />
           <EditorContent editor={editor} />

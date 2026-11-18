@@ -1,4 +1,8 @@
+import { useMemo } from "react";
+import { useQueries } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { PageLayoutRenderer } from "@public/components/pages/PageLayoutRenderer";
+import type { ArticleFeedResult } from "@public/components/pages/ArticleFeed";
 import { mediaUrl } from "@/features/media/useMedia";
 import type { PageLayoutData } from "@/features/pages/page-layout";
 import { pagePdfAssetUrl } from "@/features/pages/usePageAssets";
@@ -12,6 +16,44 @@ export function PublicPagePreview({
   mobile: boolean;
   theme: "light" | "dark";
 }) {
+  const categorySlugs = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          layout.sections.flatMap((section) =>
+            section.blocks
+              .filter((block) => block.component === "article-feed")
+              .map((block) =>
+                typeof block.props.categorySlug === "string"
+                  ? block.props.categorySlug.trim()
+                  : "",
+              )
+              .filter(Boolean),
+          ),
+        ),
+      ),
+    [layout],
+  );
+  const feedQueries = useQueries({
+    queries: categorySlugs.map((categorySlug) => ({
+      queryKey: ["page-builder-preview-article-feed", categorySlug],
+      staleTime: 60_000,
+      queryFn: async () => {
+        const response = await api.get<Exclude<ArticleFeedResult, null | undefined>>(
+          "/posts/search",
+          { params: { kategori: categorySlug, firstPageSize: 4 } },
+        );
+        return response.data;
+      },
+    })),
+  });
+  const articleFeeds = Object.fromEntries(
+    categorySlugs.map((categorySlug, index) => {
+      const query = feedQueries[index];
+      return [categorySlug, query.data ?? (query.isError ? null : undefined)];
+    }),
+  ) as Record<string, ArticleFeedResult>;
+
   return (
     <div className="page-builder-preview-stage">
       <div
@@ -26,6 +68,7 @@ export function PublicPagePreview({
               mediaUrl={mediaUrl}
               pdfAssetUrl={pagePdfAssetUrl}
               preview
+              articleFeeds={articleFeeds}
             />
           </div>
         </div>

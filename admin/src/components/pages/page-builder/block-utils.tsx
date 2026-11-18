@@ -9,6 +9,7 @@ import {
   Megaphone,
   MapPin,
   Minus,
+  Newspaper,
   Shapes,
   Type,
   Video,
@@ -112,6 +113,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       href: "",
       buttonStyle: "primary",
       buttonLayout: "fill",
+      fontSize: 12,
       opacity: 100,
       rotation: 0,
       scaleX: 100,
@@ -134,7 +136,15 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     width: 16,
     height: 9,
     minWidth: 1,
-    props: { url: "" },
+    props: {
+      url: "",
+      borderRadiusMode: "all",
+      borderRadius: 0,
+      borderRadiusTopLeft: 0,
+      borderRadiusTopRight: 0,
+      borderRadiusBottomRight: 0,
+      borderRadiusBottomLeft: 0,
+    },
   },
   {
     type: "pdf-viewer",
@@ -265,6 +275,20 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       message: "Hubungi layanan kami jika Anda membutuhkan informasi lebih lanjut.",
       href: "",
       actionLabel: "Hubungi kami",
+    },
+  },
+  {
+    type: "article-feed",
+    label: "Daftar artikel kategori",
+    description: "Tampilkan artikel terbit terbaru dari kategori CMS.",
+    icon: Newspaper,
+    width: 24,
+    height: 19,
+    minWidth: 8,
+    props: {
+      categorySlug: "",
+      title: "Artikel terbaru",
+      description: "",
     },
   },
   {
@@ -600,27 +624,28 @@ export function BorderRadiusControl({
 
   return (
     <fieldset className="page-builder-radius-control">
-      <legend>Corner Radius</legend>
+      <legend className="page-builder-radius-visually-hidden">Radius sudut</legend>
       <div
         className="page-builder-radius-modes"
         role="group"
-        aria-label="Corner radius mode"
+        aria-label="Mode radius sudut"
       >
         <button
           type="button"
           className="page-builder-radius-mode-button"
-          aria-label="All corners"
-          title="All corners"
+          aria-label="Radius seragam"
+          title="Radius seragam"
           aria-pressed={!custom}
           onClick={() => onChange({ borderRadiusMode: "all" })}
         >
           <CornerRadiusModeIcon mode="all" />
+          <span>Seragam</span>
         </button>
         <button
           type="button"
           className="page-builder-radius-mode-button"
-          aria-label="Each corner"
-          title="Each corner"
+          aria-label="Atur per sudut"
+          title="Atur per sudut"
           aria-pressed={custom}
           onClick={() =>
             onChange({
@@ -635,11 +660,12 @@ export function BorderRadiusControl({
           }
         >
           <CornerRadiusModeIcon mode="custom" />
+          <span>Per sudut</span>
         </button>
       </div>
       {!custom ? (
-        <label className="page-builder-radius-label">
-          All Corner
+        <label className="page-builder-radius-label page-builder-radius-uniform">
+          <span>Semua sudut</span>
           <span className="page-builder-radius-input-wrap">
             <input
               type="number"
@@ -647,6 +673,7 @@ export function BorderRadiusControl({
               max={96}
               step={1}
               value={allRadius}
+              aria-label="Radius semua sudut dalam pixel"
               onChange={(event) =>
                 updateRadius("borderRadius", event.target.value)
               }
@@ -658,7 +685,7 @@ export function BorderRadiusControl({
         <div className="page-builder-radius-corners">
           {BORDER_RADIUS_CORNERS.map(({ key, label, position }) => (
             <label
-              className="page-builder-radius-label"
+              className="page-builder-radius-label page-builder-radius-corner-field"
               key={key}
               title={label}
             >
@@ -679,7 +706,7 @@ export function BorderRadiusControl({
           ))}
         </div>
       )}
-      <small>Between 0–96 px.</small>
+      <small>Batas radius 0–96 px.</small>
     </fieldset>
   );
 }

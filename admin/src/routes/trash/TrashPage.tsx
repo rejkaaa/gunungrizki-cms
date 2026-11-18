@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -14,6 +15,7 @@ import {
   type TrashItem,
   type TrashTab,
 } from "@/lib/api";
+import styles from "./TrashPage.module.css";
 
 const TABS: { key: TrashTab; label: string }[] = [
   { key: "posts", label: "Artikel" },
@@ -42,16 +44,14 @@ function sisaHari(iso: string) {
 }
 
 export function TrashPage() {
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const confirm = useConfirm();
   const [tab, setTab] = useState<TrashTab>("posts");
-  const [items, setItems] = useState<TrashItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  async function loadItems() {
-    setLoading(true);
-
-    try {
+  const [processingId, setProcessingId] = useState<string | null>(null);
+  const trashQuery = useQuery({
+    queryKey: ["trash", tab],
+    queryFn: async () => {
       const response = await (
         tab === "posts"
           ? getTrashPosts()
@@ -61,141 +61,203 @@ export function TrashPage() {
               ? getTrashProducts()
               : getTrashDocuments()
       );
-
-      setItems(response.data);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadItems();
-  }, [tab]);
+      return response.data;
+    },
+  });
+  const items = trashQuery.data ?? [];
+  const loading = trashQuery.isLoading;
+  const loadError = trashQuery.isError ? getApiErrorMessage(trashQuery.error) : "";
 
   async function pulihkan(id: string) {
+    setProcessingId(id);
     try {
       await restoreTrashItem(tab, id);
-      setItems((prev) => prev.filter((item) => item.id !== id));
+      queryClient.setQueryData<TrashItem[]>(["trash", tab], (current) =>
+        (current ?? []).filter((item) => item.id !== id),
+      );
       toast.success("Item berhasil dipulihkan");
     } catch (error) {
       toast.error(getApiErrorMessage(error));
+    } finally {
+      setProcessingId(null);
     }
   }
 
   async function hapusPermanen(item: TrashItem) {
-    if (user?.role !== "ADMIN") return;
+    if (user?.role !== "ADMIN" || processingId) return;
 
     const nama = item.title ?? item.name ?? item.filename ?? "item ini";
     const setuju = await confirm({
       judul: "Hapus permanen?",
-      pesan: `\"${nama}\" akan dihapus permanen dan tidak dapat dipulihkan.`,
+      pesan: `“${nama}” akan dihapus permanen dan tidak dapat dipulihkan.`,
       teksSetuju: "Hapus permanen",
       berbahaya: true,
     });
 
     if (!setuju) return;
 
+    setProcessingId(item.id);
     try {
       await permanentlyDeleteTrashItem(tab, item.id);
-      setItems((prev) => prev.filter((value) => value.id !== item.id));
+      if (tab === "documents") {
+        queryClient.invalidateQueries({ queryKey: ["document-categories"] });
+        queryClient.invalidateQueries({ queryKey: ["documents"] });
+      }
+      queryClient.setQueryData<TrashItem[]>(["trash", tab], (current) =>
+        (current ?? []).filter((value) => value.id !== item.id),
+      );
       toast.success("Item dihapus permanen");
     } catch (error) {
       toast.error(getApiErrorMessage(error));
+    } finally {
+      setProcessingId(null);
     }
   }
 
   return (
-    <section className="p-8">
-      <div className="mb-6">
-        <h1 className="text-xl font-semibold text-slate-800">
-          Tempat Sampah
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Item akan dihapus permanen setelah 30 hari.
-        </p>
-      </div>
+    <div className={styles.page}>
+      <div className={styles.workspace}>
+        <header className={styles.header}>
+          <div className={styles.headerCopy}>
+            <h1>Tempat sampah</h1>
+            <p>Pulihkan konten yang terhapus sebelum masa simpannya berakhir.</p>
+          </div>
+          <aside className={styles.retention} aria-label="Masa simpan item">
+            <span className={styles.retentionIcon} aria-hidden="true"><Clock3 size={18} /></span>
+            <span className={styles.retentionCopy}>
+              <strong>30 <span>hari</span></strong>
+              <span>masa simpan sebelum dihapus otomatis</span>
+            </span>
+          </aside>
+        </header>
 
-      <div className="mb-5 flex flex-wrap gap-2">
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setTab(item.key)}
-            className={`rounded-md px-4 py-2 text-sm font-medium ${
-              tab === item.key
-                ? "bg-brand-600 text-white"
-                : "border border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+        <nav className={styles.tabs} role="tablist" aria-label="Jenis item terhapus">
+          {TABS.map((item) => (
+            <button
+              key={item.key}
+              id={`trash-tab-${item.key}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.key}
+              aria-controls="trash-panel"
+              onClick={() => setTab(item.key)}
+              className={styles.tab}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
 
-      {loading && (
-        <p className="text-sm text-slate-500">Memuat tempat sampah...</p>
-      )}
+        <section
+          id="trash-panel"
+          className={styles.directory}
+          role="tabpanel"
+          aria-labelledby={`trash-tab-${tab}`}
+          aria-busy={loading}
+        >
+          <div className={styles.listHeader}>
+            <div className={styles.listHeading}>
+              <span className={styles.listIcon} aria-hidden="true"><Trash2 size={17} /></span>
+              <div>
+                <h2>{TABS.find((item) => item.key === tab)?.label}</h2>
+                <p>Item terhapus akan dihapus otomatis setelah 30 hari.</p>
+              </div>
+            </div>
+            {!loading && !loadError && <span className={styles.resultCount}>{items.length} item</span>}
+          </div>
 
-      {!loading && items.length === 0 && (
-        <p className="rounded-lg border border-dashed border-slate-300 p-12 text-center text-slate-500">
-          Tidak ada item di tempat sampah.
-        </p>
-      )}
+          {loading && (
+            <div className={styles.loadingState} role="status">
+              <span className={styles.spinner} aria-hidden="true" />
+              Memuat tempat sampah…
+            </div>
+          )}
 
-      {!loading && items.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="divide-y divide-slate-100">
-            {items.map((item) => {
-              const nama = item.title ?? item.name ?? item.filename ?? "-";
+          {!loading && loadError && (
+            <div className={styles.errorState} role="alert">
+              <div>
+                <strong>Tempat sampah belum dapat dimuat</strong>
+                <p>{loadError}</p>
+              </div>
+              <button type="button" onClick={() => void trashQuery.refetch()} className={styles.retryButton}>Coba lagi</button>
+            </div>
+          )}
+          {!loading && !loadError && items.length === 0 && (
+            <div className={styles.emptyState}>
+              <span className={styles.emptyIcon} aria-hidden="true"><Trash2 size={22} /></span>
+              <h3>Tempat sampah kosong</h3>
+              <p>Item yang dihapus dari bagian ini akan muncul di sini.</p>
+            </div>
+          )}
 
-              return (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-4 p-4"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-slate-800">
-                      {nama}
-                    </p>
-                    {item.year && (
-                      <p className="text-sm text-slate-500">
-                        Tahun {item.year}
-                      </p>
-                    )}
-                    <p className="mt-1 text-xs text-slate-400">
-                      Dihapus {formatWaktu(item.deletedAt)} · tersisa {sisaHari(item.deletedAt)} hari
-                    </p>
-                  </div>
+          {!loading && !loadError && items.length > 0 && (
+            <ul className={styles.itemList}>
+              {items.map((item) => {
+                const nama = item.title ?? item.name ?? item.filename ?? "Tanpa judul";
+                const hariTersisa = sisaHari(item.deletedAt);
+                const persenTersisa = Math.max(0, Math.min(100, Math.round((hariTersisa / 30) * 100)));
+                const sedangDiproses = processingId === item.id;
 
-                  <div className="flex shrink-0 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => pulihkan(item.id)}
-                      className="flex items-center gap-1.5 rounded-md border border-emerald-200 px-3 py-2 text-sm text-emerald-700 hover:bg-emerald-50"
-                    >
-                      <RotateCcw size={15} />
-                      Pulihkan
-                    </button>
-
-                    {user?.role === "ADMIN" && (
+                return (
+                  <li key={item.id} className={styles.itemRow}>
+                    <span className={styles.itemIcon} aria-hidden="true"><Trash2 size={18} /></span>
+                    <div className={styles.itemMain}>
+                      <div className={styles.itemTitleLine}>
+                        <strong className={styles.itemTitle} title={nama}>{nama}</strong>
+                        <span className={styles.typeTag}>{TABS.find((entry) => entry.key === tab)?.label}</span>
+                      </div>
+                      <div className={styles.itemMeta}>
+                        {item.year && <span>Tahun {item.year}</span>}
+                        <span>Dihapus {formatWaktu(item.deletedAt)}</span>
+                      </div>
+                      <div className={styles.retentionMeter}>
+                        <span
+                          className={styles.meterTrack}
+                          role="progressbar"
+                          aria-label={`${hariTersisa} hari masa simpan tersisa`}
+                          aria-valuemin={0}
+                          aria-valuemax={30}
+                          aria-valuenow={hariTersisa}
+                        >
+                          <span
+                            className={hariTersisa <= 3 ? styles.meterUrgent : styles.meterFill}
+                            style={{ width: `${persenTersisa}%` }}
+                          />
+                        </span>
+                        <span className={hariTersisa <= 3 ? styles.daysUrgent : styles.daysRemaining}>
+                          {hariTersisa === 0 ? "Masa simpan berakhir" : `${hariTersisa} hari tersisa`}
+                        </span>
+                      </div>
+                    </div>
+                    <div className={styles.itemActions}>
                       <button
                         type="button"
-                        onClick={() => hapusPermanen(item)}
-                        className="flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                        onClick={() => pulihkan(item.id)}
+                        disabled={Boolean(processingId)}
+                        className={styles.restoreButton}
                       >
-                        <Trash2 size={15} />
-                        Hapus permanen
+                        <RotateCcw size={15} aria-hidden="true" />
+                        {sedangDiproses ? "Memproses…" : "Pulihkan"}
                       </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </section>
+                      {user?.role === "ADMIN" && (
+                        <button
+                          type="button"
+                          onClick={() => hapusPermanen(item)}
+                          disabled={Boolean(processingId)}
+                          className={styles.deleteButton}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                          Hapus permanen
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }

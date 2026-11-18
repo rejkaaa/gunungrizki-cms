@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
 import { HeaderMenuPosition, PostStatus } from '@prisma/client';
@@ -44,6 +45,7 @@ export class CreatePageDto {
 
   @IsOptional()
   @IsInt()
+  @Min(1)
   order?: number;
 
   @IsOptional()

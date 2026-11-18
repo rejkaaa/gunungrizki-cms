@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { getApiErrorMessage } from "@/lib/api";
+import ContourArt from "@public/components/home/ContourArt";
+import brandLogo from "@public/assets/logonama_warna.png";
+import styles from "./LoginPage.module.css";
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -14,7 +17,7 @@ export function LoginPage() {
 
   if (user) return <Navigate to="/" replace />;
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     setSubmitting(true);
@@ -30,53 +33,80 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-8 shadow-sm"
-      >
-        <h1 className="text-lg font-semibold text-slate-800">
-          Pengelola Konten
-        </h1>
-        <p className="mb-6 text-sm text-slate-500">BPR Gunung Rizki</p>
-
-        {error && (
-          <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-
-        <label className="mb-1 block text-sm font-medium text-slate-700">
-          Email
-        </label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          autoFocus
-          className="mb-4 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+    <main className={styles.page} data-ui="login">
+      <section className={styles.brandPanel} aria-hidden="true">
+        <ContourArt
+          viewBox="0 0 1600 900"
+          align="xMaxYMid slice"
+          cx={1300}
+          cy={430}
+          count={28}
+          step={34}
+          r0={40}
+          phase={0.9}
+          sx={1.25}
+          highlight={[9, 17]}
+          className={styles.contours}
         />
+      </section>
 
-        <label className="mb-1 block text-sm font-medium text-slate-700">
-          Kata sandi
-        </label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          className="mb-6 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-        />
+      <section className={styles.loginPanel} aria-label="Masuk ke CMS">
+        <div className={styles.loginStack}>
+          <img
+            className={styles.logo}
+            src={brandLogo}
+            alt="BPR Gunung Rizki"
+            width={198}
+            height={33}
+          />
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-md bg-brand-600 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
-        >
-          {submitting ? "Masuk..." : "Masuk"}
-        </button>
-      </form>
-    </div>
+          <form className={styles.card} onSubmit={handleSubmit}>
+            <header className={styles.cardHeader}>
+              <h1>Pengelola Konten</h1>
+              <p>BPR Gunung Rizki</p>
+            </header>
+
+            {error && (
+              <p className={styles.error} role="alert" aria-live="polite">
+                {error}
+              </p>
+            )}
+
+            <div className={styles.fields}>
+              <div className={styles.field}>
+                <label htmlFor="login-email">Email</label>
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoFocus
+                />
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="login-password">Kata sandi</label>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <button className={styles.submit} type="submit" disabled={submitting}>
+              {submitting ? "Masuk..." : "Masuk"}
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
   );
 }

@@ -9,6 +9,11 @@ export type Post = {
   metaTitle: string | null;
   metaDescription: string | null;
   content: string;
+  categoryId: string | null;
+  featuredImageId: string | null;
+  featuredImageFocalX: number;
+  featuredImageFocalY: number;
+  ogImageId: string | null;
   status: "DRAFT" | "PUBLISHED";
   publishedAt: string | null;
   createdAt: string;
@@ -18,6 +23,30 @@ export type Post = {
   category: { id: string; name: string; slug: string } | null;
   updatedAt: string;
   gallery?: { order: number; media: Media }[];
+  workingDraft?: PostWorkingDraft | null;
+};
+
+export type PostWorkingDraft = {
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  content: string;
+  categoryId: string | null;
+  featuredImageId: string | null;
+  featuredImageFocalX: number;
+  featuredImageFocalY: number;
+  ogImageId: string | null;
+  status?: "DRAFT" | "PUBLISHED";
+  publishedAt?: string | null;
+  scheduledAt: string | null;
+  updatedAt: string;
+  updatedBy: { id: string; name: string } | null;
+  featuredImage: Media | null;
+  ogImage: Media | null;
+  category: { id: string; name: string; slug: string } | null;
+  gallery: { order: number; media: Media }[];
 };
 
 export type Media = {
@@ -25,6 +54,11 @@ export type Media = {
   filename: string;
   storedName: string;
   alt: string | null;
+  title?: string | null;
+  caption?: string | null;
+  credit?: string | null;
+  tags?: string[];
+  mimeType?: string;
   width: number | null;
   height: number | null;
   size?: number;
@@ -43,18 +77,52 @@ export type PostPayload = {
   ogImageId?: string | null;
 };
 
-export function usePosts(page: number, categoryId?: string) {
+export function usePosts(
+  page: number,
+  categoryId?: string,
+  search = "",
+  view = "ALL",
+  enabled = true,
+) {
   return useQuery({
-    queryKey: ["posts", page, categoryId],
+    queryKey: ["posts", "admin", page, categoryId, search, view],
     queryFn: async () => {
-      const res = await api.get("/posts", {
-        params: { page, limit: 10, categoryId: categoryId || undefined },
+      const res = await api.get("/posts/admin", {
+        params: {
+          page,
+          limit: 20,
+          categoryId: categoryId || undefined,
+          q: search || undefined,
+          view,
+        },
+      });
+      return res.data as {
+        data: Post[];
+        meta: {
+          page: number;
+          total: number;
+          totalPages: number;
+          counts: { all: number; published: number; draft: number; scheduled: number };
+        };
+      };
+    },
+    enabled,
+  });
+}
+
+export function useTrashPosts(page: number, categoryId?: string, search = "", enabled = true) {
+  return useQuery({
+    queryKey: ["posts", "trash", page, categoryId, search],
+    queryFn: async () => {
+      const res = await api.get("/posts/trash", {
+        params: { page, limit: 20, categoryId: categoryId || undefined, q: search || undefined },
       });
       return res.data as {
         data: Post[];
         meta: { page: number; total: number; totalPages: number };
       };
     },
+    enabled,
   });
 }
 
@@ -77,6 +145,92 @@ export function useCreatePost() {
       const res = await api.post("/posts", payload);
       return res.data as Post;
     },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+}
+
+export function useCreateWorkingDraft() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await api.post("/posts/working-drafts");
+      return res.data as Post;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["posts", "admin"] }),
+  });
+}
+
+export type WorkingDraftPayload = {
+  title: string;
+  slug: string;
+  content: string;
+  excerpt: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  categoryId: string | null;
+  featuredImageId: string | null;
+  featuredImageFocalX: number;
+  featuredImageFocalY: number;
+  ogImageId: string | null;
+  galleryIds: string[];
+};
+
+export function useSavePostDraft(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: WorkingDraftPayload) => {
+      const res = await api.put(`/posts/${id}/draft`, payload);
+      return res.data as Post;
+    },
+    onSuccess: (post) => {
+      qc.setQueryData(["posts", id], post);
+      qc.invalidateQueries({ queryKey: ["posts", "admin"] });
+    },
+  });
+}
+
+export function usePublishPost(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => (await api.post(`/posts/${id}/publish`)).data as Post,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+}
+
+export function useSchedulePost(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (scheduledAt: string) =>
+      (await api.post(`/posts/${id}/schedule`, { scheduledAt })).data as Post,
+    onSuccess: (post) => {
+      qc.setQueryData(["posts", id], post);
+      qc.invalidateQueries({ queryKey: ["posts", "admin"] });
+    },
+  });
+}
+
+export function useCancelPostSchedule(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => (await api.delete(`/posts/${id}/schedule`)).data as Post,
+    onSuccess: (post) => {
+      qc.setQueryData(["posts", id], post);
+      qc.invalidateQueries({ queryKey: ["posts", "admin"] });
+    },
+  });
+}
+
+export function useBulkPostAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { ids: string[]; action: "PUBLISH" | "TRASH" | "RESTORE" }) =>
+      (await api.post("/posts/bulk", input)).data as { updated: number },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["posts"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });

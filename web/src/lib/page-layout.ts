@@ -1,4 +1,4 @@
-import type { Media } from "@/lib/api";
+import type { Media } from "./api";
 
 export type PageBlockType =
   | "heading"
@@ -17,7 +17,8 @@ export type PageBlockType =
   | "shape"
   | "accordion"
   | "feature-card"
-  | "callout";
+  | "callout"
+  | "article-feed";
 
 export type PageBlockProps = Record<string, unknown> & {
   media?: Media | null;

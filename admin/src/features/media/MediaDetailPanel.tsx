@@ -1,275 +1,246 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import axios from 'axios';
-import { X } from 'lucide-react';
-import { toast } from 'sonner';
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import axios from "axios";
+import { Download, ExternalLink, X } from "lucide-react";
+import { toast } from "sonner";
+import { api, getApiErrorMessage } from "@/lib/api";
+import { mediaUrl } from "./useMedia";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import type { Media } from "@/features/posts/usePosts";
 
-import { api } from '../../lib/api';
-import { getApiErrorMessage } from '../../lib/api';
-import { mediaUrl } from './useMedia';
-import { useConfirm } from '@/components/ui/ConfirmDialog';
-import type { Media } from '../posts/usePosts';
-
-type Pemakaian = { jenis: string; judul: string; peran: string; rute: string };
+type UsageItem = { jenis: string; judul: string; peran: string; rute: string };
+type FormData = { title: string; alt: string; caption: string; credit: string; tags: string };
 
 type Props = {
   media: Media;
   onClose: () => void;
-  onChanged: () => void; // dipanggil setelah alt disimpan / gambar dihapus (refresh grid)
+  onChanged: () => void;
 };
 
-const UKURAN = ['thumb', 'medium', 'large', 'full'] as const;
+const SIZE_OPTIONS = ["thumb", "medium", "large", "full"] as const;
 
-function urlUkuran(media: Media, ukuran: (typeof UKURAN)[number]) {
-  return ukuran === 'full' ? mediaUrl(media) : mediaUrl(media, ukuran);
+function imageUrl(media: Media, size: (typeof SIZE_OPTIONS)[number]) {
+  return size === "full" ? mediaUrl(media) : mediaUrl(media, size);
+}
+
+function formatBytes(size?: number) {
+  if (size == null) return "—";
+  return size < 1024 * 1024 ? `${(size / 1024).toFixed(0)} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
 export function MediaDetailPanel({ media, onClose, onChanged }: Props) {
-  const [alt, setAlt] = useState(media.alt ?? '');
-  const [pemakaian, setPemakaian] = useState<Pemakaian[]>([]);
-  const [memuatPakai, setMemuatPakai] = useState(true);
+  const [form, setForm] = useState<FormData>({ title: "", alt: "", caption: "", credit: "", tags: "" });
+  const [usage, setUsage] = useState<UsageItem[]>([]);
+  const [loadingUsage, setLoadingUsage] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const confirm = useConfirm();
 
-  // Sinkronkan field saat gambar yang dipilih berganti
   useEffect(() => {
-    setAlt(media.alt ?? '');
-  }, [media.id, media.alt]);
+    setForm({
+      title: media.title ?? "",
+      alt: media.alt ?? "",
+      caption: media.caption ?? "",
+      credit: media.credit ?? "",
+      tags: media.tags?.join(", ") ?? "",
+    });
+    setDirty(false);
+  }, [media.id, media.title, media.alt, media.caption, media.credit, media.tags]);
 
-  // Ambil daftar pemakaian (Bagian 2)
   useEffect(() => {
-    let batal = false;
-    setMemuatPakai(true);
-
-    api
-      .get(`/media/${media.id}/usage`)
-      .then((r) => {
-        if (!batal) setPemakaian(r.data.pemakaian);
-      })
-      .catch(() => {
-        if (!batal) setPemakaian([]);
-      })
-      .finally(() => {
-        if (!batal) setMemuatPakai(false);
-      });
-
-    return () => {
-      batal = true;
-    };
+    let cancelled = false;
+    setLoadingUsage(true);
+    api.get(`/media/${media.id}/usage`)
+      .then((response) => { if (!cancelled) setUsage(response.data.pemakaian ?? []); })
+      .catch(() => { if (!cancelled) setUsage([]); })
+      .finally(() => { if (!cancelled) setLoadingUsage(false); });
+    return () => { cancelled = true; };
   }, [media.id]);
 
-  // 2. Simpan teks alternatif (butuh PATCH /media/:id di backend)
-  async function simpanAlt() {
-    if (alt === (media.alt ?? '')) return; // tidak berubah, lewati
-    try {
-      await api.patch(`/media/${media.id}`, { alt });
-      toast.success('Teks alternatif disimpan');
-      onChanged();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err));
-    }
+  function change(field: keyof FormData, value: string) {
+    setForm((current) => ({ ...current, [field]: value }));
+    setDirty(true);
   }
 
-  // 5. Salin URL (fungsi dari panduan)
-  async function salinUrl(url: string) {
-    await navigator.clipboard.writeText(url);
-    toast.success('URL disalin');
-  }
-
-  // 6. Unduh berkas asli (endpoint terproteksi dari Bagian 1 — wajib lewat `api`)
-  async function unduhAsli() {
+  async function saveMetadata() {
+    setSaving(true);
     try {
-      const r = await api.get(`/media/${media.id}/original`, {
-        responseType: 'blob',
+      await api.patch(`/media/${media.id}`, {
+        title: form.title,
+        alt: form.alt,
+        caption: form.caption,
+        credit: form.credit,
+        tags: form.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
       });
-      const url = URL.createObjectURL(r.data);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = media.filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      toast.error('Berkas asli tidak tersedia');
+      setDirty(false);
+      toast.success("Informasi aset disimpan");
+      onChanged();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    } finally {
+      setSaving(false);
     }
   }
 
-  // 7. Hapus dengan alur konfirmasi 409 (Bagian 2.3)
-  async function hapusMedia() {
+  async function copyUrl(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("URL disalin");
+    } catch {
+      toast.error("URL tidak dapat disalin");
+    }
+  }
+
+  async function downloadOriginal() {
+    try {
+      const response = await api.get(`/media/${media.id}/original`, { responseType: "blob" });
+      const objectUrl = URL.createObjectURL(response.data);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = media.filename;
+      anchor.click();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      toast.error("Berkas asli tidak tersedia");
+    }
+  }
+
+  async function deleteMedia() {
     try {
       await api.delete(`/media/${media.id}`);
-      toast.success('Gambar dihapus');
+      toast.success("Aset dihapus");
       onChanged();
       onClose();
-    } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.status === 409) {
-        const data = err.response.data;
-
-        const daftar = data.pemakaian
-          .slice(0, 5)
-          .map((p: Pemakaian) => `• ${p.jenis}: ${p.judul} (${p.peran})`)
-          .join('\n');
-
-        const sisa =
-          data.pemakaian.length > 5
-            ? `\n...dan ${data.pemakaian.length - 5} lainnya`
-            : '';
-
-        const setuju = await confirm({
-          judul: 'Gambar sedang dipakai',
-          pesan: `Gambar ini dipakai di ${data.pemakaian.length} tempat:\n\n${daftar}${sisa}\n\nMenghapusnya akan membuat konten tersebut kehilangan gambar.`,
-          teksSetuju: 'Tetap hapus',
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        const items = (error.response.data.pemakaian ?? []) as UsageItem[];
+        const listing = items.slice(0, 5).map((item) => `• ${item.jenis}: ${item.judul} (${item.peran})`).join("\n");
+        const confirmed = await confirm({
+          judul: "Aset sedang digunakan",
+          pesan: `Aset ini digunakan di ${items.length} tempat:\n\n${listing}${items.length > 5 ? `\n…dan ${items.length - 5} lainnya` : ""}\n\nMenghapusnya dapat mengosongkan gambar pada konten tersebut.`,
+          teksSetuju: "Tetap hapus",
           berbahaya: true,
         });
-
-        if (!setuju) return;
-
+        if (!confirmed) return;
         try {
           await api.delete(`/media/${media.id}?paksa=true`);
-          toast.success('Gambar dihapus');
+          toast.success("Aset dihapus");
           onChanged();
           onClose();
-        } catch (err2) {
-          toast.error(getApiErrorMessage(err2));
+        } catch (deleteError) {
+          toast.error(getApiErrorMessage(deleteError));
         }
         return;
       }
-
-      toast.error(getApiErrorMessage(err));
+      toast.error(getApiErrorMessage(error));
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Overlay: klik untuk menutup */}
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-
-      {/* Drawer */}
-      <aside className="relative flex h-full w-full max-w-md flex-col overflow-y-auto bg-white shadow-xl">
-        <header className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-          <h3 className="text-base font-semibold">Detail Gambar</h3>
-          <button
-            onClick={onClose}
-            className="rounded p-1 hover:bg-slate-100"
-            aria-label="Tutup"
-          >
-            <X className="h-5 w-5" />
+    <div className="fixed inset-0 z-50 flex justify-end" role="presentation">
+      <button type="button" className="absolute inset-0 bg-black/35" onClick={onClose} aria-label="Tutup detail aset" />
+      <aside className="relative flex h-full w-full max-w-[440px] flex-col overflow-y-auto border-l border-slate-200 bg-white shadow-xl" aria-label="Informasi aset">
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
+          <div>
+            <p className="text-xs text-slate-500">Pustaka aset</p>
+            <h2 className="mt-0.5 text-base font-semibold text-slate-900">Detail aset</h2>
+          </div>
+          <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-md text-slate-600 hover:bg-slate-100" aria-label="Tutup">
+            <X size={17} />
           </button>
         </header>
 
-        <div className="space-y-6 p-4">
-          {/* 1. Pratinjau besar + tautan ke ukuran penuh */}
-          <a href={urlUkuran(media, 'full')} target="_blank" rel="noreferrer">
-            <img
-              src={urlUkuran(media, 'large')}
-              alt={media.alt ?? media.filename}
-              className="w-full rounded-lg object-contain"
-            />
-          </a>
-
-          {/* 2. Teks alternatif */}
-          <div>
-            <label className="block text-sm font-medium">Teks alternatif</label>
-            <textarea
-              value={alt}
-              onChange={(e) => setAlt(e.target.value)}
-              onBlur={simpanAlt}
-              rows={2}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            />
-            <p className="mt-1 text-xs text-slate-500">
-              Dibaca oleh pembaca layar dan mesin pencari. Jelaskan isi gambar
-              dalam satu kalimat.
-            </p>
+        <div className="grid gap-6 p-5">
+          <div className="overflow-hidden rounded-md bg-slate-50">
+            <a href={imageUrl(media, "full")} target="_blank" rel="noreferrer" aria-label="Buka gambar ukuran penuh">
+              <img src={imageUrl(media, "large")} alt={form.alt || media.filename} className="max-h-[300px] w-full object-contain" />
+            </a>
           </div>
 
-          {/* 3. Informasi teknis */}
-          <dl className="grid grid-cols-2 gap-y-1 text-sm">
-            <dt className="text-slate-500">Nama asli</dt>
-            <dd className="truncate">{media.filename}</dd>
+          <section className="grid gap-3" aria-labelledby="asset-information-title">
+            <div>
+              <h3 id="asset-information-title" className="text-sm font-semibold text-slate-900">Informasi gambar</h3>
+              <p className="mt-1 text-xs leading-5 text-slate-600">Metadata ini dipakai bersama saat aset digunakan di artikel, halaman, produk, atau slider.</p>
+            </div>
+            <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+              Judul aset
+              <input value={form.title} onChange={(event) => change("title", event.target.value)} maxLength={200} className="h-9 rounded-md border border-slate-300 px-3 text-sm font-normal outline-none focus:border-indigo-500" placeholder="Nama yang mudah dikenali" />
+            </label>
+            <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+              Teks alternatif
+              <textarea value={form.alt} onChange={(event) => change("alt", event.target.value)} maxLength={200} rows={2} className="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal outline-none focus:border-indigo-500" placeholder="Jelaskan isi gambar" />
+            </label>
+            <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+              Keterangan
+              <textarea value={form.caption} onChange={(event) => change("caption", event.target.value)} maxLength={2000} rows={2} className="rounded-md border border-slate-300 px-3 py-2 text-sm font-normal outline-none focus:border-indigo-500" placeholder="Keterangan untuk editor" />
+            </label>
+            <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+              Kredit / sumber
+              <input value={form.credit} onChange={(event) => change("credit", event.target.value)} maxLength={200} className="h-9 rounded-md border border-slate-300 px-3 text-sm font-normal outline-none focus:border-indigo-500" placeholder="Fotografer atau sumber" />
+            </label>
+            <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+              Tag
+              <input value={form.tags} onChange={(event) => change("tags", event.target.value)} className="h-9 rounded-md border border-slate-300 px-3 text-sm font-normal outline-none focus:border-indigo-500" placeholder="kantor, kegiatan, produk" />
+              <span className="font-normal text-slate-600">Pisahkan beberapa tag dengan koma.</span>
+            </label>
+            <button type="button" onClick={saveMetadata} disabled={!dirty || saving} className="h-9 rounded-md bg-[#2b388f] px-3 text-sm font-medium text-white hover:bg-[#222e7b] disabled:cursor-not-allowed disabled:opacity-50">
+              {saving ? "Menyimpan…" : "Simpan informasi"}
+            </button>
+          </section>
 
-            <dt className="text-slate-500">Dimensi</dt>
-            <dd>
-              {media.width} × {media.height}px
-            </dd>
-
-            <dt className="text-slate-500">Ukuran</dt>
-            <dd>{media.size ? `${(media.size / 1024).toFixed(0)} KB` : '—'}</dd>
-
-            <dt className="text-slate-500">Diunggah</dt>
-            <dd>
-              {media.createdAt
-                ? new Date(media.createdAt).toLocaleDateString('id-ID')
-                : '—'}
-            </dd>
-
-            <dt className="text-slate-500">Oleh</dt>
-            <dd>{media.uploadedBy?.name ?? '—'}</dd>
-          </dl>
-
-          {/* 4. Daftar pemakaian */}
-          <div>
-            <h4 className="mb-1 text-sm font-medium">
-              Dipakai di ({pemakaian.length})
-            </h4>
-            {memuatPakai ? (
-              <p className="text-sm text-slate-400">Memuat…</p>
-            ) : pemakaian.length === 0 ? (
-              <p className="text-sm text-slate-500">Belum dipakai di mana pun.</p>
+          <section className="border-t border-slate-200 pt-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-slate-900">Dipakai di</h3>
+              <span className="text-xs tabular-nums text-slate-600">{usage.length} penggunaan</span>
+            </div>
+            {loadingUsage ? <p className="text-xs text-slate-600">Memuat penggunaan aset…</p> : usage.length === 0 ? (
+              <p className="text-xs text-slate-600">Aset ini belum digunakan di konten mana pun.</p>
             ) : (
-              <ul className="space-y-1 text-sm">
-                {pemakaian.map((p, i) => (
-                  <li key={i}>
-                    <Link to={p.rute} className="text-brand-600 hover:underline">
-                      {p.judul}
-                    </Link>
-                    <span className="text-slate-400">
-                      {' '}
-                      — {p.jenis} ({p.peran})
-                    </span>
+              <ul className="divide-y divide-slate-100">
+                {usage.map((item, index) => (
+                  <li key={`${item.rute}-${item.peran}-${index}`} className="flex items-start justify-between gap-3 py-2.5 text-xs">
+                    <div className="min-w-0">
+                      <Link to={item.rute} onClick={onClose} className="block truncate font-medium text-[#2b388f] hover:underline">{item.judul}</Link>
+                      <span className="mt-0.5 block text-slate-600">{item.jenis} · {item.peran}</span>
+                    </div>
+                    <ExternalLink size={13} className="mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
                   </li>
                 ))}
               </ul>
             )}
-          </div>
+          </section>
 
-          {/* 5. Empat tautan ukuran + salin */}
-          <div>
-            <h4 className="mb-1 text-sm font-medium">Tautan langsung</h4>
-            <div className="space-y-1 text-sm">
-              {UKURAN.map((ukuran) => (
-                <div key={ukuran} className="flex items-center gap-2">
-                  <span className="w-16 capitalize text-slate-500">{ukuran}</span>
-                  <input
-                    readOnly
-                    value={urlUkuran(media, ukuran)}
-                    className="flex-1 truncate rounded border border-slate-200 px-2 py-1 text-xs"
-                    onFocus={(e) => e.target.select()}
-                  />
-                  <button
-                    onClick={() => salinUrl(urlUkuran(media, ukuran))}
-                    className="rounded bg-slate-100 px-2 py-1 text-xs hover:bg-slate-200"
-                  >
-                    Salin
-                  </button>
+          <section className="border-t border-slate-200 pt-4">
+            <h3 className="mb-2 text-sm font-semibold text-slate-900">Informasi berkas</h3>
+            <dl className="grid grid-cols-[95px_1fr] gap-x-3 gap-y-2 text-xs">
+              <dt className="text-slate-600">Nama asli</dt><dd className="truncate text-slate-800">{media.filename}</dd>
+              <dt className="text-slate-600">Dimensi</dt><dd className="text-slate-800">{media.width && media.height ? `${media.width} × ${media.height}px` : "—"}</dd>
+              <dt className="text-slate-600">Ukuran</dt><dd className="text-slate-800">{formatBytes(media.size)}</dd>
+              <dt className="text-slate-600">Format</dt><dd className="text-slate-800">{media.mimeType ?? "image/webp"}</dd>
+              <dt className="text-slate-600">Diunggah</dt><dd className="text-slate-800">{media.createdAt ? new Date(media.createdAt).toLocaleDateString("id-ID") : "—"}</dd>
+              <dt className="text-slate-600">Oleh</dt><dd className="text-slate-800">{media.uploadedBy?.name ?? "—"}</dd>
+            </dl>
+          </section>
+
+          <section className="border-t border-slate-200 pt-4">
+            <h3 className="mb-2 text-sm font-semibold text-slate-900">URL ukuran gambar</h3>
+            <div className="grid gap-2">
+              {SIZE_OPTIONS.map((size) => (
+                <div key={size} className="flex min-w-0 items-center gap-2">
+                  <span className="w-14 shrink-0 text-xs capitalize text-slate-600">{size}</span>
+                  <input readOnly value={imageUrl(media, size)} onFocus={(event) => event.target.select()} className="h-8 min-w-0 flex-1 rounded border border-slate-200 px-2 text-[11px] text-slate-700" />
+                  <button type="button" onClick={() => copyUrl(imageUrl(media, size))} className="h-8 rounded border border-slate-300 px-2 text-xs text-slate-700 hover:bg-slate-50">Salin</button>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
 
-          {/* 6 & 7. Aksi */}
-          <div className="flex gap-2 border-t border-slate-200 pt-4">
-            <button
-              onClick={unduhAsli}
-              className="flex-1 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50"
-            >
-              Unduh asli
+          <footer className="flex gap-2 border-t border-slate-200 pt-4">
+            <button type="button" onClick={downloadOriginal} className="flex flex-1 items-center justify-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50">
+              <Download size={14} /> Unduh asli
             </button>
-            <button
-              onClick={hapusMedia}
-              className="flex-1 rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-            >
-              Hapus gambar
-            </button>
-          </div>
+            <button type="button" onClick={deleteMedia} className="flex-1 rounded-md border border-[#e5caca] px-3 py-2 text-xs font-medium text-[#8c3636] hover:bg-[#fff8f8]">Hapus aset</button>
+          </footer>
         </div>
       </aside>
     </div>

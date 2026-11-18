@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { HelpCircle, LayoutTemplate, Mail, Megaphone, Plus } from "lucide-react";
 import type { PageBlockType, PageBuilderBlock, PageBuilderSection } from "@/features/pages/page-layout";
-import { TOOL_DEFINITIONS } from "./block-utils";
+import { ESSENTIAL_TOOLS } from "./block-utils";
 import { DialogShell } from "./DialogShell";
 
 export type SectionTemplateId = "hero" | "features" | "faq" | "promo" | "contact";
@@ -47,11 +47,11 @@ export function BlockLibraryDrawer({
       <div className="page-builder-library-content">
         {tab === "blocks" ? (
           <div className="page-builder-library-list">
-            {TOOL_DEFINITIONS.map(({ type, label, description, icon: Icon }) => (
+            {ESSENTIAL_TOOLS.map(({ type, label, description, icon: Icon }) => (
               <button type="button" key={type} onClick={() => onAddBlock(type)}>
                 <span className="page-builder-tool-icon"><Icon size={17} /></span>
                 <span className="page-builder-tool-copy">
-                  <strong>{label.replace(/ lama$/i, "")}</strong>
+                  <strong>{label}</strong>
                   <small>{description}</small>
                 </span>
                 <Plus size={16} aria-hidden="true" />

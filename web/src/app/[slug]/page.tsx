@@ -7,12 +7,17 @@ import {
   getPublishedPages,
   mediaUrl,
   pagePdfAssetUrl,
+  searchPosts,
 } from "@/lib/api";
 import { PageLayoutRenderer } from "@/components/pages/PageLayoutRenderer";
 import { PublicCanvasScale } from "@/components/pages/PublicCanvasScale";
 import type { PageLayoutData } from "@/lib/page-layout";
+import { toPage } from "@/lib/arsip";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
+};
 
 function plainText(value: string) {
   return value
@@ -67,16 +72,46 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       (page.layoutData
         ? layoutDescription(page.layoutData) || plainText(page.content).slice(0, 155) || page.title
         : plainText(page.content).slice(0, 155)),
+    ...(slug === "penghargaan"
+      ? { alternates: { canonical: "/penghargaan" } }
+      : {}),
   };
 }
 
-export default async function HalamanStatis({ params }: Props) {
-  const { slug } = await params;
+export default async function HalamanStatis({ params, searchParams }: Props) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const page = await getPageBySlug(slug);
 
   if (!page) notFound();
 
   const children = page.children ?? [];
+  const articleFeedPage = toPage(query.page);
+  const articleFeedSlugs = Array.from(
+    new Set(
+      page.layoutData?.sections.flatMap((section) =>
+        section.blocks
+          .filter((block) => block.component === "article-feed")
+          .map((block) =>
+            typeof block.props.categorySlug === "string"
+              ? block.props.categorySlug.trim()
+              : "",
+          )
+          .filter(Boolean),
+      ) ?? [],
+    ),
+  );
+  const articleFeeds = Object.fromEntries(
+    await Promise.all(
+      articleFeedSlugs.map(async (categorySlug) => [
+        categorySlug,
+        await searchPosts({
+          kategori: categorySlug,
+          page: articleFeedPage,
+          firstPageSize: 4,
+        }),
+      ] as const),
+    ),
+  );
 
   return (
     <div
@@ -118,6 +153,8 @@ export default async function HalamanStatis({ params }: Props) {
             mediaUrl={mediaUrl}
             pdfAssetUrl={pagePdfAssetUrl}
             scaleToFit
+            articleFeeds={articleFeeds}
+            articleFeedBasePath={`/${slug}`}
           />
         </PublicCanvasScale>
       ) : (

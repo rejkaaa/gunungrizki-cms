@@ -3,13 +3,14 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { DocumentCategory, PostStatus } from '@prisma/client';
+import { PostStatus } from '@prisma/client';
 
 export class CreateDocumentDto {
   @IsString()
@@ -17,8 +18,8 @@ export class CreateDocumentDto {
   @MaxLength(200)
   title!: string;
 
-  @IsEnum(DocumentCategory, { message: 'Kategori dokumen tidak dikenali' })
-  category!: DocumentCategory;
+  @IsUUID()
+  categoryId!: string;
 
   @Type(() => Number)
   @IsInt()

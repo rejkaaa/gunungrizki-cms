@@ -1,94 +1,230 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
-  ChevronRight,
-  FileText,
-  LogOut,
-  Package,
+  ChevronDown,
   FileArchive,
-  ScrollText,
   FileStack,
+  FileText,
   GalleryHorizontal,
-  Tags,
+  Images,
   LayoutDashboard,
+  LogOut,
+  Menu as MenuIcon,
+  Monitor,
+  Package,
+  ScrollText,
   Trash2,
+  Users,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
-import { Monitor } from "lucide-react";
+import logoGunungRizki from "@public/assets/logonama_putih.png";
+import styles from "./AppLayout.module.css";
+
+type MenuItem = {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+};
+
+type MenuGroup = {
+  id: string;
+  label: string;
+  items: MenuItem[];
+};
+
+const menuGroups: MenuGroup[] = [
+  {
+    id: "utama",
+    label: "Utama",
+    items: [{ to: "/", label: "Beranda", icon: LayoutDashboard }],
+  },
+  {
+    id: "konten",
+    label: "Kelola konten",
+    items: [
+      { to: "/artikel", label: "Artikel", icon: FileText },
+      { to: "/media", label: "Aset media", icon: Images },
+      { to: "/halaman", label: "Halaman", icon: FileStack },
+      { to: "/produk", label: "Produk", icon: Package },
+    ],
+  },
+  {
+    id: "publikasi",
+    label: "Publikasi",
+    items: [
+      { to: "/laporan", label: "Laporan", icon: FileArchive },
+      { to: "/slider", label: "Slider", icon: GalleryHorizontal },
+    ],
+  },
+  {
+    id: "administrasi",
+    label: "Administrasi",
+    items: [{ to: "/sesi", label: "Sesi Aktif", icon: Monitor }],
+  },
+];
 
 export function AppLayout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const isPageEditor = /^\/halaman\/(?:baru|[^/]+)$/.test(pathname);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+    utama: true,
+    konten: true,
+    publikasi: true,
+    administrasi: true,
+  });
 
-  const menu = [
-    { to: "/", label: "Beranda", icon: LayoutDashboard },
-    { to: "/artikel", label: "Artikel", icon: FileText },
-    // { to: "/media", label: "Media", icon: Image },
-    { to: "/halaman", label: "Halaman", icon: FileStack },
-    { to: "/produk", label: "Produk", icon: Package },
-    { to: "/laporan", label: "Laporan", icon: FileArchive },
-    { to: "/slider", label: "Slider", icon: GalleryHorizontal },
-    { to: "/kategori", label: "Kategori", icon: Tags },
-    { to: "/sesi", label: "Sesi Aktif", icon: Monitor },
-  ];
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMobileOpen(false);
+    }
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobileOpen]);
+
+  const groups = menuGroups.map((group) => ({ ...group, items: [...group.items] }));
 
   if (user?.role === "ADMIN") {
-    menu.push({ to: "/tempat-sampah", label: "Tempat Sampah", icon: Trash2 });
-    menu.push({ to: "/aktivitas", label: "Aktivitas", icon: ScrollText });
+    groups
+      .find((group) => group.id === "administrasi")
+      ?.items.push(
+        { to: "/pengguna", label: "Manajemen akun", icon: Users },
+        { to: "/tempat-sampah", label: "Tempat Sampah", icon: Trash2 },
+        { to: "/aktivitas", label: "Aktivitas", icon: ScrollText },
+      );
   }
+
+  const userName = user?.name?.trim() || "Pengguna";
+  const initials = userName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toLocaleUpperCase("id-ID");
+  const userRole = user?.role === "ADMIN" ? "Administrator" : "Editor";
+
+  function toggleGroup(id: string) {
+    setExpandedGroups((current) => ({ ...current, [id]: !current[id] }));
+  }
+
+  function closeMobileMenu() {
+    setMobileOpen(false);
+  }
+
   return (
-    <div className={`flex min-h-screen bg-slate-50 ${isPageEditor ? "page-editor-app-shell" : ""}`}>
-      <aside className={`flex w-60 flex-col border-r border-slate-200 bg-white ${isPageEditor ? "page-editor-nav" : ""}`}>
-        <div className="border-b border-slate-200 px-5 py-4">
-          <p className="font-semibold text-slate-800">BPR Gunung Rizki</p>
-          <p className="text-xs text-slate-500">Pengelola Konten</p>
-        </div>
-
-        <nav className="flex-1 space-y-1 p-3">
-          {menu.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
-                  isActive
-                    ? "bg-brand-50 font-medium text-brand-700"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`
-              }
+    <div className={`${styles.shell} ${isPageEditor ? styles.editorShell : ""}`}>
+      {!isPageEditor && (
+        <>
+          <header className={styles.mobileHeader}>
+            <button
+              className={styles.mobileMenuButton}
+              type="button"
+              aria-label={mobileOpen ? "Tutup navigasi" : "Buka navigasi"}
+              aria-expanded={mobileOpen}
+              aria-controls="admin-navigation"
+              onClick={() => setMobileOpen((open) => !open)}
             >
-              <Icon size={18} />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+              {mobileOpen ? <X size={21} /> : <MenuIcon size={21} />}
+            </button>
+            <span className={styles.mobileRole}>{userRole}</span>
+          </header>
 
-        <div className="border-t border-slate-200 p-3">
-          <p className="px-3 text-sm font-medium text-slate-700">
-            {user?.name}
-          </p>
-          <p className="px-3 pb-2 text-xs text-slate-500">
-            {user?.role === "ADMIN" ? "Administrator" : "Editor"}
-          </p>
-          <button
-            onClick={logout}
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
+          {mobileOpen && (
+            <button
+              className={styles.backdrop}
+              type="button"
+              aria-label="Tutup navigasi"
+              onClick={closeMobileMenu}
+            />
+          )}
+
+          <aside
+            id="admin-navigation"
+            data-ui="admin-sidebar"
+            className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""}`}
           >
-            <LogOut size={18} />
-            Keluar
-          </button>
-        </div>
-        {isPageEditor && (
-          <button type="button" className="page-editor-nav-handle" aria-label="Tampilkan navigasi admin">
-            <ChevronRight size={16} />
-          </button>
-        )}
-      </aside>
+            <div className={styles.sidebarHeader}>
+              <img
+                className={styles.sidebarLogo}
+                src={logoGunungRizki}
+                alt="Logo Gunung Rizki"
+              />
+              <span className={styles.brandAccent} aria-hidden="true" />
+            </div>
 
-      <main className={`min-w-0 ${isPageEditor ? "w-full flex-none" : "flex-1 overflow-x-hidden"}`}>
+            <nav className={styles.navigation} aria-label="Navigasi utama CMS">
+              {groups.map((group) => {
+                const isExpanded = expandedGroups[group.id];
+                const groupPanelId = `admin-nav-${group.id}`;
+
+                return (
+                  <section className={styles.navGroup} key={group.id}>
+                    <button
+                      className={styles.groupToggle}
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={groupPanelId}
+                      onClick={() => toggleGroup(group.id)}
+                    >
+                      <span>{group.label}</span>
+                      <ChevronDown
+                        className={`${styles.groupChevron} ${isExpanded ? styles.groupChevronOpen : ""}`}
+                        size={15}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <div id={groupPanelId} hidden={!isExpanded}>
+                      <ul className={styles.navItems}>
+                        {group.items.map(({ to, label, icon: Icon }) => (
+                          <li key={to}>
+                            <NavLink
+                              to={to}
+                              end={to === "/"}
+                              onClick={closeMobileMenu}
+                              className={({ isActive }) =>
+                                `${styles.navItem} ${isActive ? styles.navItemActive : ""}`
+                              }
+                            >
+                              <span className={styles.navIcon}>
+                                <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
+                              </span>
+                              <span className={styles.navLabel}>{label}</span>
+                              <span className={styles.navActiveMark} aria-hidden="true" />
+                            </NavLink>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </section>
+                );
+              })}
+            </nav>
+
+            <div className={styles.sidebarFooter}>
+              <div className={styles.userIdentity}>
+                <span className={styles.userAvatar} aria-hidden="true">{initials}</span>
+                <span className={styles.userCopy}>
+                  <span className={styles.userName}>{userName}</span>
+                  <span className={styles.userRole}>{userRole}</span>
+                </span>
+              </div>
+              <button className={styles.logoutButton} type="button" onClick={logout}>
+                <LogOut size={17} aria-hidden="true" />
+                <span>Keluar</span>
+              </button>
+            </div>
+          </aside>
+        </>
+      )}
+
+      <div className={`${styles.content} ${isPageEditor ? styles.editorContent : ""}`}>
         <Outlet />
-      </main>
+      </div>
     </div>
   );
 }

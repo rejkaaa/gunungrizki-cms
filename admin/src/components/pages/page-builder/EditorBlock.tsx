@@ -20,6 +20,7 @@ import { mediaUrl } from "@/features/media/useMedia";
 import { pagePdfAssetUrl } from "@/features/pages/usePageAssets";
 import { OfficeLocator } from "@public/components/pages/OfficeLocator";
 import { normalizeOfficeLocations } from "@public/components/pages/office-locations";
+import { ArticleFeedCanvasPreview } from "./ArticleFeedCanvasPreview";
 import { plainText, type PageBlockProps, type PageBuilderBlock } from "@/features/pages/page-layout";
 import {
   TOOL_BY_TYPE, blockBorderRadius, boundedNumberProp, hasRoundedCorners,
@@ -521,6 +522,7 @@ export function EditorBlock({
                 component === "button"
                   ? {
                       borderRadius: blockBorderRadius(props),
+                      fontSize: `${boundedNumberProp(props, "fontSize", 12, 8, 48)}px`,
                       width:
                         stringProp(props, "buttonLayout", "fill") === "fill"
                           ? "100%"
@@ -592,6 +594,9 @@ export function EditorBlock({
             preview
             editorPreview
           />
+        )}
+        {component === "article-feed" && (
+          <ArticleFeedCanvasPreview props={props} />
         )}
         {component === "form" && <FormPreview props={props} />}
         {component === "accordion" && (

@@ -39,15 +39,6 @@ enum ProductType {
   KREDIT
 }
 
-enum DocumentCategory {
-  LAPORAN_TAHUNAN
-  LAPORAN_KEUANGAN
-  GCG
-  KEBERLANJUTAN
-  PIAGAM_AUDIT
-  LAINNYA
-}
-
 enum AuditAction {
   CREATE
   UPDATE
@@ -72,6 +63,7 @@ model User {
   posts         Post[]
   uploadedMedia Media[]
   revisions     PostRevision[]
+  editedPostDrafts PostWorkingDraft[] @relation("PostDraftUpdatedBy")
   pages         Page[]
   documents     Document[]
     pageAssets    PageAsset[]
@@ -105,10 +97,13 @@ model Post {
 
   featuredImageId String?
   featuredImage   Media?  @relation("PostFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
+  featuredImageFocalX Float @default(50)
+  featuredImageFocalY Float @default(50)
   ogImage         Media?  @relation("PostOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
 
   gallery   PostMedia[]
   revisions PostRevision[]
+  workingDraft PostWorkingDraft?
 
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -126,6 +121,10 @@ model Media {
   width      Int?
   height     Int?
   alt        String? // teks alternatif untuk aksesibilitas & SEO
+  title      String?
+  caption    String? @db.Text
+  credit     String?
+  tags       String[] @default([])
   createdAt  DateTime @default(now())
 
   uploadedById String?
@@ -134,10 +133,14 @@ model Media {
   featuredFor Post[]      @relation("PostFeaturedImage")
   ogForPosts  Post[]      @relation("PostOgImage")
   inGalleries PostMedia[]
+  featuredForPostDrafts PostWorkingDraft[] @relation("PostDraftFeaturedImage")
+  ogForPostDrafts PostWorkingDraft[] @relation("PostDraftOgImage")
+  inPostDraftGalleries PostWorkingDraftMedia[]
 
   featuredForPages    Page[]    @relation("PageFeaturedImage")
   featuredForProducts Product[] @relation("ProductImage")
   sliders             Slider[]  @relation("SliderImage")
+  mobileSliders       Slider[]  @relation("SliderMobileImage")
 
   @@map("media")
 }
@@ -154,12 +157,58 @@ model PostMedia {
   @@map("post_media")
 }
 
+model PostWorkingDraft {
+  id             String   @id @default(uuid())
+  postId         String   @unique
+  title          String   @default("")
+  slug           String   @default("")
+  excerpt        String?
+  content        String   @default("") @db.Text
+  metaTitle      String?
+  metaDescription String?
+  scheduledAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  updatedById String?
+  updatedBy   User? @relation("PostDraftUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  post        Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  featuredImageId String?
+  featuredImage   Media? @relation("PostDraftFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
+  featuredImageFocalX Float @default(50)
+  featuredImageFocalY Float @default(50)
+  ogImageId       String?
+  ogImage         Media? @relation("PostDraftOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
+
+  gallery PostWorkingDraftMedia[]
+
+  @@index([scheduledAt])
+  @@map("post_working_drafts")
+}
+
+model PostWorkingDraftMedia {
+  draftId String
+  mediaId String
+  order   Int    @default(0)
+
+  draft PostWorkingDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  media Media            @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([draftId, mediaId])
+  @@map("post_working_draft_media")
+}
+
 model PostRevision {
   id        String   @id @default(uuid())
   title     String
   slug      String
   excerpt   String?
   content   String   @db.Text
+  snapshot  Json?
   createdAt DateTime @default(now())
 
   postId String
@@ -181,7 +230,7 @@ model Page {
   status         PostStatus         @default(DRAFT)
   isMenuGroup    Boolean            @default(false)
   headerPosition HeaderMenuPosition?
-  order          Int                @default(0)
+  order          Int                @default(1)
 
   metaTitle       String?
   metaDescription String?
@@ -211,26 +260,29 @@ model PageStaticMenuLink {
   id        String             @id @default(uuid())
   key       StaticMenuLinkKey  @unique
   label     String?
-  order     Int                @default(0)
+  order     Int                @default(1)
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 
-  groupId String
-  group   Page   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId        String?
+  group          Page?              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  headerPosition HeaderMenuPosition?
 
   @@index([groupId, order])
+  @@index([headerPosition, order])
   @@map("page_static_menu_links")
 }
 
 model Product {
-  id      String      @id @default(uuid())
-  type    ProductType
-  name    String
-  slug    String      @unique
-  summary String?
-  content String      @db.Text
-  status  PostStatus  @default(DRAFT)
-  order   Int         @default(0)
+  id         String     @id @default(uuid())
+  categoryId String
+  category   ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name       String
+  slug       String     @unique
+  summary    String?
+  content    String     @db.Text
+  status     PostStatus @default(DRAFT)
+  order      Int        @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -252,7 +304,24 @@ model Product {
   requirements ProductRequirement[]
   benefits     ProductBenefit[]
 
+  @@index([categoryId, order])
   @@map("products")
+}
+
+model ProductCategory {
+  id          String      @id @default(uuid())
+  name        String      @unique
+  slug        String      @unique
+  description String?
+  order       Int         @default(0)
+  specialType ProductType? @unique
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  products Product[]
+
+  @@index([order, name])
+  @@map("product_categories")
 }
 
 model ProductRequirement {
@@ -278,10 +347,11 @@ model ProductBenefit {
 }
 
 model Document {
-  id       String           @id @default(uuid())
-  title    String
-  category DocumentCategory
-  year     Int
+  id         String           @id @default(uuid())
+  title      String
+  categoryId String
+  category   DocumentCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  year       Int
 
   filename   String // nama asli: "Laporan Tahunan 2025.pdf"
   storedName String     @unique
@@ -300,8 +370,24 @@ model Document {
   uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   downloads    DocumentDownload[]
 
-  @@index([status, category, year, deletedAt])
+  @@index([categoryId])
+  @@index([status, categoryId, year, deletedAt])
   @@map("documents")
+}
+
+model DocumentCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  documents Document[]
+
+  @@index([order, name])
+  @@map("document_categories")
 }
 
 model DocumentDownload {
@@ -344,8 +430,10 @@ model Slider {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  imageId String
-  image   Media  @relation("SliderImage", fields: [imageId], references: [id], onDelete: Cascade)
+  imageId       String
+  image         Media   @relation("SliderImage", fields: [imageId], references: [id], onDelete: Cascade)
+  mobileImageId String?
+  mobileImage   Media?  @relation("SliderMobileImage", fields: [mobileImageId], references: [id], onDelete: SetNull)
 
   @@index([isActive, order])
   @@map("sliders")
@@ -361,6 +449,7 @@ model Category {
   createdAt DateTime @default(now())
 
   posts Post[]
+  postWorkingDrafts PostWorkingDraft[]
 
   @@map("categories")
 }

@@ -204,7 +204,7 @@ export function PageImageInspector({
               </div>
 
               <details className="page-builder-inspector-disclosure">
-                <summary>Corner radius</summary>
+                <summary>Radius sudut</summary>
                 <BorderRadiusControl props={props} onChange={onPropsChange} />
               </details>
 

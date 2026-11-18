@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { MapPin, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { getBlockPlacement, type PageBlockProps, type PageBuilderBlock, type PageLayoutMode } from "@/features/pages/page-layout";
 import { DialogShell } from "./DialogShell";
+import { OfficeLocationsInspector } from "./office-locations-inspector";
 
 type InspectorTab = "content" | "design" | "layout";
 
@@ -43,12 +44,6 @@ export function NewBlockInspector({
   const items = Array.isArray(props.items)
     ? props.items.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
     : [];
-  const offices = Array.isArray(props.locations)
-    ? props.locations.filter(
-        (office): office is Record<string, unknown> =>
-          Boolean(office) && typeof office === "object" && !Array.isArray(office),
-      )
-    : [];
   const tabs: [InspectorTab, string][] = component === "office-locations"
     ? [["content", "Konten"], ["layout", "Posisi"]]
     : [["content", "Konten"], ["design", "Desain"], ["layout", "Posisi"]];
@@ -57,17 +52,6 @@ export function NewBlockInspector({
     onPropsChange({
       items: items.map((item, itemIndex) =>
         itemIndex === index ? { ...item, [key]: value } : item,
-      ),
-    });
-  };
-  const patchOffice = (
-    index: number,
-    key: "name" | "address" | "latitude" | "longitude" | "hours" | "whatsapp",
-    value: string,
-  ) => {
-    onPropsChange({
-      locations: offices.map((office, officeIndex) =>
-        officeIndex === index ? { ...office, [key]: value } : office,
       ),
     });
   };
@@ -124,113 +108,7 @@ export function NewBlockInspector({
         )}
 
         {tab === "content" && component === "office-locations" && (
-          <div className="page-builder-settings-fields page-builder-office-fields">
-            <label>Judul tampilan
-              <input
-                value={String(props.title ?? "")}
-                maxLength={120}
-                onChange={(event) => onPropsChange({ title: event.target.value })}
-              />
-            </label>
-            <label>Deskripsi
-              <textarea
-                rows={3}
-                value={String(props.description ?? "")}
-                maxLength={500}
-                onChange={(event) => onPropsChange({ description: event.target.value })}
-              />
-            </label>
-            <p className="page-builder-settings-note">
-              Di Google Maps, klik kanan tepat pada kantor untuk menyalin koordinat. Isi Latitude dan Longitude agar pin serta petunjuk arah tepat; alamat tetap tampil sebagai informasi kantor. Maksimal 5 kantor.
-            </p>
-            {offices.map((office, index) => (
-              <fieldset className="page-builder-office-item" key={String(office.id ?? index)}>
-                <legend>Kantor {index + 1}</legend>
-                <label>Nama kantor
-                  <input
-                    value={String(office.name ?? "")}
-                    maxLength={100}
-                    onChange={(event) => patchOffice(index, "name", event.target.value)}
-                  />
-                </label>
-                <label>Alamat lengkap
-                  <textarea
-                    rows={3}
-                    value={String(office.address ?? "")}
-                    maxLength={600}
-                    onChange={(event) => patchOffice(index, "address", event.target.value)}
-                  />
-                </label>
-                <label>Latitude <span>(opsional)</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={-90}
-                    max={90}
-                    step="any"
-                    value={String(office.latitude ?? "")}
-                    onChange={(event) => patchOffice(index, "latitude", event.target.value)}
-                    placeholder="Contoh: -6.98"
-                  />
-                </label>
-                <label>Longitude <span>(opsional)</span>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={-180}
-                    max={180}
-                    step="any"
-                    value={String(office.longitude ?? "")}
-                    onChange={(event) => patchOffice(index, "longitude", event.target.value)}
-                    placeholder="Contoh: 110.42"
-                  />
-                </label>
-                <label>Jam layanan <span>(opsional)</span>
-                  <input
-                    value={String(office.hours ?? "")}
-                    maxLength={160}
-                    onChange={(event) => patchOffice(index, "hours", event.target.value)}
-                    placeholder="Senin–Jumat, 08.00–15.00"
-                  />
-                </label>
-                <label>WhatsApp <span>(opsional)</span>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    value={String(office.whatsapp ?? "")}
-                    maxLength={30}
-                    onChange={(event) => patchOffice(index, "whatsapp", event.target.value)}
-                    placeholder="62812..."
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="page-builder-delete-button"
-                  onClick={() => onPropsChange({ locations: offices.filter((_, officeIndex) => officeIndex !== index) })}
-                >
-                  <Trash2 size={14} /> Hapus kantor
-                </button>
-              </fieldset>
-            ))}
-            <button
-              type="button"
-              className="page-builder-add-item"
-              disabled={offices.length >= 5}
-              onClick={() => onPropsChange({
-                locations: [...offices, {
-                  id: crypto.randomUUID(),
-                  name: "Kantor baru",
-                  address: "",
-                  latitude: "",
-                  longitude: "",
-                  hours: "",
-                  whatsapp: "",
-                }],
-              })}
-            >
-              <MapPin size={15} /> Tambah kantor
-            </button>
-          </div>
+          <OfficeLocationsInspector props={props} onPropsChange={onPropsChange} />
         )}
 
         {tab === "design" && component === "accordion" && (

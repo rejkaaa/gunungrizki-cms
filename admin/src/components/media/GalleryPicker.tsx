@@ -37,7 +37,7 @@ export function GalleryPicker({ value, onChange }: Props) {
               />
 
               <p className="min-w-0 flex-1 truncate text-xs text-slate-600">
-                {media.filename}
+                {media.title || media.filename}
               </p>
 
               <button

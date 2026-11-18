@@ -1,3 +1,4 @@
+import type { AnyExtension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
@@ -12,42 +13,51 @@ import TableRow from "@tiptap/extension-table-row";
 import TableCell from "@tiptap/extension-table-cell";
 import TableHeader from "@tiptap/extension-table-header";
 
-export const editorExtensions = [
-  StarterKit.configure({
-    heading: { levels: [1, 2, 3, 4] },
-  }),
+function createEditorExtensions(enableImageAlignment = false): AnyExtension[] {
+  return [
+    StarterKit.configure({
+      heading: { levels: [1, 2, 3, 4] },
+    }),
 
-  Link.configure({
-    openOnClick: false,
-    autolink: true,
-    protocols: ["http", "https", "mailto", "tel"],
-  }),
+    Link.configure({
+      openOnClick: false,
+      autolink: true,
+      protocols: ["http", "https", "mailto", "tel"],
+    }),
 
-  Image.configure({
-    inline: false,
-    HTMLAttributes: { class: "editor-image" },
-  }),
+    Image.configure({
+      inline: false,
+      HTMLAttributes: { class: "editor-image" },
+    }),
 
-  TextAlign.configure({
-    types: ["heading", "paragraph"],
-  }),
+    TextAlign.configure({
+      types: enableImageAlignment
+        ? ["heading", "paragraph", "image"]
+        : ["heading", "paragraph"],
+    }),
 
-  TextStyle,
-  Color,
+    TextStyle,
+    Color,
 
-  Highlight.configure({ multicolor: true }),
+    Highlight.configure({ multicolor: true }),
 
-  Placeholder.configure({
-    placeholder: "Mulai menulis di sini...",
-  }),
+    Placeholder.configure({
+      placeholder: "Mulai menulis di sini...",
+    }),
 
-  CharacterCount,
+    CharacterCount,
 
-  Table.configure({ resizable: true }),
-  TableRow,
-  TableHeader,
-  TableCell,
-];
+    Table.configure({ resizable: true }),
+    TableRow,
+    TableHeader,
+    TableCell,
+  ] as unknown as AnyExtension[];
+}
+
+// The page builder and product editor keep paragraph-only alignment. Article images
+// opt into image alignment because their HTML is rendered as part of the article body.
+export const editorExtensions = createEditorExtensions();
+export const articleEditorExtensions = createEditorExtensions(true);
 
 export const WARNA_TEKS = [
   { nama: "Hitam", nilai: "#1e293b" },

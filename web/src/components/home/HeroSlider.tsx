@@ -116,7 +116,35 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
         >
           {sl.image ? (
             <>
-              <Image src={sl.image} alt="" fill sizes="100vw" preload={k === 0} className={s.photo} />
+              {sl.mobileImage ? (
+                <>
+                  <Image
+                    src={sl.image}
+                    alt=""
+                    fill
+                    sizes="100vw"
+                    preload={k === 0}
+                    className={`${s.photo} ${s.photoDesktop}`}
+                  />
+                  <Image
+                    src={sl.mobileImage}
+                    alt=""
+                    fill
+                    sizes="100vw"
+                    preload={k === 0}
+                    className={`${s.photo} ${s.photoMobile}`}
+                  />
+                </>
+              ) : (
+                <Image
+                  src={sl.image}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  preload={k === 0}
+                  className={s.photo}
+                />
+              )}
               <span className={s.shade} />
             </>
           ) : (

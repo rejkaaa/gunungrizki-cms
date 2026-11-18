@@ -18,6 +18,7 @@ export const PAGE_BLOCK_TYPES = [
   "accordion",
   "feature-card",
   "callout",
+  "article-feed",
 ] as const;
 
 export const ESSENTIAL_BLOCK_TYPES = [
@@ -33,6 +34,7 @@ export const ESSENTIAL_BLOCK_TYPES = [
   "accordion",
   "feature-card",
   "callout",
+  "article-feed",
 ] as const;
 
 const PAGE_GRID_COLUMNS = 24;
@@ -93,7 +95,7 @@ export type PageBuilderSection = {
   id: string;
   minRows: number;
   mobileMinRows: number;
-  padding: 13 | 26 | 39;
+  padding: number;
   themeMode: SectionThemeMode;
   backgroundColor: string;
   color: string;
@@ -110,7 +112,7 @@ type LegacyPageLayoutData = {
   sections: Array<{
     id: string;
     minRows: number;
-    padding: 13 | 26 | 39;
+    padding: number;
     themeMode?: SectionThemeMode;
     backgroundColor: string;
     color: string;
@@ -214,6 +216,10 @@ export function normalizePageLayout(
       return {
         ...section,
         themeMode: getSectionThemeMode(section),
+        padding:
+          typeof section.padding === "number" && Number.isFinite(section.padding)
+            ? Math.max(0, section.padding)
+            : 13,
         minRows: Math.max(1, section.minRows),
         mobileMinRows: Math.max(
           1,
@@ -234,8 +240,8 @@ export function createEmptyPageLayout(): PageLayoutData {
     sections: [
       {
         id: crypto.randomUUID(),
-        minRows: 4,
-        mobileMinRows: 4,
+        minRows: 19,
+        mobileMinRows: 19,
         padding: 13,
         themeMode: "auto",
         backgroundColor: "#ffffff",
@@ -363,6 +369,8 @@ export function hasRenderablePageContent(layout: PageLayoutData) {
           return ["title", "message", "href", "actionLabel"].some(
             (key) => typeof props[key] === "string" && props[key].trim().length > 0,
           );
+        case "article-feed":
+          return typeof props.categorySlug === "string" && props.categorySlug.trim().length > 0;
         case "line":
         case "shape":
         case "spacer":

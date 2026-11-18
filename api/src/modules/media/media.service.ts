@@ -10,6 +10,8 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ALLOWED_FORMATS, FULL_WIDTH, IMAGE_SIZES } from './media.constants';
 import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { UpdateMediaDto } from './dto/update-media.dto';
 
 @Injectable()
 export class MediaService {
@@ -98,9 +100,18 @@ export class MediaService {
 
   async findAll(page = 1, limit = 24, search?: string) {
     const skip = (page - 1) * limit;
-
-    const where = search
-      ? { filename: { contains: search, mode: 'insensitive' as const } }
+    const q = search?.trim();
+    const where: Prisma.MediaWhereInput = q
+      ? {
+          OR: [
+            { filename: { contains: q, mode: 'insensitive' } },
+            { title: { contains: q, mode: 'insensitive' } },
+            { alt: { contains: q, mode: 'insensitive' } },
+            { caption: { contains: q, mode: 'insensitive' } },
+            { credit: { contains: q, mode: 'insensitive' } },
+            { tags: { has: q } },
+          ],
+        }
       : {};
 
     const [data, total] = await Promise.all([
@@ -109,6 +120,7 @@ export class MediaService {
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
+        include: { uploadedBy: { select: { id: true, name: true } } },
       }),
       this.prisma.media.count({ where }),
     ]);
@@ -120,7 +132,10 @@ export class MediaService {
   }
 
   async findOne(id: string) {
-    const media = await this.prisma.media.findUnique({ where: { id } });
+    const media = await this.prisma.media.findUnique({
+      where: { id },
+      include: { uploadedBy: { select: { id: true, name: true } } },
+    });
 
     if (!media) {
       throw new NotFoundException('Media tidak ditemukan');
@@ -129,12 +144,21 @@ export class MediaService {
     return media;
   }
 
-  async updateAlt(id: string, alt: string) {
+  async updateMetadata(id: string, dto: UpdateMediaDto) {
     await this.findOne(id);
 
     return this.prisma.media.update({
       where: { id },
-      data: { alt },
+      data: {
+        ...(dto.alt !== undefined ? { alt: dto.alt || null } : {}),
+        ...(dto.title !== undefined ? { title: dto.title || null } : {}),
+        ...(dto.caption !== undefined ? { caption: dto.caption || null } : {}),
+        ...(dto.credit !== undefined ? { credit: dto.credit || null } : {}),
+        ...(dto.tags !== undefined
+          ? { tags: [...new Set(dto.tags.map((tag) => tag.trim()).filter(Boolean))] }
+          : {}),
+      },
+      include: { uploadedBy: { select: { id: true, name: true } } },
     });
   }
 
@@ -177,37 +201,72 @@ export class MediaService {
   }
   /** Cari di mana saja media ini dipakai. */
   async getUsage(id: string) {
-    await this.findOne(id);
+    const media = await this.findOne(id);
 
     const [
       sebagaiGambarArtikel,
+      sebagaiOgArtikel,
       diGaleriArtikel,
+      diIsiArtikel,
+      sebagaiGambarDrafArtikel,
+      sebagaiOgDrafArtikel,
+      diGaleriDrafArtikel,
+      diIsiDrafArtikel,
       sebagaiGambarHalaman,
       sebagaiGambarProduk,
       diSlider,
     ] = await Promise.all([
       this.prisma.post.findMany({
-        where: { featuredImageId: id, deletedAt: null },
+        where: { featuredImageId: id },
+        select: { id: true, title: true, status: true },
+      }),
+      this.prisma.post.findMany({
+        where: { ogImageId: id },
         select: { id: true, title: true, status: true },
       }),
       this.prisma.postMedia.findMany({
         where: {
           mediaId: id,
-          post: { deletedAt: null },
         },
         select: { post: { select: { id: true, title: true, status: true } } },
       }),
+      this.prisma.post.findMany({
+        where: { content: { contains: media.storedName } },
+        select: { id: true, title: true, status: true },
+      }),
+      this.prisma.postWorkingDraft.findMany({
+        where: { featuredImageId: id },
+        select: { post: { select: { id: true, title: true, status: true } } },
+      }),
+      this.prisma.postWorkingDraft.findMany({
+        where: { ogImageId: id },
+        select: { post: { select: { id: true, title: true, status: true } } },
+      }),
+      this.prisma.postWorkingDraftMedia.findMany({
+        where: { mediaId: id },
+        select: { draft: { select: { post: { select: { id: true, title: true, status: true } } } } },
+      }),
+      this.prisma.postWorkingDraft.findMany({
+        where: { content: { contains: media.storedName } },
+        select: { post: { select: { id: true, title: true, status: true } } },
+      }),
       this.prisma.page.findMany({
-        where: { featuredImageId: id, deletedAt: null },
+        where: { featuredImageId: id },
         select: { id: true, title: true, status: true },
       }),
       this.prisma.product.findMany({
-        where: { featuredImageId: id, deletedAt: null },
+        where: { featuredImageId: id },
         select: { id: true, name: true, status: true },
       }),
       this.prisma.slider.findMany({
-        where: { imageId: id },
-        select: { id: true, title: true, isActive: true },
+        where: { OR: [{ imageId: id }, { mobileImageId: id }] },
+        select: {
+          id: true,
+          title: true,
+          isActive: true,
+          imageId: true,
+          mobileImageId: true,
+        },
       }),
     ]);
 
@@ -219,12 +278,54 @@ export class MediaService {
         judul: p.title,
         rute: `/artikel/${p.id}`,
       })),
+      ...sebagaiOgArtikel.map((p) => ({
+        jenis: 'Artikel' as const,
+        peran: 'Gambar media sosial',
+        id: p.id,
+        judul: p.title,
+        rute: `/artikel/${p.id}`,
+      })),
       ...diGaleriArtikel.map((g) => ({
         jenis: 'Artikel' as const,
         peran: 'Galeri foto',
         id: g.post.id,
         judul: g.post.title,
         rute: `/artikel/${g.post.id}`,
+      })),
+      ...diIsiArtikel.map((p) => ({
+        jenis: 'Artikel' as const,
+        peran: 'Isi artikel',
+        id: p.id,
+        judul: p.title,
+        rute: `/artikel/${p.id}`,
+      })),
+      ...sebagaiGambarDrafArtikel.map((draft) => ({
+        jenis: 'Artikel' as const,
+        peran: 'Gambar utama pada draf',
+        id: draft.post.id,
+        judul: draft.post.title,
+        rute: `/artikel/${draft.post.id}`,
+      })),
+      ...sebagaiOgDrafArtikel.map((draft) => ({
+        jenis: 'Artikel' as const,
+        peran: 'Gambar media sosial pada draf',
+        id: draft.post.id,
+        judul: draft.post.title,
+        rute: `/artikel/${draft.post.id}`,
+      })),
+      ...diGaleriDrafArtikel.map((draft) => ({
+        jenis: 'Artikel' as const,
+        peran: 'Galeri draf',
+        id: draft.draft.post.id,
+        judul: draft.draft.post.title,
+        rute: `/artikel/${draft.draft.post.id}`,
+      })),
+      ...diIsiDrafArtikel.map((draft) => ({
+        jenis: 'Artikel' as const,
+        peran: 'Isi draf',
+        id: draft.post.id,
+        judul: draft.post.title,
+        rute: `/artikel/${draft.post.id}`,
       })),
       ...sebagaiGambarHalaman.map((p) => ({
         jenis: 'Halaman' as const,
@@ -242,7 +343,10 @@ export class MediaService {
       })),
       ...diSlider.map((s) => ({
         jenis: 'Slider' as const,
-        peran: 'Gambar banner',
+        peran:
+          s.mobileImageId === id
+            ? 'Gambar banner mobile'
+            : 'Gambar banner',
         id: s.id,
         judul: s.title ?? 'Banner tanpa judul',
         rute: '/slider',

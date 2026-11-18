@@ -19,6 +19,7 @@ export const PAGE_BLOCK_TYPES = [
   'accordion',
   'feature-card',
   'callout',
+  'article-feed',
 ] as const;
 
 export type PageBlockType = (typeof PAGE_BLOCK_TYPES)[number];
@@ -616,6 +617,10 @@ function sanitizeBlock(value: unknown, blockIndex: number) {
         href: safeHref(inputProps.href),
         buttonStyle,
         buttonLayout,
+        fontSize:
+          inputProps.fontSize === undefined
+            ? 12
+            : integer(inputProps.fontSize, 'Ukuran font tombol', 8, 48),
         opacity:
           inputProps.opacity === undefined
             ? 100
@@ -647,7 +652,10 @@ function sanitizeBlock(value: unknown, blockIndex: number) {
       break;
     }
     case 'video':
-      props = { url: safeVideoUrl(inputProps.url) };
+      props = {
+        url: safeVideoUrl(inputProps.url),
+        ...sanitizeBorderRadius(inputProps),
+      };
       break;
     case 'pdf-viewer': {
       const assetId = boundedString(inputProps.assetId, 'Berkas PDF', 36);
@@ -866,6 +874,29 @@ function sanitizeBlock(value: unknown, blockIndex: number) {
         message: cleanHtml(boundedString(inputProps.message, 'Pesan callout', 4000)),
         href: safeHref(inputProps.href),
         actionLabel: boundedString(inputProps.actionLabel, 'Label tindakan callout', 80),
+      };
+      break;
+    }
+    case 'article-feed': {
+      const categorySlug = boundedString(
+        inputProps.categorySlug,
+        'Kategori artikel',
+        100,
+      );
+      if (
+        categorySlug &&
+        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(categorySlug)
+      ) {
+        throw new BadRequestException('Slug kategori artikel tidak valid');
+      }
+      props = {
+        categorySlug,
+        title: boundedString(inputProps.title, 'Judul daftar artikel', 160),
+        description: boundedString(
+          inputProps.description,
+          'Deskripsi daftar artikel',
+          500,
+        ),
       };
       break;
     }

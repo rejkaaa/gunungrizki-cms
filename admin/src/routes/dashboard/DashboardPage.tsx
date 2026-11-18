@@ -1,35 +1,17 @@
+import { ArrowRight, Plus, RotateCw } from "lucide-react";
 import { Link } from "react-router-dom";
-import {
-  FileText,
-  FileStack,
-  Package,
-  FileArchive,
-  Image,
-  GalleryHorizontal,
-  Plus,
-  ImagePlus,
-  ArrowRight,
-} from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
-import { useDashboard } from "@/features/features/dashboard/useDashboard";
 import {
   LABEL_AKSI,
-  WARNA_AKSI,
   LABEL_ENTITAS,
 } from "@/features/audit/useAuditLogs";
+import { useDashboard } from "@/features/features/dashboard/useDashboard";
 import { getApiErrorMessage } from "@/lib/api";
-
-function salam() {
-  const jam = new Date().getHours();
-
-  if (jam < 11) return "Selamat pagi";
-  if (jam < 15) return "Selamat siang";
-  if (jam < 18) return "Selamat sore";
-  return "Selamat malam";
-}
+import styles from "./DashboardPage.module.css";
 
 function waktuRelatif(iso: string) {
-  const selisih = Date.now() - new Date(iso).getTime();
+  const tanggal = new Date(iso);
+  const selisih = Math.max(0, Date.now() - tanggal.getTime());
   const menit = Math.floor(selisih / 60000);
 
   if (menit < 1) return "baru saja";
@@ -41,203 +23,248 @@ function waktuRelatif(iso: string) {
   const hari = Math.floor(jam / 24);
   if (hari < 7) return `${hari} hari lalu`;
 
-  return new Date(iso).toLocaleDateString("id-ID", {
+  return tanggal.toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
 }
-type KartuProps = {
+
+type KartuAngkaProps = {
   label: string;
   angka: number;
-  icon: React.ElementType;
   to: string;
-  warna: string;
+  tone?: "published" | "draft";
 };
 
-function KartuAngka({ label, angka, icon: Icon, to, warna }: KartuProps) {
+function KartuAngka({ label, angka, to, tone }: KartuAngkaProps) {
   return (
     <Link
       to={to}
-      className="group rounded-lg border border-slate-200 bg-white p-4 transition hover:border-brand-300 hover:shadow-sm"
+      className={`${styles.metric} ${
+        tone === "published"
+          ? styles.metricPublished
+          : tone === "draft"
+            ? styles.metricDraft
+            : ""
+      }`}
     >
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-2xl font-semibold text-slate-800">{angka}</p>
-          <p className="mt-0.5 text-sm text-slate-500">{label}</p>
-        </div>
-
-        <div className={`rounded-md p-2 ${warna}`}>
-          <Icon size={18} />
-        </div>
-      </div>
+      <span className={styles.metricLabel}>{label}</span>
+      <span className={styles.metricValue}>
+        {angka}
+      </span>
+      <ArrowRight className={styles.metricArrow} size={16} aria-hidden="true" />
     </Link>
+  );
+}
+
+function PanelHeader({
+  id,
+  title,
+  detail,
+  to,
+  linkLabel = "Lihat semua",
+}: {
+  id?: string;
+  title: string;
+  detail?: string;
+  to?: string;
+  linkLabel?: string;
+}) {
+  return (
+    <div className={styles.panelHeader}>
+      <div>
+        <h2 id={id}>{title}</h2>
+        {detail && <p>{detail}</p>}
+      </div>
+      {to && (
+        <Link className={styles.panelLink} to={to}>
+          {linkLabel}
+          <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function DashboardSkeleton({ isAdmin }: { isAdmin: boolean }) {
+  return (
+    <main className={styles.dashboard} aria-busy="true" aria-label="Memuat beranda">
+      <DashboardHeader isAdmin={isAdmin} />
+
+      <div className={`${styles.recentGrid} ${!isAdmin ? styles.singleColumn : ""}`}>
+        <section className={styles.panel}>
+          <PanelHeader id="loading-artikel-terakhir" title="Artikel terbaru" detail="Terakhir diperbarui" />
+          <SkeletonRows count={5} />
+        </section>
+        {isAdmin && (
+          <section className={styles.panel}>
+            <PanelHeader id="loading-aktivitas-terakhir" title="Aktivitas admin" detail="Perubahan terbaru di CMS" />
+            <SkeletonRows count={5} />
+          </section>
+        )}
+      </div>
+
+      <div className={styles.overview}>
+        <section className={styles.panel}>
+          <PanelHeader
+            id="loading-ringkasan-konten"
+            title="Ringkasan konten"
+            detail="Jumlah konten yang sudah terbit dan draf artikel"
+          />
+          <div className={styles.metricsGrid}>
+            {Array.from({ length: 4 }, (_, index) => (
+              <div className={styles.metricSkeleton} key={index}>
+                <span className={styles.skeletonLabel} />
+                <span className={styles.skeletonValue} />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.panel}>
+          <PanelHeader id="loading-aset-situs" title="Aset situs" detail="Media, dokumen, dan banner" />
+          <div className={styles.assetSkeletons}>
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className={styles.assetSkeleton} key={index}>
+                <span className={styles.skeletonLabel} />
+                <span className={styles.skeletonValue} />
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function SkeletonRows({ count }: { count: number }) {
+  return (
+    <div className={styles.skeletonRows}>
+      {Array.from({ length: count }, (_, index) => (
+        <div className={styles.skeletonRow} key={index}>
+          <span className={styles.skeletonRowPrimary} />
+          <span className={styles.skeletonRowSecondary} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DashboardHeader({ isAdmin }: { isAdmin: boolean }) {
+  const { user } = useAuth();
+  const firstName = user?.name?.trim().split(/\s+/)[0];
+
+  return (
+    <header className={styles.header}>
+      <div className={styles.welcome}>
+        <h1>{firstName ? `Selamat datang, ${firstName}` : "Beranda"}</h1>
+        <p>Kelola konten dan lihat pembaruan situs dari satu tempat.</p>
+        <span className={styles.roleLabel}>
+          {isAdmin ? "Administrator" : "Editor"}
+        </span>
+      </div>
+      <div className={styles.headerActions}>
+        <Link className={styles.secondaryAction} to="/halaman/baru">
+          <Plus size={17} aria-hidden="true" />
+          Buat halaman
+        </Link>
+        <Link className={styles.primaryAction} to="/artikel/baru">
+          <Plus size={17} aria-hidden="true" />
+          Tulis artikel
+        </Link>
+      </div>
+    </header>
   );
 }
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const { data, isLoading, isError, error } = useDashboard();
+  const { data, isLoading, isError, error, refetch } = useDashboard();
+  const isAdmin = user?.role === "ADMIN";
 
-  if (isLoading) {
-    return (
-      <div className="p-8">
-        <div className="h-8 w-64 animate-pulse rounded bg-slate-200" />
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-24 animate-pulse rounded-lg bg-slate-100"
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <DashboardSkeleton isAdmin={isAdmin} />;
 
   if (isError) {
     return (
-      <div className="p-8">
-        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-          {getApiErrorMessage(error)}
-        </p>
-      </div>
+      <main className={styles.dashboard}>
+        <DashboardHeader isAdmin={isAdmin} />
+        <div className={styles.errorPanel} role="alert">
+          <div>
+            <h2>Ringkasan belum dapat dimuat</h2>
+            <p>{getApiErrorMessage(error)}</p>
+          </div>
+          <button
+            className={styles.retryAction}
+            type="button"
+            onClick={() => void refetch()}
+          >
+            <RotateCw size={16} aria-hidden="true" />
+            Coba lagi
+          </button>
+        </div>
+      </main>
     );
   }
 
-  if (!data) return null;
+  if (!data) {
+    return (
+      <main className={styles.dashboard}>
+        <DashboardHeader isAdmin={isAdmin} />
+        <div className={styles.errorPanel} role="status">
+          <div>
+            <h2>Ringkasan belum tersedia</h2>
+            <p>Coba muat ulang data dashboard.</p>
+          </div>
+          <button
+            className={styles.retryAction}
+            type="button"
+            onClick={() => void refetch()}
+          >
+            <RotateCw size={16} aria-hidden="true" />
+            Muat ulang
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   const { ringkasan, aktivitas, artikelTerbaru } = data;
 
   return (
-    <div className="p-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-800">
-            {salam()}, {user?.name?.split(" ")[0]}
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Ringkasan konten website BPR Gunung Rizki.
-          </p>
-        </div>
+    <main className={styles.dashboard}>
+      <DashboardHeader isAdmin={isAdmin} />
 
-        <div className="flex gap-2">
-          <Link
-            to="/artikel/baru"
-            className="flex items-center gap-2 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-          >
-            <Plus size={16} />
-            Tulis artikel
-          </Link>
-          <Link
-            to="/media"
-            className="flex items-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-          >
-            <ImagePlus size={16} />
-            Media
-          </Link>
-        </div>
-      </div>
-
-      {/* Kartu angka */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KartuAngka
-          label="Artikel terbit"
-          angka={ringkasan.artikelTerbit}
-          icon={FileText}
-          to="/artikel"
-          warna="bg-emerald-50 text-emerald-600"
-        />
-        <KartuAngka
-          label="Draf artikel"
-          angka={ringkasan.artikelDraf}
-          icon={FileText}
-          to="/artikel"
-          warna="bg-amber-50 text-amber-600"
-        />
-        <KartuAngka
-          label="Halaman"
-          angka={ringkasan.halaman}
-          icon={FileStack}
-          to="/halaman"
-          warna="bg-sky-50 text-sky-600"
-        />
-        <KartuAngka
-          label="Media"
-          angka={ringkasan.media}
-          icon={Image}
-          to="/media"
-          warna="bg-violet-50 text-violet-600"
-        />
-      </div>
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <KartuAngka
-          label="Produk"
-          angka={ringkasan.produk}
-          icon={Package}
-          to="/produk"
-          warna="bg-slate-100 text-slate-600"
-        />
-        <KartuAngka
-          label="Dokumen"
-          angka={ringkasan.dokumen}
-          icon={FileArchive}
-          to="/laporan"
-          warna="bg-slate-100 text-slate-600"
-        />
-        <KartuAngka
-          label="Banner aktif"
-          angka={ringkasan.sliderAktif}
-          icon={GalleryHorizontal}
-          to="/slider"
-          warna="bg-slate-100 text-slate-600"
-        />
-      </div>
-
-      {/* Dua kolom */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        {/* Artikel terbaru */}
-        <section className="rounded-lg border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-            <h2 className="text-sm font-semibold text-slate-700">
-              Terakhir diubah
-            </h2>
-            <Link
-              to="/artikel"
-              className="flex items-center gap-1 text-xs text-brand-600 hover:underline"
-            >
-              Lihat semua
-              <ArrowRight size={13} />
-            </Link>
-          </div>
+      <div className={`${styles.recentGrid} ${!isAdmin ? styles.singleColumn : ""}`}>
+        <section className={styles.panel} aria-labelledby="artikel-terakhir">
+          <PanelHeader
+            id="artikel-terakhir"
+            title="Artikel terbaru"
+            detail={`${artikelTerbaru.length} artikel terakhir diperbarui`}
+            to="/artikel"
+            linkLabel="Semua artikel"
+          />
 
           {artikelTerbaru.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-slate-500">
-              Belum ada artikel.
-            </p>
+            <div className={styles.emptyState}>
+              <p>Belum ada artikel. Mulai dengan membuat artikel pertama.</p>
+              <Link className={styles.emptyAction} to="/artikel/baru">
+                <Plus size={15} aria-hidden="true" />
+                Tulis artikel
+              </Link>
+            </div>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className={styles.articleList}>
               {artikelTerbaru.map((post) => (
                 <li key={post.id}>
-                  <Link
-                    to={`/artikel/${post.id}`}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm text-slate-800">
-                        {post.title}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {waktuRelatif(post.updatedAt)}
-                      </p>
-                    </div>
-
+                  <Link to={`/artikel/${post.id}`} className={styles.articleRow}>
+                    <span className={styles.rowMain}>
+                      <span className={styles.rowTitle}>{post.title}</span>
+                      <span className={styles.rowMeta}>{waktuRelatif(post.updatedAt)}</span>
+                    </span>
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
-                        post.status === "PUBLISHED"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-amber-50 text-amber-700"
+                      className={`${styles.status} ${
+                        post.status === "PUBLISHED" ? styles.published : styles.draft
                       }`}
                     >
                       {post.status === "PUBLISHED" ? "Terbit" : "Draf"}
@@ -249,45 +276,31 @@ export function DashboardPage() {
           )}
         </section>
 
-        {/* Aktivitas — hanya admin */}
-        {user?.role === "ADMIN" && (
-          <section className="rounded-lg border border-slate-200 bg-white">
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-              <h2 className="text-sm font-semibold text-slate-700">
-                Aktivitas terakhir
-              </h2>
-              <Link
-                to="/aktivitas"
-                className="flex items-center gap-1 text-xs text-brand-600 hover:underline"
-              >
-                Lihat semua
-                <ArrowRight size={13} />
-              </Link>
-            </div>
+        {isAdmin && (
+          <section className={styles.panel} aria-labelledby="aktivitas-terakhir">
+            <PanelHeader
+              id="aktivitas-terakhir"
+              title="Aktivitas admin"
+              detail={`${Math.min(aktivitas.length, 5)} perubahan terbaru di CMS`}
+              to="/aktivitas"
+            />
 
             {aktivitas.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-slate-500">
-                Belum ada aktivitas tercatat.
-              </p>
+              <p className={styles.emptyState}>Belum ada aktivitas tercatat.</p>
             ) : (
-              <ul className="divide-y divide-slate-100">
-                {aktivitas.map((log) => (
-                  <li key={log.id} className="flex gap-3 px-4 py-3">
-                    <span
-                      className={`h-fit shrink-0 rounded px-2 py-0.5 text-xs font-medium ${WARNA_AKSI[log.action]}`}
-                    >
-                      {LABEL_AKSI[log.action]}
-                    </span>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm text-slate-700">
+              <ul className={styles.activityList}>
+                {aktivitas.slice(0, 5).map((log) => (
+                  <li className={styles.activityRow} key={log.id}>
+                    <span className={styles.activityTimelineMarker} aria-hidden="true" />
+                    <span className={styles.activityLabel}>{LABEL_AKSI[log.action]}</span>
+                    <span className={styles.rowMain}>
+                      <span className={styles.rowTitle}>
                         {log.summary ?? LABEL_ENTITAS[log.entity] ?? log.entity}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {log.user?.name ?? "Tidak dikenali"} &middot;{" "}
-                        {waktuRelatif(log.createdAt)}
-                      </p>
-                    </div>
+                      </span>
+                      <span className={styles.rowMeta}>
+                        {log.user?.name ?? "Tidak dikenali"} · {waktuRelatif(log.createdAt)}
+                      </span>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -295,6 +308,63 @@ export function DashboardPage() {
           </section>
         )}
       </div>
-    </div>
+
+      <div className={styles.overview}>
+        <section className={styles.panel} aria-labelledby="ringkasan-konten">
+          <PanelHeader
+            id="ringkasan-konten"
+            title="Ringkasan konten"
+            detail="Jumlah konten terbit dan draf artikel"
+          />
+          <div className={styles.metricsGrid}>
+            <KartuAngka
+              label="Artikel terbit"
+              angka={ringkasan.artikelTerbit}
+              to="/artikel"
+              tone="published"
+            />
+            <KartuAngka
+              label="Draf artikel"
+              angka={ringkasan.artikelDraf}
+              to="/artikel"
+              tone="draft"
+            />
+            <KartuAngka
+              label="Halaman terbit"
+              angka={ringkasan.halaman}
+              to="/halaman"
+              tone="published"
+            />
+            <KartuAngka
+              label="Produk terbit"
+              angka={ringkasan.produk}
+              to="/produk"
+              tone="published"
+            />
+          </div>
+        </section>
+
+        <section className={styles.panel} aria-labelledby="aset-situs">
+          <PanelHeader id="aset-situs" title="Aset situs" detail="Media, dokumen, dan banner" />
+          <ul className={styles.assetList}>
+            <AssetLink label="Media tersimpan" count={ringkasan.media} to="/media" />
+            <AssetLink label="Dokumen terbit" count={ringkasan.dokumen} to="/laporan" />
+            <AssetLink label="Banner aktif" count={ringkasan.sliderAktif} to="/slider" />
+          </ul>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function AssetLink({ label, count, to }: { label: string; count: number; to: string }) {
+  return (
+    <li>
+      <Link className={styles.assetRow} to={to}>
+        <span>{label}</span>
+        <span className={styles.assetCount}>{count}</span>
+        <ArrowRight className={styles.assetArrow} size={15} aria-hidden="true" />
+      </Link>
+    </li>
   );
 }

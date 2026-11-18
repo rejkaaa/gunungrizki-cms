@@ -6,7 +6,7 @@ import DocCard from "./DocCard";
 import RecentCard from "./RecentCard";
 import ShelfSection from "./ShelfSection";
 import YearNav from "./YearNav";
-import { KATEGORI, labelKategori, yearId, type ArsipDoc, type ArsipGroup } from "@/lib/laporan";
+import { yearId, type ArsipDoc, type ArsipGroup, type ArsipCategory } from "@/lib/laporan";
 import s from "./Laporan.module.css";
 
 type Props = { groups: ArsipGroup[]; recent: { doc: ArsipDoc; year: number } | null };
@@ -17,9 +17,11 @@ export default function ArsipBrowser({ groups, recent }: Props) {
   const [cat, setCat] = useState("");
 
   const cats = useMemo(() => {
-    const present = new Set(groups.flatMap((g) => g.docs.map((d) => d.category)));
-    const known = Object.keys(KATEGORI).filter((k) => present.has(k));
-    return [...known, ...[...present].filter((k) => !(k in KATEGORI))];
+    const present = new Map<string, ArsipCategory>();
+    for (const doc of groups.flatMap((group) => group.docs)) {
+      present.set(doc.category.id, doc.category);
+    }
+    return [...present.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "id"));
   }, [groups]);
 
   const query = q.trim().toLowerCase();
@@ -29,7 +31,7 @@ export default function ArsipBrowser({ groups, recent }: Props) {
         .map((g) => ({
           year: g.year,
           docs: g.docs.filter(
-            (d) => (!cat || d.category === cat) && (!query || d.title.toLowerCase().includes(query)),
+            (d) => (!cat || d.category.id === cat) && (!query || d.title.toLowerCase().includes(query)),
           ),
         }))
         .filter((g) => g.docs.length > 0),
@@ -62,9 +64,9 @@ export default function ArsipBrowser({ groups, recent }: Props) {
             <button type="button" className={s.chip} aria-pressed={cat === ""} onClick={() => setCat("")}>
               Semua
             </button>
-            {cats.map((c) => (
-              <button key={c} type="button" className={s.chip} aria-pressed={cat === c} onClick={() => setCat(c)}>
-                {labelKategori(c)}
+            {cats.map((category) => (
+              <button key={category.id} type="button" className={s.chip} aria-pressed={cat === category.id} onClick={() => setCat(category.id)}>
+                {category.name}
               </button>
             ))}
           </div>

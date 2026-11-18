@@ -37,20 +37,21 @@ export const FOOTER_LINKS: NavLink[] = [
 ];
 
 const FALLBACK_STATIC_LINKS: StaticMenuLinkCatalogItem[] = [
-  { key: "PRODUCT_TABUNGAN", defaultLabel: "Tabungan", href: "/produk/tabungan", originalLocation: "PRODUCTS", originalOrder: 0 },
-  { key: "PRODUCT_DEPOSITO", defaultLabel: "Deposito", href: "/produk/deposito", originalLocation: "PRODUCTS", originalOrder: 1 },
-  { key: "PRODUCT_KREDIT", defaultLabel: "Kredit", href: "/produk/kredit", originalLocation: "PRODUCTS", originalOrder: 2 },
-  { key: "ARTIKEL", defaultLabel: "Artikel", href: "/artikel", originalLocation: "ARTIKEL", originalOrder: 0 },
-  { key: "LAPORAN", defaultLabel: "Laporan", href: "/laporan", originalLocation: "LAPORAN", originalOrder: 0 },
+  { id: null, key: "PRODUCT_TABUNGAN", defaultLabel: "Tabungan", label: "Tabungan", customLabel: null, href: "/produk/tabungan", originalLocation: "PRODUCTS", originalOrder: 0, groupId: null, headerPosition: null, order: 1 },
+  { id: null, key: "PRODUCT_DEPOSITO", defaultLabel: "Deposito", label: "Deposito", customLabel: null, href: "/produk/deposito", originalLocation: "PRODUCTS", originalOrder: 1, groupId: null, headerPosition: null, order: 2 },
+  { id: null, key: "PRODUCT_KREDIT", defaultLabel: "Kredit", label: "Kredit", customLabel: null, href: "/produk/kredit", originalLocation: "PRODUCTS", originalOrder: 2, groupId: null, headerPosition: null, order: 3 },
+  { id: null, key: "ARTIKEL", defaultLabel: "Artikel", label: "Artikel", customLabel: null, href: "/artikel", originalLocation: "ARTIKEL", originalOrder: 0, groupId: null, headerPosition: "AFTER_PRODUCTS", order: 999 },
+  { id: null, key: "LAPORAN", defaultLabel: "Laporan", label: "Laporan", customLabel: null, href: "/laporan", originalLocation: "LAPORAN", originalOrder: 0, groupId: null, headerPosition: "AFTER_ARTICLES", order: 999 },
 ];
 
-function menuGroupsAt(
+function navigationItemsAt(
   pages: readonly PageNode[] | null | undefined,
+  catalog: readonly StaticMenuLinkCatalogItem[],
+  assigned: ReadonlySet<StaticMenuLinkKey>,
   position: HeaderMenuPosition,
 ): NavItem[] {
-  return (pages ?? [])
+  const groups = (pages ?? [])
     .filter((page) => page.isMenuGroup && (page.headerPosition ?? "AFTER_PROFILE") === position)
-    .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, "id-ID"))
     .map((group) => {
       const children = [
         ...(group.children ?? []).flatMap((child) =>
@@ -68,8 +69,26 @@ function menuGroupsAt(
         .map(({ label, href }) => ({ label, href }));
 
       return children.length > 0
-        ? { label: group.title, children }
-        : { label: group.title };
+        ? { label: group.title, children, order: group.order }
+        : { label: group.title, order: group.order };
+    });
+  const standaloneLinks = catalog
+    .filter((link) =>
+      link.originalLocation !== "PRODUCTS" &&
+      !assigned.has(link.key) &&
+      link.groupId === null &&
+      link.headerPosition === position,
+    )
+    .map((link) => ({ label: link.label || link.defaultLabel, href: link.href, order: link.order }));
+
+  return [...groups, ...standaloneLinks]
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, "id-ID"))
+    .map((item): NavItem => {
+      if ("children" in item && item.children) {
+        return { label: item.label, children: item.children };
+      }
+      if ("href" in item) return { label: item.label, href: item.href };
+      return { label: item.label };
     });
 }
 
@@ -78,19 +97,28 @@ export function buildNavItems(navigation: PublishedNavigation | null | undefined
   const pages = navigation?.pages ?? [];
   const catalog = navigation?.staticLinksCatalog ?? FALLBACK_STATIC_LINKS;
   const assigned = new Set<StaticMenuLinkKey>(navigation?.assignedStaticLinkKeys ?? []);
-  const staticLink = (key: StaticMenuLinkKey) => catalog.find((link) => link.key === key);
-  const productLinks: NavLink[] = [
-    "PRODUCT_TABUNGAN",
-    "PRODUCT_DEPOSITO",
-    "PRODUCT_KREDIT",
-  ].flatMap((key) => {
-    const link = staticLink(key as StaticMenuLinkKey);
-    return link && !assigned.has(link.key)
-      ? [{ label: link.defaultLabel, href: link.href }]
-      : [];
-  });
-  const articleLink = staticLink("ARTIKEL");
-  const reportLink = staticLink("LAPORAN");
+  const productLinks: NavLink[] = catalog
+    .filter((link) =>
+      link.originalLocation === "PRODUCTS" &&
+      link.headerPosition === null &&
+      !assigned.has(link.key),
+    )
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, "id-ID"))
+    .map((link) => ({ label: link.label || link.defaultLabel, href: link.href }));
+  const linkedHrefs = new Set([
+    ...catalog
+      .filter((link) => link.originalLocation === "PRODUCTS")
+      .map((link) => link.href),
+    ...pages.flatMap((page) => page.staticLinks?.map((link) => link.href) ?? []),
+  ]);
+  for (const category of [...(navigation?.productCategories ?? [])].sort(
+    (a, b) => a.order - b.order || a.name.localeCompare(b.name, "id-ID"),
+  )) {
+    const href = `/produk/${category.slug}`;
+    if (linkedHrefs.has(href)) continue;
+    productLinks.push({ label: category.name, href });
+    linkedHrefs.add(href);
+  }
 
   const profile = pages?.find(
     (page) => !page.isMenuGroup && !page.parentId && page.slug === "profil",
@@ -110,18 +138,12 @@ export function buildNavItems(navigation: PublishedNavigation | null | undefined
     : null;
 
   return [
-    ...menuGroupsAt(pages, "BEFORE_PROFILE"),
+    ...navigationItemsAt(pages, catalog, assigned, "BEFORE_PROFILE"),
     ...(profileItem ? [profileItem] : []),
-    ...menuGroupsAt(pages, "AFTER_PROFILE"),
+    ...navigationItemsAt(pages, catalog, assigned, "AFTER_PROFILE"),
     ...(productLinks.length > 0 ? [{ label: "Produk", children: productLinks }] : []),
-    ...menuGroupsAt(pages, "AFTER_PRODUCTS"),
-    ...(articleLink && !assigned.has("ARTIKEL")
-      ? [{ label: articleLink.defaultLabel, href: articleLink.href }]
-      : []),
-    ...menuGroupsAt(pages, "AFTER_ARTICLES"),
-    ...(reportLink && !assigned.has("LAPORAN")
-      ? [{ label: reportLink.defaultLabel, href: reportLink.href }]
-      : []),
-    ...menuGroupsAt(pages, "AFTER_REPORTS"),
+    ...navigationItemsAt(pages, catalog, assigned, "AFTER_PRODUCTS"),
+    ...navigationItemsAt(pages, catalog, assigned, "AFTER_ARTICLES"),
+    ...navigationItemsAt(pages, catalog, assigned, "AFTER_REPORTS"),
   ];
 }

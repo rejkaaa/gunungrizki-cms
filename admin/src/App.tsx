@@ -1,5 +1,6 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
+import { AdminOnlyRoute } from "@/features/auth/AdminOnlyRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { LoginPage } from "@/routes/LoginPage";
 import { PostListPage } from "@/routes/posts/PostListPage";
@@ -11,11 +12,11 @@ import { ProductListPage } from "@/routes/products/ProductListPage";
 import { ProductFormPage } from "@/routes/products/ProductFormPage";
 import { DocumentListPage } from "@/routes/documents/DocumentListPage";
 import { SliderListPage } from "@/routes/sliders/SliderListPage";
-import { CategoryListPage } from "@/routes/categories/CategoryListPage";
-import { AuditLogPage } from "./routes/audit/AuditLogPage";
+import { ActivityPage } from "./routes/audit/ActivityPage";
 import { DashboardPage } from "@/routes/dashboard/DashboardPage";
 import { SessionsPage } from "./routes/auth/SessionsPage";
 import { TrashPage } from "./routes/trash/TrashPage";
+import { UserManagementPage } from "./routes/users/UserManagementPage";
 
 export default function App() {
   return (
@@ -37,10 +38,13 @@ export default function App() {
           <Route path="/produk/:id" element={<ProductFormPage />} />
           <Route path="/laporan" element={<DocumentListPage />} />
           <Route path="/slider" element={<SliderListPage />} />
-          <Route path="/kategori" element={<CategoryListPage />} />
-          <Route path="/aktivitas" element={<AuditLogPage />} />
+          <Route path="/kategori" element={<Navigate to="/artikel?tab=kategori" replace />} />
+          <Route path="/aktivitas" element={<ActivityPage />} />
           <Route path="/sesi" element={<SessionsPage />} />
           <Route path="/tempat-sampah" element={<TrashPage />} />
+          <Route element={<AdminOnlyRoute />}>
+            <Route path="/pengguna" element={<UserManagementPage />} />
+          </Route>
         </Route>
       </Route>
     </Routes>

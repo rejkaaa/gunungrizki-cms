@@ -19,7 +19,7 @@ export default function DocCard({ doc, year, index }: { doc: ArsipDoc; year: num
             viewBox="0 0 300 400"
             align="xMaxYMax slice"
             cx={240} cy={330} count={16} step={22} r0={12}
-            phase={index * 0.7 + (doc.category.length % 5)}
+            phase={index * 0.7 + (doc.category.slug.length % 5)}
           />
           <span className={s.ch}>
             <span className={s.cy}>{year}</span>
