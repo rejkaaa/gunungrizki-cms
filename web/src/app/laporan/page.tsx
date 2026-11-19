@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ContourArt from "@/components/home/ContourArt";
+import ContourArt from "@/components/illustrations/ContourArt";
 import ArsipBrowser from "@/components/laporan/ArsipBrowser";
 import s from "@/components/laporan/Laporan.module.css";
 import { getPublishedDocuments } from "@/lib/api";

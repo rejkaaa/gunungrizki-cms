@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
-import TopographicLines from "./TopographicLines";
+import TopographicLines from "@/components/illustrations/TopographicLines";
 import type { ServiceGroup } from "@/lib/home-data";
 import s from "./ServicePanels.module.css";
 

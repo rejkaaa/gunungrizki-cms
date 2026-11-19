@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import ArticleArt from "@/components/home/ArticleArt";
+import ArticleArt from "@/components/illustrations/ArticleArt";
 import { mediaUrl, type Post } from "@/lib/api";
 import s from "./ArtikelDetail.module.css";
 
@@ -14,8 +14,7 @@ const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
 /**
- * Kartu artikel untuk halaman redesign. Gambar: galeri (bergeser otomatis bila lebih dari satu),
- * lalu featured image, lalu ilustrasi perbukitan. Tidak mengubah ArticleCard.tsx yang lama.
+ * Kartu artikel dengan gambar galeri, featured image, atau ilustrasi perbukitan sebagai fallback.
  */
 export default function ArtikelCard({ post, index = 0 }: { post: Post; index?: number }) {
   const media = useMemo(() => {

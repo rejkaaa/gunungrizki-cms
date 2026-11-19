@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import ArticleArt from "./ArticleArt";
+import ArticleArt from "@/components/illustrations/ArticleArt";
 import type { ArticleCard } from "@/lib/article-data";
 import s from "./HomeArticles.module.css";
 

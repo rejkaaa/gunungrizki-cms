@@ -5,7 +5,7 @@ import {
   LABEL_AKSI,
   LABEL_ENTITAS,
 } from "@/features/audit/useAuditLogs";
-import { useDashboard } from "@/features/features/dashboard/useDashboard";
+import { useDashboard } from "@/features/dashboard/useDashboard";
 import { getApiErrorMessage } from "@/lib/api";
 import styles from "./DashboardPage.module.css";
 

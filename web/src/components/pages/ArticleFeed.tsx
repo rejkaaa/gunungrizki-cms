@@ -1,5 +1,5 @@
 import type { Media, Paginated, Post } from "../../lib/api";
-import ArticleArt from "../home/ArticleArt";
+import ArticleArt from "../illustrations/ArticleArt";
 import s from "./ArticleFeed.module.css";
 
 export type ArticleFeedResult = Paginated<Post> | null | undefined;

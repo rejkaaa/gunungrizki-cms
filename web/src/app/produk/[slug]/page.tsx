@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { getProductBySlug, getProductCategoryBySlug, mediaUrl } from "@/lib/api";
-import TopographicLines from "@/components/home/TopographicLines";
-import DynamicProductCategoryPage from "@/components/home/DynamicProductCategoryPage";
+import TopographicLines from "@/components/illustrations/TopographicLines";
+import DynamicProductCategoryPage from "@/components/products/DynamicProductCategoryPage";
 
 type Props = { params: Promise<{ slug: string }> };
 

@@ -1,5 +1,5 @@
 import { Download } from "lucide-react";
-import ContourArt from "@/components/home/ContourArt";
+import ContourArt from "@/components/illustrations/ContourArt";
 import { labelKategori, type ArsipDoc } from "@/lib/laporan";
 import s from "./Laporan.module.css";
 

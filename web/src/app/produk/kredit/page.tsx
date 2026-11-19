@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import DynamicProductCategoryPage from "@/components/home/DynamicProductCategoryPage";
+import DynamicProductCategoryPage from "@/components/products/DynamicProductCategoryPage";
 import { getProductCategoryBySlug } from "@/lib/api";
 
 export async function generateMetadata(): Promise<Metadata> {

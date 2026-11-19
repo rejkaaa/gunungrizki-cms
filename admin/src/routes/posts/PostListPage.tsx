@@ -19,7 +19,7 @@ import {
 } from "@/features/posts/usePosts";
 import { mediaUrl } from "@/features/media/useMedia";
 import { getApiErrorMessage } from "@/lib/api";
-import { CategoryManagementPanel } from "@/routes/categories/CategoryListPage";
+import { CategoryManagementPanel } from "./CategoryManagementPanel";
 import s from "./PostListPage.module.css";
 
 type View = "ALL" | "PUBLISHED" | "DRAFT" | "SCHEDULED" | "TRASH";

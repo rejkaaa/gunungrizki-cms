@@ -1,4 +1,4 @@
-/* Token desain beranda baru. Impor sekali di app/layout.tsx. Awalan --rz- agar tidak bentrok dengan globals.css. */
+/* Token desain beranda baru. Impor sekali di app/layout.tsx. Awalan --rz- agar tidak bentrok dengan base.css. */
 :root {
   --rz-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --rz-gutter: clamp(1.25rem, 5vw, 4rem);

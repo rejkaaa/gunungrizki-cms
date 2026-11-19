@@ -3,8 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
-import ContourArt from "./ContourArt";
-import TopographicLines from "./TopographicLines";
+import ContourArt from "@/components/illustrations/ContourArt";
+import TopographicLines from "@/components/illustrations/TopographicLines";
 import {
   getProductCategories,
   getProductCategoryBySlug,

@@ -10,7 +10,7 @@ import {
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import s from "./CategoryListPage.module.css";
+import s from "./CategoryManagementPanel.module.css";
 
 function CategoryRow({ category }: { category: Category }) {
   const updateCategory = useUpdateCategory();

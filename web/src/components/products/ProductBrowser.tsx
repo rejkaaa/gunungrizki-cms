@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ArrowUpRight } from "lucide-react";
-import ContourArt from "@/components/home/ContourArt";
+import ContourArt from "@/components/illustrations/ContourArt";
 import ProductCalc from "./ProductCalc";
 import { waLink } from "@/lib/kontak";
 import s from "./Produk.module.css";

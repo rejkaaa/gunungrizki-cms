@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 
 /**
  * Transisi halus saat pindah halaman publik: isi halaman memudar masuk (≤350 ms, kelas .gr-route
- * di homepage.css). Dimatikan otomatis untuk pengguna reduced-motion (aturan CSS global).
+ * di public.css). Dimatikan otomatis untuk pengguna reduced-motion (aturan CSS global).
  *
  * - TIDAK ada animasi pada pemuatan pertama, supaya tidak menunda tampilan hero (LCP).
  * - Animasi hanya berjalan saat `pathname` berubah. Tautan anchor di halaman yang sama

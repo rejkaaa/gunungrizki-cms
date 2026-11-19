@@ -5,7 +5,7 @@ import {
   useCallback, useEffect, useRef, useState,
   type CSSProperties, type TouchEvent,
 } from "react";
-import ContourArt from "./ContourArt";
+import ContourArt from "@/components/illustrations/ContourArt";
 import type { HeroSlide } from "@/lib/home-data";
 import s from "./HeroSlider.module.css";
 

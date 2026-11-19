@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import ContourArt from "@/components/home/ContourArt";
+import ContourArt from "@/components/illustrations/ContourArt";
 import { parseRate, rupiah, simDeposito, simKredit, simProjection, simTabungan, type CreditMethod, type ProductCalcType } from "@/lib/produk-calc";
 import ProductSimulationChart from "./ProductSimulationChart";
 import s from "./Produk.module.css";

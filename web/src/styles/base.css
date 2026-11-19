@@ -1,12 +1,12 @@
 /* =====================================================================
-   globals.css — fondasi tampilan BPR Gunung Rizki (situs publik)
+   base.css — fondasi tampilan BPR Gunung Rizki (situs publik)
    ---------------------------------------------------------------------
    Isi file ini:
    1. Tailwind (v4) — dipertahankan agar utilitas Tailwind tetap bisa dipakai.
    2. Token desain (warna, jarak, easing) dengan awalan --gr-.
    3. Gaya dasar body, seleksi teks, dan fokus keyboard.
 
-   Utility lintas halaman dan layout kategori produk ada di homepage.css.
+   Utility lintas halaman dan layout kategori produk ada di public.css.
    Gaya section, header, footer, dan halaman artikel ada di CSS Modules.
    Kedua stylesheet global diimpor di layout.tsx.
 

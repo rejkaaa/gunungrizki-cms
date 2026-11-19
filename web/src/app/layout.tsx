@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
-import "./globals.css";
-import "./homepage.css";
+import "@/styles/base.css";
+import "@/styles/public.css";
 import "@/styles/tokens.css";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";

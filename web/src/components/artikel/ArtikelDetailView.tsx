@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { GaleriArtikel } from "@/components/GaleriArtikel";
-import { ShareButtons } from "@/components/ShareButtons";
+import { GaleriArtikel } from "@/components/artikel/GaleriArtikel";
+import { ShareButtons } from "@/components/artikel/ShareButtons";
 import ArtikelCard from "@/components/artikel/ArtikelCard";
 import { ReadProgress, TocNav } from "@/components/artikel/ArtikelReader";
 import s from "@/components/artikel/ArtikelDetail.module.css";

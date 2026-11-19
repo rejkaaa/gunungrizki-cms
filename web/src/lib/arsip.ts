@@ -1,4 +1,4 @@
-/** Teks dan helper untuk arsip artikel. Samakan teks dengan yang sudah dipakai StatusKonten.tsx bila berbeda. */
+/** Teks dan helper bersama untuk halaman arsip artikel. */
 export const ARSIP_DESCRIPTION = "Informasi terbaru, kegiatan, dan panduan layanan dari BPR Gunung Rizki.";
 export const ARSIP_META_DESCRIPTION = "Berita, tips finansial, dan informasi terbaru dari BPR Gunung Rizki Pusaka Utama.";
 

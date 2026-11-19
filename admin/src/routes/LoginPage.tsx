@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { getApiErrorMessage } from "@/lib/api";
-import ContourArt from "@public/components/home/ContourArt";
+import ContourArt from "@public/components/illustrations/ContourArt";
 import brandLogo from "@public/assets/logonama_warna.png";
 import styles from "./LoginPage.module.css";
 

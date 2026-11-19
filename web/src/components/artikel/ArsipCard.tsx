@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import ArticleArt from "@/components/home/ArticleArt";
+import ArticleArt from "@/components/illustrations/ArticleArt";
 import { mediaUrl, type Post } from "@/lib/api";
 import s from "./Arsip.module.css";
 
 export type CardVariant = "f" | "s" | "w" | "g";
 
-const INTERVAL = 5000; // ms; samakan dengan ArticleCard.tsx yang lama bila berbeda
+const INTERVAL = 5000; // ms per slide
 const SIZES: Record<CardVariant, string> = {
   f: "(max-width: 860px) 100vw, 58vw",
   s: "(max-width: 860px) 100vw, 40vw",
