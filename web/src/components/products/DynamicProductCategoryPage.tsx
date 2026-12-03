@@ -209,7 +209,7 @@ export default async function DynamicProductCategoryPage({ slug, categoryData }:
           {products.length > 0 ? (
             <div className={productStyles["c-act"]}>
               <a className={`${productStyles["c-bt"]} ${productStyles.p}`} href="#daftar-produk">
-                Lihat produk <ArrowUpRight size={19} strokeWidth={1.5} aria-hidden="true" />
+                Lihat produk <ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true" />
               </a>
             </div>
           ) : null}
@@ -241,7 +241,7 @@ export default async function DynamicProductCategoryPage({ slug, categoryData }:
                 </ol>
                 <div className={productStyles["c-act"]}>
                   <a className={`${productStyles["c-bt"]} ${productStyles.s}`} href={EFORM_URL} target="_blank" rel="noopener noreferrer">
-                    Buka rekening online <ArrowUpRight size={19} strokeWidth={1.5} aria-hidden="true" />
+                    Buka rekening online <ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true" />
                   </a>
                   <a className={`${productStyles["c-bt"]} ${productStyles.o}`} href={LPS_RATE_URL} target="_blank" rel="noopener noreferrer">Cek bunga penjaminan LPS</a>
                 </div>
@@ -265,7 +265,7 @@ export default async function DynamicProductCategoryPage({ slug, categoryData }:
                 <span className={productStyles["c-nn"]}>Lanjut ke {nextCategory.name}</span>
                 <span className={productStyles["c-nd"]}>{CATEGORY_BY_SPECIAL_TYPE[special.nextSpecialType].tagline}</span>
               </span>
-              <span className={productStyles.ar}><ArrowUpRight size={19} strokeWidth={1.5} aria-hidden="true" /></span>
+              <span className={productStyles.ar}><ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true" /></span>
             </Link>
           ) : null}
         </div>

@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { cleanHtml } from '../../common/utils/sanitize.util';
+import { sanitizeCompanyHistoryProps } from './company-history.util';
 
 export const PAGE_BLOCK_TYPES = [
   'heading',
@@ -20,11 +21,41 @@ export const PAGE_BLOCK_TYPES = [
   'feature-card',
   'callout',
   'article-feed',
+  'company-history',
 ] as const;
 
 export type PageBlockType = (typeof PAGE_BLOCK_TYPES)[number];
 
-export type PageBuilderBlock = {
+export type PageSectionPadding = 13 | 26 | 39;
+
+export type PersistedCompanyHistoryEntry = Record<string, unknown> & {
+  media?: never;
+};
+
+export type PersistedPageBlockProps = Record<string, unknown> & {
+  media?: never;
+  mediaItems?: never;
+  entries?: PersistedCompanyHistoryEntry[];
+};
+
+export type HydratedPageBlockProps = Record<string, unknown> & {
+  media?: PageLayoutMedia | null;
+  mediaItems?: PageLayoutMedia[];
+  entries?: (Record<string, unknown> & {
+    media?: PageLayoutMedia | null;
+  })[];
+};
+
+export type PageLayoutMedia = {
+  id: string;
+  filename: string;
+  storedName: string;
+  alt: string | null;
+  width: number | null;
+  height: number | null;
+};
+
+export type PersistedPageBuilderBlock = {
   id: string;
   component: PageBlockType;
   x: number;
@@ -41,24 +72,52 @@ export type PageBuilderBlock = {
     zIndex: number;
     manualHeight: boolean;
   };
-  props: Record<string, unknown>;
+  props: PersistedPageBlockProps;
 };
 
-export type PageLayoutData = {
+type PageBuilderBlockInput = Omit<PersistedPageBuilderBlock, "mobile"> & {
+  mobile?: PersistedPageBuilderBlock["mobile"];
+};
+
+export type PersistedPageLayoutData = {
   version: 2;
   sections: {
     id: string;
     minRows: number;
     mobileMinRows: number;
-    padding: 13 | 26 | 39;
+    padding: PageSectionPadding;
     themeMode: 'auto' | 'manual';
     backgroundColor: string;
     color: string;
-    blocks: PageBuilderBlock[];
+    blocks: PersistedPageBuilderBlock[];
+  }[];
+};
+
+export type HydratedPageBuilderBlock = Omit<
+  PersistedPageBuilderBlock,
+  "props"
+> & { props: HydratedPageBlockProps };
+
+export type HydratedPageLayoutData = {
+  version: 2;
+  sections: {
+    id: string;
+    minRows: number;
+    mobileMinRows: number;
+    padding: PageSectionPadding;
+    themeMode: 'auto' | 'manual';
+    backgroundColor: string;
+    color: string;
+    blocks: HydratedPageBuilderBlock[];
   }[];
 };
 
 type RecordValue = Record<string, unknown>;
+
+export type PageLayoutSanitizationOptions = {
+  restrictExternalFormActions?: boolean;
+  allowedExistingFormActions?: ReadonlySet<string>;
+};
 
 function asRecord(value: unknown, label: string): RecordValue {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -208,15 +267,50 @@ function safeVideoUrl(value: unknown) {
   return url;
 }
 
-function safeFormAction(value: unknown) {
-  const action = boundedString(value, 'Alamat tujuan formulir', 1000);
-  if (
-    action &&
-    !(action.startsWith('/') && !action.startsWith('//')) &&
-    !/^https:\/\//i.test(action)
-  ) {
+function safeFormAction(
+  value: unknown,
+  options: PageLayoutSanitizationOptions,
+) {
+  const action = boundedString(value, 'Alamat tujuan formulir', 1000).trim();
+  if (!action) return action;
+
+  if (action.startsWith('/')) {
+    if (action.startsWith('//') || action.includes('\\')) {
+      throw new BadRequestException('Alamat tujuan formulir tidak valid');
+    }
+    return action;
+  }
+
+  if (!/^https:\/\//i.test(action)) {
     throw new BadRequestException('Alamat tujuan formulir tidak valid');
   }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(action);
+  } catch {
+    throw new BadRequestException('Alamat tujuan formulir tidak valid');
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+    throw new BadRequestException('Alamat tujuan formulir tidak valid');
+  }
+
+  if (options.restrictExternalFormActions) {
+    const allowedOrigins = (process.env.FORM_ALLOWED_ACTION_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
+    const explicitlyAllowed = allowedOrigins.includes(parsed.origin);
+    const unchangedLegacyAction =
+      options.allowedExistingFormActions?.has(action) ?? false;
+
+    if (!explicitlyAllowed && !unchangedLegacyAction) {
+      throw new BadRequestException(
+        'Tujuan formulir eksternal belum disetujui di FORM_ALLOWED_ACTION_ORIGINS',
+      );
+    }
+  }
+
   return action;
 }
 
@@ -367,7 +461,11 @@ function sanitizeTextDesign(inputProps: RecordValue) {
   };
 }
 
-function sanitizeBlock(value: unknown, blockIndex: number) {
+function sanitizeBlock(
+  value: unknown,
+  blockIndex: number,
+  options: PageLayoutSanitizationOptions,
+): PageBuilderBlockInput {
   const item = asRecord(value, `Blok ${blockIndex + 1}`);
   const component = item.component;
   if (
@@ -739,7 +837,7 @@ function sanitizeBlock(value: unknown, blockIndex: number) {
         throw new BadRequestException('Daftar kolom form tidak valid');
       }
       props = {
-        actionUrl: safeFormAction(inputProps.actionUrl),
+        actionUrl: safeFormAction(inputProps.actionUrl, options),
         submitLabel: boundedString(
           inputProps.submitLabel,
           'Label tombol form',
@@ -900,6 +998,10 @@ function sanitizeBlock(value: unknown, blockIndex: number) {
       };
       break;
     }
+    case 'company-history': {
+      props = sanitizeCompanyHistoryProps(inputProps);
+      break;
+    }
     case 'gallery': {
       const imageIds = inputProps.mediaIds ?? [];
       if (!Array.isArray(imageIds) || imageIds.length > 50) {
@@ -928,11 +1030,14 @@ function sanitizeBlock(value: unknown, blockIndex: number) {
     zIndex,
     manualHeight,
     ...(mobile ? { mobile } : {}),
-    props,
+    props: props as PersistedPageBlockProps,
   };
 }
 
-export function sanitizePageLayout(value: unknown): PageLayoutData {
+export function sanitizePageLayout(
+  value: unknown,
+  options: PageLayoutSanitizationOptions = {},
+): PersistedPageLayoutData {
   const input = asRecord(value, 'Layout halaman');
   if (
     (input.version !== 1 && input.version !== 2) ||
@@ -970,12 +1075,17 @@ export function sanitizePageLayout(value: unknown): PageLayoutData {
         1,
         200,
       );
-      const blocks = section.blocks.map(sanitizeBlock);
+      const blocks = section.blocks.map((block, blockIndex) =>
+        sanitizeBlock(block, blockIndex, options),
+      );
       const orderedBlocks = blocks
         .slice()
         .sort((a, b) => a.y - b.y || a.x - b.x);
       let nextMobileRow = 0;
-      const mobileById = new Map<string, PageBuilderBlock['mobile']>();
+      const mobileById = new Map<
+        string,
+        PersistedPageBuilderBlock['mobile']
+      >();
 
       for (const [blockIndex, block] of orderedBlocks.entries()) {
         const mobile = block.mobile ?? {
@@ -1019,17 +1129,52 @@ export function sanitizePageLayout(value: unknown): PageLayoutData {
           1,
           200,
         ),
-        padding: [13, 26, 39].includes(Number(section.padding))
-          ? (Number(section.padding) as 13 | 26 | 39)
-          : 13,
+        padding:
+          section.padding === 13 ||
+          section.padding === 26 ||
+          section.padding === 39
+            ? section.padding
+            : 13,
         themeMode,
         backgroundColor,
         color,
         blocks: blocks.map((block) => ({
           ...block,
           mobile: mobileById.get(block.id)!,
-        })),
+        })) as PersistedPageBuilderBlock[],
       };
     }),
   };
+}
+
+export function collectExistingFormActions(value: unknown) {
+  const actions = new Set<string>();
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return actions;
+  }
+
+  const sections = (value as RecordValue).sections;
+  if (!Array.isArray(sections)) return actions;
+
+  for (const section of sections) {
+    if (!section || typeof section !== 'object' || Array.isArray(section)) {
+      continue;
+    }
+    const blocks = (section as RecordValue).blocks;
+    if (!Array.isArray(blocks)) continue;
+
+    for (const block of blocks) {
+      if (!block || typeof block !== 'object' || Array.isArray(block)) continue;
+      const record = block as RecordValue;
+      if (record.component !== 'form') continue;
+      const props = record.props;
+      if (!props || typeof props !== 'object' || Array.isArray(props)) continue;
+      const actionUrl = (props as RecordValue).actionUrl;
+      if (typeof actionUrl === 'string' && actionUrl.trim()) {
+        actions.add(actionUrl.trim());
+      }
+    }
+  }
+
+  return actions;
 }

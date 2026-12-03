@@ -1,8 +1,10 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   ArrowRightLeft,
   BarChart3,
+  ChevronDown,
   FileArchive,
   FileText,
   FilterX,
@@ -50,11 +52,14 @@ export function DocumentListPage() {
   const [kategori, setKategori] = useState("ALL");
   const [tahun, setTahun] = useState("ALL");
   const [status, setStatus] = useState<StatusFilter>("ALL");
+  const [arsipDibuka, setArsipDibuka] = useState(false);
 
   const semuaDokumen = documents ?? [];
   const tahunTersedia = [...new Set(semuaDokumen.map((doc) => doc.year))].sort(
     (a, b) => b - a,
   );
+  const tahunTerbaru = new Set(tahunTersedia.slice(0, 4));
+  const tahunArsip = tahunTersedia.filter((nilai) => !tahunTerbaru.has(nilai));
 
   const dokumenTerfilter = useMemo(() => {
     const kataKunci = search.trim().toLocaleLowerCase("id-ID");
@@ -84,6 +89,31 @@ export function DocumentListPage() {
   const tahunUrut = Object.keys(perTahun)
     .map(Number)
     .sort((a, b) => b - a);
+  const tahunUtamaTerfilter =
+    tahun === "ALL"
+      ? tahunUrut.filter((nilai) => tahunTerbaru.has(nilai))
+      : tahunUrut;
+  const tahunArsipTerfilter =
+    tahun === "ALL"
+      ? tahunUrut.filter((nilai) => !tahunTerbaru.has(nilai))
+      : [];
+  const jumlahLaporanArsip = tahunArsipTerfilter.reduce(
+    (jumlah, nilai) => jumlah + perTahun[nilai].length,
+    0,
+  );
+  const jumlahLaporanTerbaru = tahunUtamaTerfilter.reduce(
+    (jumlah, nilai) => jumlah + perTahun[nilai].length,
+    0,
+  );
+  const adaFilterAktif =
+    Boolean(search.trim()) || kategori !== "ALL" || status !== "ALL";
+  const arsipMemilikiHasil =
+    tahun === "ALL" && adaFilterAktif && tahunArsipTerfilter.length > 0;
+
+  useEffect(() => {
+    setArsipDibuka(arsipMemilikiHasil);
+  }, [arsipMemilikiHasil, search, kategori, status, tahun]);
+
   const jumlahTerbit = semuaDokumen.filter(
     (doc) => doc.status === "PUBLISHED",
   ).length;
@@ -97,6 +127,23 @@ export function DocumentListPage() {
     setKategori("ALL");
     setTahun("ALL");
     setStatus("ALL");
+    setArsipDibuka(false);
+  }
+
+  function renderKelompokTahun(nilaiTahun: number) {
+    return (
+      <section className={s.yearGroup} key={nilaiTahun}>
+        <header className={s.yearHeader}>
+          <h3>{nilaiTahun}</h3>
+          <span>{perTahun[nilaiTahun].length} dokumen</span>
+        </header>
+        <ul className={s.documentList}>
+          {perTahun[nilaiTahun].map((doc) => (
+            <BarisDokumen key={doc.id} doc={doc} categories={categories ?? []} />
+          ))}
+        </ul>
+      </section>
+    );
   }
 
   function switchSection(next: Section) {
@@ -165,7 +212,11 @@ export function DocumentListPage() {
               <p className={s.libraryDescription}>
                 {isLoading
                   ? "Memuat daftar dokumen..."
-                  : `${JUMLAH.format(dokumenTerfilter.length)} dari ${JUMLAH.format(semuaDokumen.length)} dokumen`}
+                  : tahunArsip.length > 0 && tahun === "ALL"
+                    ? `${JUMLAH.format(jumlahLaporanTerbaru)} laporan di 4 tahun terbaru · ${JUMLAH.format(jumlahLaporanArsip)} laporan di arsip sebelumnya`
+                    : adaFilterAktif || tahun !== "ALL"
+                      ? `${JUMLAH.format(dokumenTerfilter.length)} laporan cocok dengan filter`
+                      : `${JUMLAH.format(dokumenTerfilter.length)} dari ${JUMLAH.format(semuaDokumen.length)} laporan`}
               </p>
             </div>
             <span className={s.libraryMark} aria-hidden="true">GR / PDF</span>
@@ -185,7 +236,7 @@ export function DocumentListPage() {
 
             <label className={s.filterField}>
               <span className={s.srOnly}>Filter kategori</span>
-              <select
+              <SelectControl
                 value={kategori}
                 onChange={(event) =>
                   setKategori(event.target.value)
@@ -195,17 +246,23 @@ export function DocumentListPage() {
                 {categories?.map((category) => (
                   <option key={category.id} value={category.id}>{category.name}</option>
                 ))}
-              </select>
+              </SelectControl>
             </label>
 
             <label className={s.filterField}>
               <span className={s.srOnly}>Filter tahun</span>
-              <select value={tahun} onChange={(event) => setTahun(event.target.value)}>
+              <SelectControl
+                value={tahun}
+                onChange={(event) => {
+                  setTahun(event.target.value);
+                  if (event.target.value === "ALL") setArsipDibuka(false);
+                }}
+              >
                 <option value="ALL">Semua tahun</option>
                 {tahunTersedia.map((nilai) => (
                   <option key={nilai} value={nilai}>{nilai}</option>
                 ))}
-              </select>
+              </SelectControl>
             </label>
 
             <div className={s.statusFilters} role="group" aria-label="Filter status">
@@ -272,19 +329,28 @@ export function DocumentListPage() {
               </div>
             )}
 
-            {!isLoading && !isError && tahunUrut.map((nilaiTahun) => (
-              <section className={s.yearGroup} key={nilaiTahun}>
-                <header className={s.yearHeader}>
-                  <h3>{nilaiTahun}</h3>
-                  <span>{perTahun[nilaiTahun].length} dokumen</span>
-                </header>
-                <ul className={s.documentList}>
-                  {perTahun[nilaiTahun].map((doc) => (
-                    <BarisDokumen key={doc.id} doc={doc} categories={categories ?? []} />
-                  ))}
-                </ul>
-              </section>
-            ))}
+            {!isLoading && !isError && tahunUtamaTerfilter.map(renderKelompokTahun)}
+
+            {!isLoading && !isError && tahunArsipTerfilter.length > 0 && (
+              <details
+                className={s.archiveGroup}
+                open={arsipDibuka}
+                onToggle={(event) => setArsipDibuka(event.currentTarget.open)}
+              >
+                <summary className={s.archiveSummary}>
+                  <span className={s.archiveSummaryText}>
+                    <strong>Arsip sebelumnya</strong>
+                    <span>
+                      {JUMLAH.format(jumlahLaporanArsip)} laporan · {tahunArsip.length} tahun
+                    </span>
+                  </span>
+                  <ChevronDown size={17} aria-hidden="true" className={s.archiveChevron} />
+                </summary>
+                <div className={s.archiveContent}>
+                  {tahunArsipTerfilter.map(renderKelompokTahun)}
+                </div>
+              </details>
+            )}
           </div>
         </section>
         </>}
@@ -392,7 +458,7 @@ function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: Docu
         </div>
         <div className={s.documentActions}>
           <label className={s.srOnly} htmlFor={`status-${doc.id}`}>Status {doc.title}</label>
-          <select
+          <SelectControl
             id={`status-${doc.id}`}
             value={doc.status}
             onChange={(event) => ubahStatus(event.target.value as "DRAFT" | "PUBLISHED")}
@@ -401,7 +467,7 @@ function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: Docu
           >
             <option value="DRAFT">Draf</option>
             <option value="PUBLISHED">Terbit</option>
-          </select>
+          </SelectControl>
           <button
             type="button"
             onClick={() => { setCategoryId(doc.categoryId); setDialogKategori(true); }}
@@ -498,14 +564,14 @@ function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: Docu
               <p className={s.categoryDialogTitle}>{doc.title}</p>
               <label className={s.formField} htmlFor={`change-category-select-${doc.id}`}>
                 <span className={s.dialogLabel}>Kategori laporan</span>
-                <select
+                <SelectControl
                   id={`change-category-select-${doc.id}`}
                   className={s.textInput}
                   value={categoryId}
                   onChange={(event) => setCategoryId(event.target.value)}
                 >
                   {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                </select>
+                </SelectControl>
               </label>
             </div>
             <footer className={s.dialogFooter}>
@@ -656,7 +722,7 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
           <div className={s.formGrid}>
             <label className={s.formField} htmlFor="report-category">
               <span className={s.dialogLabel}>Kategori</span>
-              <select
+              <SelectControl
                 id="report-category"
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
@@ -666,11 +732,11 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>{category.name}</option>
                 ))}
-              </select>
+              </SelectControl>
             </label>
             <label className={s.formField} htmlFor="report-year">
               <span className={s.dialogLabel}>Tahun laporan</span>
-              <select
+              <SelectControl
                 id="report-year"
                 value={year}
                 onChange={(event) => setYear(Number(event.target.value))}
@@ -679,7 +745,7 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
                 {tahunPilihan.map((value) => (
                   <option key={value} value={value}>{value}</option>
                 ))}
-              </select>
+              </SelectControl>
             </label>
           </div>
         </div>

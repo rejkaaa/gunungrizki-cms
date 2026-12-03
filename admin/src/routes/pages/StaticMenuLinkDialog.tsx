@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import {
@@ -149,7 +150,7 @@ export function StaticMenuLinkDialog({
           <div className="page-builder-settings-content page-form-metadata-fields">
             <label>
               Link statis
-              <select
+              <SelectControl
                 value={key}
                 disabled={Boolean(link)}
                 onChange={(event) => {
@@ -162,12 +163,12 @@ export function StaticMenuLinkDialog({
                 {availableLinks.map((item) => (
                   <option key={item.key} value={item.key}>{item.defaultLabel} · {item.href}</option>
                 ))}
-              </select>
+              </SelectControl>
               {selectedLink && <small>URL tetap: {selectedLink.href}</small>}
             </label>
             <label>
               Tampilkan di
-              <select
+              <SelectControl
                 value={destination}
                 onChange={(event) => {
                   const nextDestination = event.target.value;
@@ -197,7 +198,7 @@ export function StaticMenuLinkDialog({
                   <option key={group.id} value={`group:${group.id}`}>{group.title}</option>
                 ))}
                 </optgroup>
-              </select>
+              </SelectControl>
               <small>Link dapat ditampilkan di posisi navbar atau dimasukkan ke grup menu.</small>
             </label>
             <label>

@@ -535,6 +535,8 @@ export function PageSectionGrid({
               <EditorBlock
                 block={visibleBlock}
                 sectionColor={section.color ?? "#263238"}
+                sectionThemeMode={section.themeMode}
+                sectionBackground={section.backgroundColor ?? "#ffffff"}
                 onSelect={() => onSelectBlock(block.id)}
                 onChange={(props) => onChangeBlock(block.id, props)}
                 onTextGridMeasure={(measuredRows) =>

@@ -1,9 +1,15 @@
 import styles from "./PageLayoutRenderer.module.css";
 import { PageImageLightbox } from "./PageImageLightbox";
-import { OfficeLocator } from "./OfficeLocator";
-import { normalizeOfficeLocations } from "./office-locations";
-import { ArticleFeed, type ArticleFeedResult } from "./ArticleFeed";
+import { OfficeLocator } from "./blocks/office-locator/OfficeLocator";
+import { normalizeOfficeLocations } from "./blocks/office-locator/office-locations";
+import { ArticleFeed, type ArticleFeedResult } from "./blocks/article-feed/ArticleFeed";
+import { CompanyHistory, companyHistoryHasRenderableEntries } from "./blocks/company-history/CompanyHistory";
 import type { CSSProperties } from "react";
+import type {
+  HydratedPageBuilderBlock,
+  HydratedPageLayoutData,
+  PageLayoutMedia,
+} from "../../lib/page-layout";
 import {
   AlertTriangle, BadgeCheck, BarChart3, Bell, CheckCircle2, CircleHelp,
   Clock, Download, ExternalLink, FileCheck, FileText, Handshake,
@@ -13,50 +19,10 @@ import {
 
 /* eslint-disable @next/next/no-img-element -- Uploaded media already uses generated size variants. */
 
-type LayoutMedia = {
-  id: string;
-  filename: string;
-  storedName: string;
-  alt: string | null;
-  width: number | null;
-  height: number | null;
-};
-
-type LayoutBlock = {
-  id: string;
-  component: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  zIndex?: number;
-  mobile?: {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    zIndex?: number;
-  };
-  props: Record<string, unknown>;
-};
-
-type LayoutData = {
-  sections: {
-    id: string;
-    minRows: number;
-    mobileMinRows?: number;
-    padding?: number;
-    themeMode?: "auto" | "manual";
-    backgroundColor?: string;
-    color?: string;
-    blocks: LayoutBlock[];
-  }[];
-};
-
 type PageLayoutRendererProps = {
-  layout: LayoutData;
+  layout: HydratedPageLayoutData;
   mediaUrl: (
-    media: Pick<LayoutMedia, "storedName">,
+    media: Pick<PageLayoutMedia, "storedName">,
     size?: "thumb" | "medium" | "large",
   ) => string;
   pdfAssetUrl: (
@@ -270,12 +236,12 @@ function imageAspectRatioStyle(ratio: string) {
 
 function mediaProp(props: Record<string, unknown>, key = "media") {
   const value = props[key];
-  return value && typeof value === "object" ? (value as LayoutMedia) : null;
+  return value && typeof value === "object" ? (value as PageLayoutMedia) : null;
 }
 
 function mediaListProp(props: Record<string, unknown>) {
   return Array.isArray(props.mediaItems)
-    ? (props.mediaItems as LayoutMedia[])
+    ? (props.mediaItems as PageLayoutMedia[])
     : [];
 }
 
@@ -340,7 +306,7 @@ function BlockContent({
   articleFeeds,
   articleFeedBasePath,
 }: {
-  block: LayoutBlock;
+  block: HydratedPageBuilderBlock;
   mediaUrl: PageLayoutRendererProps["mediaUrl"];
   pdfAssetUrl: PageLayoutRendererProps["pdfAssetUrl"];
   preview: boolean;
@@ -659,6 +625,17 @@ function BlockContent({
         result={categorySlug ? articleFeeds?.[categorySlug] : null}
         basePath={articleFeedBasePath}
         mediaUrl={mediaUrl}
+        preview={preview}
+      />
+    );
+  }
+
+  if (component === "company-history") {
+    return (
+      <CompanyHistory
+        props={props}
+        headingId={`company-history-${block.id}`}
+        mediaUrl={(media) => media.storedName ? mediaUrl(media, "large") : null}
       />
     );
   }
@@ -846,8 +823,26 @@ export function PageLayoutRenderer({
     >
       <div className={styles.pageLayout}>
         {layout.sections.map((section) => {
-          const blocks = section.blocks;
+          const blocks = section.blocks.filter(
+            (block) =>
+              block.component !== "company-history" ||
+              companyHistoryHasRenderableEntries(block.props),
+          );
           if (!blocks.length) return null;
+          const standaloneArticleFeed =
+            blocks.length === 1 && blocks[0].component === "article-feed"
+              ? blocks[0]
+              : null;
+          const sectionPadding = section.padding ?? 13;
+          const desktopRows = standaloneArticleFeed
+            ? Math.max(1, standaloneArticleFeed.y + 1)
+            : Math.max(1, section.minRows);
+          const mobileRows = standaloneArticleFeed
+            ? Math.max(
+                1,
+                (standaloneArticleFeed.mobile?.y ?? standaloneArticleFeed.y) + 1,
+              )
+            : Math.max(1, section.mobileMinRows ?? section.minRows);
           const followsWebsiteTheme = sectionFollowsWebsiteTheme(section);
           const sectionBackground = section.backgroundColor ?? "#ffffff";
           const sectionColor = section.color ?? "#263238";
@@ -857,7 +852,7 @@ export function PageLayoutRenderer({
               key={section.id}
               className={`${styles.section} ${scaleToFit ? styles.scaledSection : ""}`}
               style={{
-                padding: `${section.padding ?? 13}px`,
+                padding: `${sectionPadding}px`,
                 backgroundColor: followsWebsiteTheme
                   ? "var(--rz-bg, #ffffff)"
                   : sectionBackground,
@@ -881,20 +876,17 @@ export function PageLayoutRenderer({
                   : `color-mix(in srgb, ${sectionColor} 22%, transparent)`,
                 "--ink": "var(--page-ink)",
                 "--line": "var(--page-line)",
-                "--section-desktop-rows": Math.max(1, section.minRows),
-                "--section-mobile-rows": Math.max(
-                  1,
-                  section.mobileMinRows ?? section.minRows,
-                ),
-                "--section-padding": `${section.padding ?? 13}px`,
-                "--section-desktop-min-height": `${Math.max(1, section.minRows) * 51 + 2 * (section.padding ?? 13)}px`,
-                "--section-mobile-min-height": `${Math.max(1, section.mobileMinRows ?? section.minRows) * 51 + 2 * (section.padding ?? 13)}px`,
+                "--section-desktop-rows": desktopRows,
+                "--section-mobile-rows": mobileRows,
+                "--section-padding": `${sectionPadding}px`,
+                "--section-desktop-min-height": `${desktopRows * 51 + 2 * sectionPadding}px`,
+                "--section-mobile-min-height": `${mobileRows * 51 + 2 * sectionPadding}px`,
               } as CSSProperties}
             >
               {blocks.map((block) => (
                 <div
                   key={block.id}
-                  className={`${styles.block} ${block.component === "text" ? styles.textBlock : block.component === "heading" ? styles.headingBlock : ""} ${block.component === "article-feed" ? styles.articleFeedBlock : ""}`}
+                  className={`${styles.block} ${block.component === "text" ? styles.textBlock : block.component === "heading" ? styles.headingBlock : ""} ${block.component === "article-feed" ? styles.articleFeedBlock : ""} ${block.component === "company-history" ? styles.companyHistoryBlock : ""}`}
                   data-vertical-align={
                     block.component === "text" || block.component === "heading"
                       ? stringProp(block.props, "verticalAlign", "top")

@@ -78,9 +78,22 @@ html {
   scroll-behavior: smooth; /* dipasangkan dengan data-scroll-behavior="smooth" di <html> (layout.tsx) */
   scroll-padding-top: calc(var(--gr-header-h) + 1rem);
   -webkit-text-size-adjust: 100%;
-  scrollbar-color: var(--gr-ink-2) var(--gr-bg);
+  scrollbar-color: var(--gr-ink-2) transparent;
   overflow-x: clip; /* menjaga elemen visual lebar penuh tetap di dalam viewport */
 }
+
+html::-webkit-scrollbar {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-track,
+html::-webkit-scrollbar-track-piece {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+  background-color: var(--gr-ink-2);
+ }
 
 body {
   margin: 0;

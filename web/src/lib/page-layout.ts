@@ -18,44 +18,87 @@ export type PageBlockType =
   | "accordion"
   | "feature-card"
   | "callout"
-  | "article-feed";
+  | "article-feed"
+  | "company-history";
 
-export type PageBlockProps = Record<string, unknown> & {
-  media?: Media | null;
-  mediaItems?: Media[];
+export type PageSectionPadding = 13 | 26 | 39;
+
+export type PageLayoutMedia = Media;
+
+export type PersistedCompanyHistoryEntry = Record<string, unknown> & {
+  media?: never;
 };
 
-export type PageBuilderBlock = {
+export type PersistedPageBlockProps = Record<string, unknown> & {
+  media?: never;
+  mediaItems?: never;
+  entries?: PersistedCompanyHistoryEntry[];
+};
+
+export type HydratedCompanyHistoryEntry = Record<string, unknown> & {
+  media?: (Pick<Media, "id" | "storedName"> &
+    Partial<Omit<Media, "id" | "storedName">>) | null;
+};
+
+export type HydratedPageBlockProps = Record<string, unknown> & {
+  media?: Media | null;
+  mediaItems?: Media[];
+  entries?: HydratedCompanyHistoryEntry[];
+};
+
+type PageBlockLayout = {
   id: string;
   component: PageBlockType;
   x: number;
   y: number;
   w: number;
   h: number;
-  zIndex?: number;
-  manualHeight?: boolean;
-  mobile?: {
+  zIndex: number;
+  manualHeight: boolean;
+  mobile: {
     x: number;
     y: number;
     w: number;
     h: number;
-    zIndex?: number;
-    manualHeight?: boolean;
+    zIndex: number;
+    manualHeight: boolean;
   };
-  props: PageBlockProps;
 };
 
-export type PageLayoutData = {
-  version: 1 | 2;
-  sections: {
-    id: string;
-    minRows: number;
-    mobileMinRows?: number;
-    padding: number;
-    themeMode?: "auto" | "manual";
-    backgroundColor: string;
-    color: string;
-    blocks: PageBuilderBlock[];
-  }[];
+export type PersistedPageBuilderBlock = PageBlockLayout & {
+  props: PersistedPageBlockProps;
 };
 
+export type HydratedPageBuilderBlock = PageBlockLayout & {
+  props: HydratedPageBlockProps;
+};
+
+type PageSectionLayout = {
+  id: string;
+  minRows: number;
+  mobileMinRows: number;
+  padding: PageSectionPadding;
+  themeMode: "auto" | "manual";
+  backgroundColor: string;
+  color: string;
+};
+
+export type PersistedPageBuilderSection = PageSectionLayout & {
+  blocks: PersistedPageBuilderBlock[];
+};
+
+export type HydratedPageBuilderSection = PageSectionLayout & {
+  blocks: HydratedPageBuilderBlock[];
+};
+
+/** Canonical v2 JSON accepted and written by the Pages API. */
+export type PersistedPageLayoutData = {
+  version: 2;
+  sections: PersistedPageBuilderSection[];
+};
+
+/** Canonical v2 read shape returned by the API with media objects resolved. */
+export type HydratedPageLayoutData = {
+  version: 2;
+  sections: HydratedPageBuilderSection[];
+};

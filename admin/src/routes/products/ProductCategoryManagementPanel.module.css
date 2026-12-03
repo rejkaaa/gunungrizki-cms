@@ -39,8 +39,8 @@
 
 .createForm {
   display: grid;
-  grid-template-columns: minmax(170px, 0.72fr) minmax(240px, 1fr) auto;
-  align-items: end;
+  grid-template-columns: minmax(160px, 0.72fr) minmax(220px, 1fr) minmax(210px, 0.82fr) auto;
+  align-items: start;
   gap: 12px;
   margin-bottom: 22px;
   border: 1px solid #e4e7ee;
@@ -56,6 +56,31 @@
   color: #59647a;
   font-size: 13px;
   font-weight: 650;
+}
+
+.imageEditor {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+}
+
+.imagePicker {
+  width: 100%;
+  max-width: 180px;
+}
+
+.imagePicker > div > :global(img) {
+  width: 100%;
+  height: 76px;
+  object-fit: cover;
+}
+
+.fallbackNote {
+  margin: 0;
+  color: #68738a;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
 }
 
 .optional {
@@ -102,6 +127,11 @@
   white-space: nowrap;
 }
 
+.addButton {
+  align-self: start;
+  margin-top: 26px;
+}
+
 .addButton:hover:not(:disabled) {
   border-color: #e97113;
   background: #e97113;
@@ -130,7 +160,7 @@
 
 .table {
   width: 100%;
-  min-width: 680px;
+  min-width: 900px;
   border-collapse: collapse;
   text-align: left;
 }
@@ -179,6 +209,47 @@
 
 .descriptionCell {
   min-width: 240px;
+}
+
+.imageCell {
+  width: 245px;
+  min-width: 220px;
+}
+
+.imageSummary {
+  display: flex;
+  max-width: 220px;
+  align-items: center;
+  gap: 9px;
+  color: #59647a;
+  font-size: 12px;
+}
+
+.imageSummary img {
+  width: 64px;
+  height: 44px;
+  flex: 0 0 64px;
+  border: 1px solid #dfe4ed;
+  border-radius: 6px;
+  background: #f1f3f8;
+  object-fit: cover;
+}
+
+.imageSummary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.defaultImage {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #e4e7ee;
+  border-radius: 999px;
+  background: #fafbfc;
+  padding: 5px 9px;
+  color: #68738a;
+  font-size: 12px;
 }
 
 .muted {
@@ -295,6 +366,7 @@
   .addButton {
     grid-column: 1 / -1;
     justify-self: start;
+    margin-top: 0;
   }
 }
 
@@ -311,6 +383,7 @@
   .addButton {
     width: 100%;
     grid-column: auto;
+    margin-top: 0;
   }
 
   .tableWrap {
@@ -361,6 +434,18 @@
     padding-bottom: 8px !important;
   }
 
+  .imageCell {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding-top: 5px !important;
+    padding-bottom: 9px !important;
+  }
+
+  .imageEditor {
+    grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+    align-items: start;
+  }
+
   .countCell {
     grid-column: 1;
     padding-top: 2px !important;
@@ -384,5 +469,9 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 10px;
+  }
+
+  .imageEditor {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

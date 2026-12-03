@@ -10,9 +10,10 @@ type Props = {
   focalX: number;
   focalY: number;
   onChange: (x: number, y: number) => void;
+  mode?: "article" | "category";
 };
 
-export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange }: Props) {
+export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode = "article" }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogId = useId();
@@ -24,6 +25,7 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange }: Pro
   const y = Number.isFinite(focalY) ? Math.min(100, Math.max(0, focalY)) : 50;
   const position = `${x}% ${y}%`;
   const src = mediaUrl(media, "large");
+  const isCategory = mode === "category";
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -111,8 +113,12 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange }: Pro
       >
         <header className={s.dialogHeader}>
           <div className={s.dialogHeading}>
-            <h2 id={titleId}>Atur titik fokus gambar</h2>
-            <p id={helpId}>Klik subjek utama pada pratinjau lebar untuk memusatkannya. Gunakan tombol panah atau penggeser untuk penyesuaian halus.</p>
+            <h2 id={titleId}>{isCategory ? "Atur titik fokus gambar kategori" : "Atur titik fokus gambar"}</h2>
+            <p id={helpId}>
+              {isCategory
+                ? "Klik subjek utama pada pratinjau kartu untuk memusatkannya. Posisi ini dipakai pada kartu kategori homepage desktop dan mobile."
+                : "Klik subjek utama pada pratinjau lebar untuk memusatkannya. Gunakan tombol panah atau penggeser untuk penyesuaian halus."}
+            </p>
           </div>
           <button className={s.closeButton} type="button" aria-label="Tutup pengaturan titik fokus" onClick={closeDialog}>
             <X size={18} />
@@ -120,16 +126,16 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange }: Pro
         </header>
 
         <div className={s.dialogBody}>
-          <div className={s.previewGrid}>
+          <div className={`${s.previewGrid} ${isCategory ? s.categoryPreviewGrid : ""}`}>
             <figure className={`${s.figure} ${s.primaryFigure}`}>
               <div className={s.previewLabel}>
-                <strong>Artikel desktop</strong>
+                <strong>{isCategory ? "Kartu kategori desktop" : "Artikel desktop"}</strong>
                 <span>Pratinjau interaktif · 2:1</span>
               </div>
               <button
-                className={`${s.frame} ${s.detailFrame}`}
+                className={`${s.frame} ${isCategory ? s.categoryDesktopFrame : s.detailFrame}`}
                 type="button"
-                aria-label={`Pilih subjek untuk titik fokus. Posisi horizontal ${Math.round(x)} persen, vertikal ${Math.round(y)} persen. Gunakan tombol panah untuk penyesuaian.`}
+                aria-label={`${isCategory ? "Pilih subjek gambar kategori" : "Pilih subjek untuk titik fokus"}. Posisi horizontal ${Math.round(x)} persen, vertikal ${Math.round(y)} persen. Gunakan tombol panah untuk penyesuaian.`}
                 aria-describedby={helpId}
                 onPointerDown={focusAtPointer}
                 onKeyDown={nudgeFocalPoint}
@@ -141,10 +147,10 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange }: Pro
 
             <figure className={s.figure}>
               <div className={s.previewLabel}>
-                <strong>Kartu artikel</strong>
+                <strong>{isCategory ? "Kartu kategori mobile" : "Kartu artikel"}</strong>
                 <span>16:10</span>
               </div>
-              <div className={`${s.frame} ${s.cardFrame}`}>
+              <div className={`${s.frame} ${isCategory ? s.categoryMobileFrame : s.cardFrame}`}>
                 <img src={src} alt="" draggable={false} style={{ objectPosition: position }} />
                 <span className={s.centerMark} aria-hidden="true" />
               </div>
@@ -152,7 +158,7 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange }: Pro
 
             <figure className={s.figure}>
               <div className={s.previewLabel}>
-                <strong>Artikel seluler</strong>
+                <strong>{isCategory ? "Kartu kategori" : "Artikel seluler"}</strong>
                 <span>4:3</span>
               </div>
               <div className={`${s.frame} ${s.mobileFrame}`}>

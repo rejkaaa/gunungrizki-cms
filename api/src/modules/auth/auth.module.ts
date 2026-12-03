@@ -18,7 +18,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 
         return {
           secret: config.getOrThrow<string>('JWT_SECRET'),
-          signOptions: { expiresIn },
+          signOptions: { expiresIn, algorithm: 'HS256' },
         };
       },
     }),

@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -101,6 +102,7 @@ export function UserManagementPage() {
       const cocokKataKunci =
         !kataKunci ||
         akun.name.toLocaleLowerCase("id-ID").includes(kataKunci) ||
+        akun.username.toLocaleLowerCase("id-ID").includes(kataKunci) ||
         akun.email.toLocaleLowerCase("id-ID").includes(kataKunci);
       const cocokPeran = roleFilter === "all" || akun.role === roleFilter;
       return cocokKataKunci && cocokPeran;
@@ -246,9 +248,12 @@ export function UserManagementPage() {
       await updateUser.mutateAsync({
         id: dialog.user.id,
         name: data.name,
+        username: data.username,
         ...(data.role ? { role: data.role } : {}),
       });
-      if (dialog.user.id === penggunaSaatIni?.id) updateProfile({ name: data.name });
+      if (dialog.user.id === penggunaSaatIni?.id) {
+        updateProfile({ name: data.name, username: data.username });
+      }
       toast.success("Perubahan akun berhasil disimpan");
       return;
     }
@@ -257,7 +262,7 @@ export function UserManagementPage() {
       id: dialog.user.id,
       newPassword: (value as Extract<AccountFormValue, { newPassword: string }>).newPassword,
     });
-    toast.success("Kata sandi diubah dan sesi refresh dicabut");
+    toast.success("Kata sandi diubah dan seluruh sesi dicabut");
   }
 
   async function ubahStatus(akun: ManagedUser, aktifBerikutnya: boolean) {
@@ -265,7 +270,7 @@ export function UserManagementPage() {
       judul: aktifBerikutnya ? "Aktifkan akun?" : "Nonaktifkan akun?",
       pesan: aktifBerikutnya
         ? `Akun ${akun.name} akan dapat masuk ke CMS kembali.`
-        : `Akun ${akun.name} tidak dapat masuk selama dinonaktifkan. Sesi refresh akan dicabut; token akses yang sudah terbit tidak ikut dicabut. Riwayat kontennya tetap tersimpan.`,
+        : `Akun ${akun.name} tidak dapat masuk selama dinonaktifkan. Seluruh sesi dan token aksesnya akan langsung dicabut. Riwayat kontennya tetap tersimpan.`,
       teksSetuju: aktifBerikutnya ? "Aktifkan akun" : "Nonaktifkan akun",
       berbahaya: !aktifBerikutnya,
     });
@@ -329,24 +334,24 @@ export function UserManagementPage() {
           <div className={s.toolbar}>
             <label className={s.search}>
               <Search size={16} aria-hidden="true" />
-              <span className={s.visuallyHidden}>Cari nama atau email</span>
+              <span className={s.visuallyHidden}>Cari nama, username, atau email</span>
               <input
                 type="search"
                 value={search}
                 onChange={(event) => ubahPencarian(event.target.value)}
-                placeholder="Cari nama atau email"
+                placeholder="Cari nama, username, atau email"
               />
             </label>
             <label className={s.roleFilter}>
               <span className={s.visuallyHidden}>Filter peran</span>
-              <select
+              <SelectControl
                 value={roleFilter}
                 onChange={(event) => ubahFilterPeran(event.target.value as RoleFilter)}
               >
                 <option value="all">Semua peran</option>
                 <option value="ADMIN">Administrator</option>
                 <option value="EDITOR">Editor</option>
-              </select>
+              </SelectControl>
             </label>
             <p className={s.resultCount} aria-live="polite">
               {isLoading ? "Memuat akunâ€¦" : `${ANGKA.format(hasilFilter.length)} akun`}
@@ -429,6 +434,7 @@ export function UserManagementPage() {
                                 </span>
                                 <span className={s.identityCopy}>
                                   <strong>{akun.name}</strong>
+                                  <span className={s.username}>@{akun.username}</span>
                                   <span className={s.email}>{akun.email}</span>
                                   <span className={s.mobileMeta}>
                                     <span className={s.roleTag}>{namaPeran(akun.role)}</span>
@@ -505,6 +511,7 @@ export function UserManagementPage() {
         >
           <div className={s.menuIdentity} role="presentation">
             <strong>{accountMenuUser.name}</strong>
+            <span>@{accountMenuUser.username}</span>
             <span>{accountMenuUser.email}</span>
           </div>
           <div className={s.menuItems} role="group" aria-label="Tindakan akun">

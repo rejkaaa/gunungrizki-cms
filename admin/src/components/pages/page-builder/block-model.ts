@@ -1,7 +1,7 @@
 import {
   PAGE_GRID,
   getBlockPlacement,
-  type PageBlockType,
+  type ActivePageBlockType,
   type PageBuilderBlock,
   type PageBuilderSection,
   type PageLayoutMode,
@@ -34,7 +34,7 @@ export function sectionContentRows(
   );
 }
 
-function createBlock(type: PageBlockType): PageBuilderBlock {
+function createBlock(type: ActivePageBlockType): PageBuilderBlock {
   const definition = TOOL_BY_TYPE[type];
   return {
     id: crypto.randomUUID(),
@@ -58,21 +58,22 @@ function createBlock(type: PageBlockType): PageBuilderBlock {
 }
 
 export function createBlockForSection(
-  type: PageBlockType,
+  type: ActivePageBlockType,
   section: PageBuilderSection,
 ): PageBuilderBlock {
   const definition = TOOL_BY_TYPE[type];
   const block = createBlock(type);
   const zIndex = section.blocks.length + 1;
+  const firstRow = type === "company-history" && section.blocks.length === 0;
   return {
     ...block,
     x: 0,
-    y: sectionContentRows(section, "desktop"),
+    y: firstRow ? 0 : sectionContentRows(section, "desktop"),
     w: Math.max(1, Math.min(PAGE_GRID.columns, definition.width)),
     zIndex,
     mobile: {
       x: 0,
-      y: sectionContentRows(section, "mobile"),
+      y: firstRow ? 0 : sectionContentRows(section, "mobile"),
       w: Math.max(1, Math.min(PAGE_GRID.mobileColumns, definition.width)),
       h: definition.height,
       zIndex,

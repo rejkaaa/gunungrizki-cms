@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Copy, ExternalLink, Eye, GripVertical, LoaderCircle, Save, Send, X } from "lucide-react";
@@ -632,10 +633,10 @@ export function PostFormPage() {
               <div className={s.panelBody}>
                 <label className={s.field}>
                   <span className={s.label}>Pilih kategori</span>
-                  <select className={s.select} value={categoryId} onChange={(event) => { setCategoryId(event.target.value); markDirty(); }}>
+                  <SelectControl className={s.select} value={categoryId} onChange={(event) => { setCategoryId(event.target.value); markDirty(); }}>
                     <option value="">Tanpa kategori</option>
                     {categories?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                  </select>
+                  </SelectControl>
                 </label>
                 {categories?.length === 0 && <Link className={s.helper} to="/kategori">Buat kategori</Link>}
               </div>

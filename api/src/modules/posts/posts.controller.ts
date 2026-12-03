@@ -51,13 +51,19 @@ export class PostsController {
     @Query('q') q?: string,
     @Query('kategori') kategori?: string,
     @Query('page') page?: string,
+    @Query('limit') limit?: string,
     @Query('firstPageSize') firstPageSize?: string,
   ) {
+    const parsedLimit = Number.parseInt(limit ?? '', 10);
     const parsedFirstPageSize = Number.parseInt(firstPageSize ?? '', 10);
     return this.postsService.searchPublished({
       q,
       categorySlug: kategori,
       page: page ? parseInt(page, 10) : 1,
+      limit:
+        Number.isFinite(parsedLimit) && parsedLimit > 0
+          ? Math.min(parsedLimit, 50)
+          : undefined,
       firstPageSize:
         Number.isFinite(parsedFirstPageSize) && parsedFirstPageSize > 0
           ? parsedFirstPageSize

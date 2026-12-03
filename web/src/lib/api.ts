@@ -1,4 +1,5 @@
-﻿import type { PageLayoutData } from "./page-layout";
+import type { HydratedPageLayoutData } from "./page-layout";
+import type { PublishedDocumentArchive } from "./laporan-types";
 
 declare const process: {
   env: {
@@ -87,6 +88,13 @@ export type StaticMenuLinkNode = StaticMenuLinkCatalogItem & {
   order: number;
 };
 
+export type ExternalMenuLinkNode = {
+  id: string;
+  label: string;
+  href: string;
+  order: number;
+};
+
 export type PageNode = {
   id: string;
   title: string;
@@ -97,6 +105,7 @@ export type PageNode = {
   parentId: string | null;
   children?: { id: string; title: string; slug: string | null; order: number }[];
   staticLinks?: StaticMenuLinkNode[];
+  externalLinks?: ExternalMenuLinkNode[];
 };
 
 export type PublishedNavigation = {
@@ -111,7 +120,7 @@ export type PageDetail = {
   title: string;
   slug: string;
   content: string;
-  layoutData: PageLayoutData | null;
+  layoutData: HydratedPageLayoutData | null;
   metaTitle: string | null;
   metaDescription: string | null;
   featuredImage: Media | null;
@@ -148,6 +157,9 @@ export type ProductCategory = {
   description: string | null;
   order: number;
   specialType: ProductCategorySpecialType | null;
+  image?: Media | null;
+  imageFocalX?: number;
+  imageFocalY?: number;
   createdAt?: string;
   updatedAt?: string;
   _count?: { products: number };
@@ -293,6 +305,10 @@ export function getPublishedDocuments() {
   );
 }
 
+export function getPublishedDocumentArchive() {
+  return fetchJson<PublishedDocumentArchive>("/documents/published/archive");
+}
+
 export function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -314,6 +330,7 @@ export function searchPosts(params: {
   q?: string;
   kategori?: string;
   page?: number;
+  limit?: number;
   firstPageSize?: number;
 }) {
   const qs = new URLSearchParams();
@@ -321,6 +338,7 @@ export function searchPosts(params: {
   if (params.q) qs.set("q", params.q);
   if (params.kategori) qs.set("kategori", params.kategori);
   if (params.page && params.page > 1) qs.set("page", String(params.page));
+  if (params.limit) qs.set("limit", String(params.limit));
   if (params.firstPageSize) {
     qs.set("firstPageSize", String(params.firstPageSize));
   }

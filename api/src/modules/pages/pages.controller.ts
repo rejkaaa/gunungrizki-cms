@@ -13,6 +13,7 @@ import { PagesService } from './pages.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
 import { SaveStaticMenuLinkDto } from './dto/save-static-menu-link.dto';
+import { SaveExternalMenuLinkDto } from './dto/save-external-menu-link.dto';
 import { ReorderMenuItemsDto } from './dto/reorder-menu-items.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -79,6 +80,37 @@ export class PagesController {
     @CurrentUser('id') userId: string,
   ) {
     return this.pagesService.removeStaticMenuLink(id, linkId, userId);
+  }
+
+  @Post(':id/external-links')
+  @UseGuards(JwtAuthGuard)
+  saveExternalMenuLink(
+    @Param('id') id: string,
+    @Body() dto: SaveExternalMenuLinkDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.pagesService.saveExternalMenuLink(id, dto, userId);
+  }
+
+  @Patch(':id/external-links/:linkId')
+  @UseGuards(JwtAuthGuard)
+  updateExternalMenuLink(
+    @Param('id') id: string,
+    @Param('linkId') linkId: string,
+    @Body() dto: SaveExternalMenuLinkDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.pagesService.saveExternalMenuLink(id, dto, userId, linkId);
+  }
+
+  @Delete(':id/external-links/:linkId')
+  @UseGuards(JwtAuthGuard)
+  removeExternalMenuLink(
+    @Param('id') id: string,
+    @Param('linkId') linkId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.pagesService.removeExternalMenuLink(id, linkId, userId);
   }
 
   // --- Perlu login ---

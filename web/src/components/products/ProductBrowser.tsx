@@ -177,7 +177,7 @@ export default function ProductBrowser({ products, type, phase }: Props) {
 
         <div className={s["c-act"]}>
           <Link className={`${s["c-bt"]} ${s.s}`} href={`/produk/${p.slug}`}>
-            Lihat detail <ArrowUpRight size={19} strokeWidth={1.5} aria-hidden="true" />
+            Lihat detail <ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true" />
           </Link>
           <a className={`${s["c-bt"]} ${s.o}`} href={waLink(`Halo BPR Gunung Rizki, saya ingin bertanya tentang ${p.name}.`)} target="_blank" rel="noopener noreferrer">
             Tanya produk ini

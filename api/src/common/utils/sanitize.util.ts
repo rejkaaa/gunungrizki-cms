@@ -82,12 +82,17 @@ export function cleanHtml(dirty: string): string {
     transformTags: {
       a: (tagName, attribs) => {
         const href = attribs.href ?? '';
-        const eksternal = /^https?:\/\//i.test(href);
+        const eksternal = /^(https?:)?\/\//i.test(href);
+        const membukaTabBaru = eksternal || attribs.target === '_blank';
 
         return {
           tagName,
-          attribs: eksternal
-            ? { ...attribs, target: '_blank', rel: 'noopener noreferrer' }
+          attribs: membukaTabBaru
+            ? {
+                ...attribs,
+                ...(eksternal ? { target: '_blank' } : {}),
+                rel: 'noopener noreferrer',
+              }
             : attribs,
         };
       },

@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useRef, useState } from "react";
 import { ExternalLink, FileText, Upload } from "lucide-react";
 import { getApiErrorMessage } from "@/lib/api";
@@ -79,7 +80,7 @@ export function PagePdfInspector({
 
       <label>
         Pilih PDF
-        <select
+        <SelectControl
           value={assetId}
           onChange={(event) => selectAsset(event.target.value)}
           disabled={assets.isPending || !assets.data?.length}
@@ -99,7 +100,7 @@ export function PagePdfInspector({
               {asset.filename}
             </option>
           ))}
-        </select>
+        </SelectControl>
       </label>
 
       {assets.error && (

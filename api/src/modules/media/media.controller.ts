@@ -37,7 +37,11 @@ export class MediaController {
   // ── Unggah SATU berkas — dipakai FeaturedImagePicker, GalleryPicker, dll.
   // Jangan diubah. Field-nya bernama "file".
   @Post('upload')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_FILE_SIZE, files: 1, fields: 1, parts: 2 },
+    }),
+  )
   upload(
     @UploadedFile(
       new ParseFilePipe({
@@ -53,7 +57,17 @@ export class MediaController {
 
   // ── Unggah BANYAK berkas sekaligus. Field-nya bernama "files".
   @Post('upload-multiple')
-  @UseInterceptors(FilesInterceptor('files', 20))
+  @UseInterceptors(
+    FilesInterceptor('files', 20, {
+      limits: {
+        fileSize: MAX_FILE_SIZE,
+        files: 20,
+        fields: 1,
+        parts: 21,
+        fieldSize: 1024,
+      },
+    }),
+  )
   async uploadMany(
     @UploadedFiles() files: Express.Multer.File[],
     @CurrentUser('id') userId: string,

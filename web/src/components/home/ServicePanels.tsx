@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState, type CSSProperties } from "react";
-import TopographicLines from "@/components/illustrations/TopographicLines";
+import ContourArt from "@/components/illustrations/ContourArt";
 import type { ServiceGroup } from "@/lib/home-data";
 import s from "./ServicePanels.module.css";
 
@@ -27,8 +28,31 @@ export default function ServicePanels({ groups }: { groups: readonly ServiceGrou
           onMouseEnter={() => setActive(k)}
           onFocus={() => setActive(k)}
         >
-          <TopographicLines seed={g.key} className={s.pa} />
-          <span className={s.panelTint} aria-hidden="true" />
+          {g.image ? (
+            <Image
+              src={g.image}
+              alt=""
+              fill
+              sizes="(max-width: 860px) 100vw, 40vw"
+              className={s.bgImage}
+              style={{ objectPosition: `${g.imageFocalX ?? 50}% ${g.imageFocalY ?? 50}%` }}
+            />
+          ) : (
+            <ContourArt
+              className={s.pa}
+              viewBox="0 0 1600 900"
+              align="xMidYMid slice"
+              cx={800}
+              cy={450}
+              count={20}
+              step={30}
+              r0={36}
+              phase={0.9 + k * 1.7}
+              sx={1.25}
+              highlight={[5, 13]}
+            />
+          )}
+          <span className={`${s.panelTint} ${g.image ? s.imageTint : ""}`} aria-hidden="true" />
           <p className={s.pd}>{g.description}</p>
           <div className={s.pt}>
             <h3>{g.name}</h3>

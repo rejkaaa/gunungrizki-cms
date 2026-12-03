@@ -2,10 +2,42 @@ import axios from "axios";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
 });
 
 export const TOKEN_KEY = "gr_cms_token";
 export const REFRESH_KEY = "gr_cms_refresh_token";
+
+const authApi = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
+});
+
+let accessTokenInMemory: string | null = null;
+let sedangRefresh: Promise<string> | null = null;
+
+export function setAccessToken(token: string | null) {
+  accessTokenInMemory = token;
+}
+
+export function clearLegacyAuthTokens() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+}
+
+export function refreshAccessToken() {
+  sedangRefresh ??= authApi
+    .post<{ accessToken: string }>("/auth/refresh")
+    .then((response) => {
+      setAccessToken(response.data.accessToken);
+      return response.data.accessToken;
+    })
+    .finally(() => {
+      sedangRefresh = null;
+    });
+
+  return sedangRefresh;
+}
 
 export type SessionItem = {
   id: string;
@@ -68,58 +100,56 @@ export function exportAuditLogs(dari: string, sampai: string) {
 }
 
 function keLogin() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(REFRESH_KEY);
-  window.location.href = "/login";
+  setAccessToken(null);
+  clearLegacyAuthTokens();
+  if (window.location.pathname !== "/login") {
+    window.location.href = "/login";
+  }
 }
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY);
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (accessTokenInMemory) {
+    config.headers.Authorization = `Bearer ${accessTokenInMemory}`;
   }
 
   return config;
 });
-
-let sedangRefresh: Promise<string> | null = null;
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const asal = error.config;
 
-    if (error.response?.status !== 401 || asal._sudahCoba) {
+    const authEndpoint = /\/auth\/(login|refresh|logout)\/?$/.test(
+      asal?.url ?? "",
+    );
+    if (
+      !asal ||
+      error.response?.status !== 401 ||
+      asal._sudahCoba ||
+      authEndpoint
+    ) {
       return Promise.reject(error);
+    }
+
+    const authorization = asal.headers?.Authorization;
+    const tokenYangDipakai =
+      typeof authorization === "string"
+        ? authorization.replace(/^Bearer\s+/i, "")
+        : "";
+    if (
+      accessTokenInMemory &&
+      tokenYangDipakai &&
+      tokenYangDipakai !== accessTokenInMemory
+    ) {
+      asal._sudahCoba = true;
+      asal.headers.Authorization = `Bearer ${accessTokenInMemory}`;
+      return api(asal);
     }
 
     asal._sudahCoba = true;
-
-    const refreshToken = localStorage.getItem(REFRESH_KEY);
-
-    if (!refreshToken) {
-      keLogin();
-      return Promise.reject(error);
-    }
     try {
-      //jika beberapa request gagal bersamaan, cukup 1 refresh
-      sedangRefresh =
-        sedangRefresh ??
-        axios
-          .post(`${import.meta.env.VITE_API_URL}/auth/refresh`, {
-            refreshToken,
-          })
-          .then((res) => {
-            localStorage.setItem(TOKEN_KEY, res.data.accessToken);
-            localStorage.setItem(REFRESH_KEY, res.data.refreshToken);
-            return res.data.accessToken as string;
-          })
-          .finally(() => {
-            sedangRefresh = null;
-          });
-
-      const tokenBaru = await sedangRefresh;
+      const tokenBaru = await refreshAccessToken();
 
       asal.headers.Authorization = `Bearer ${tokenBaru}`;
       return api(asal);

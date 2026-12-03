@@ -8,7 +8,14 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  app.set('trust proxy', 1);
+  const trustedProxyCidrs = (process.env.TRUSTED_PROXY_CIDRS ?? '')
+    .split(',')
+    .map((cidr) => cidr.trim())
+    .filter(Boolean);
+  app.set(
+    'trust proxy',
+    trustedProxyCidrs.length > 0 ? trustedProxyCidrs : false,
+  );
 
   app.use(
     helmet({

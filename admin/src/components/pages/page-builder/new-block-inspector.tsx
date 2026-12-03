@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { getBlockPlacement, type PageBlockProps, type PageBuilderBlock, type PageLayoutMode } from "@/features/pages/page-layout";
@@ -71,9 +72,9 @@ export function NewBlockInspector({
           <div className="page-builder-settings-fields">
             <label>Judul section<input value={String(props.title ?? "")} onChange={(event) => onPropsChange({ title: event.target.value })} /></label>
             <label>Perilaku buka
-              <select value={String(props.mode ?? "single")} onChange={(event) => onPropsChange({ mode: event.target.value })}>
+              <SelectControl value={String(props.mode ?? "single")} onChange={(event) => onPropsChange({ mode: event.target.value })}>
                 <option value="single">Satu pertanyaan</option><option value="multiple">Beberapa pertanyaan</option>
-              </select>
+              </SelectControl>
             </label>
             {items.map((item, index) => (
               <fieldset className="page-builder-faq-item" key={String(item.id ?? index)}>
@@ -114,37 +115,37 @@ export function NewBlockInspector({
         {tab === "design" && component === "accordion" && (
           <div className="page-builder-settings-fields">
             <label>Tampilan
-              <select value={String(props.style ?? "bordered")} onChange={(event) => onPropsChange({ style: event.target.value })}>
+              <SelectControl value={String(props.style ?? "bordered")} onChange={(event) => onPropsChange({ style: event.target.value })}>
                 <option value="bordered">Bergaris</option><option value="card">Kartu</option>
-              </select>
+              </SelectControl>
             </label>
           </div>
         )}
         {tab === "design" && component === "feature-card" && (
           <div className="page-builder-settings-fields">
             <label>Ikon
-              <select value={String(props.icon ?? "shield-check")} onChange={(event) => onPropsChange({ icon: event.target.value })}>
+              <SelectControl value={String(props.icon ?? "shield-check")} onChange={(event) => onPropsChange({ icon: event.target.value })}>
                 {FEATURE_ICONS.map((icon) => <option value={icon} key={icon}>{icon}</option>)}
-              </select>
+              </SelectControl>
             </label>
             <label>Elevasi kartu
-              <select value={String(props.elevation ?? "subtle")} onChange={(event) => onPropsChange({ elevation: event.target.value })}>
+              <SelectControl value={String(props.elevation ?? "subtle")} onChange={(event) => onPropsChange({ elevation: event.target.value })}>
                 <option value="none">Tanpa bayangan</option><option value="subtle">Halus</option><option value="raised">Tinggi</option>
-              </select>
+              </SelectControl>
             </label>
           </div>
         )}
         {tab === "design" && component === "callout" && (
           <div className="page-builder-settings-fields">
             <label>Varian
-              <select value={String(props.variant ?? "info")} onChange={(event) => onPropsChange({ variant: event.target.value })}>
+              <SelectControl value={String(props.variant ?? "info")} onChange={(event) => onPropsChange({ variant: event.target.value })}>
                 <option value="info">Informasi</option><option value="warning">Peringatan</option><option value="success">Berhasil</option><option value="promo">Promosi / brand</option>
-              </select>
+              </SelectControl>
             </label>
             <label>Ikon
-              <select value={String(props.icon ?? "info")} onChange={(event) => onPropsChange({ icon: event.target.value })}>
+              <SelectControl value={String(props.icon ?? "info")} onChange={(event) => onPropsChange({ icon: event.target.value })}>
                 {CALLOUT_ICONS.map((icon) => <option value={icon} key={icon}>{icon}</option>)}
-              </select>
+              </SelectControl>
             </label>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, RefreshCw, Settings2, X } from "lucide-react";
@@ -7,6 +8,7 @@ import {
   usePages,
   useCreatePage,
   useUpdatePage,
+  type PagePayload,
   type HeaderMenuPosition,
 } from "@/features/pages/usePages";
 import type { Media } from "@/features/posts/usePosts";
@@ -17,7 +19,8 @@ import {
   createEmptyPageLayout,
   hasRenderablePageContent,
   normalizePageLayout,
-  type PageLayoutData,
+  toPersistedPageLayout,
+  type PageLayoutEditorData,
 } from "@/features/pages/page-layout";
 
 const HEADER_POSITION_OPTIONS: { value: HeaderMenuPosition; label: string }[] = [
@@ -49,7 +52,7 @@ export function PageFormPage() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [content, setContent] = useState("");
-  const [layoutData, setLayoutData] = useState<PageLayoutData>(createEmptyPageLayout);
+  const [layoutData, setLayoutData] = useState<PageLayoutEditorData>(createEmptyPageLayout);
   const [builderEnabled, setBuilderEnabled] = useState(!isEdit);
   const [parentId, setParentId] = useState(searchParams.get("parentId") ?? "");
   const [headerPosition, setHeaderPosition] = useState<HeaderMenuPosition>("AFTER_PROFILE");
@@ -101,7 +104,7 @@ export function PageFormPage() {
       return;
     }
 
-    const payload = isMenuGroup
+    const payload: PagePayload = isMenuGroup
       ? {
           title,
           isMenuGroup: true,
@@ -111,7 +114,7 @@ export function PageFormPage() {
       : {
           title,
           content,
-          ...(builderEnabled ? { layoutData } : {}),
+          ...(builderEnabled ? { layoutData: toPersistedPageLayout(layoutData) } : {}),
           slug: slug || undefined,
           status,
           parentId: parentId || null,
@@ -336,14 +339,14 @@ export function PageFormPage() {
                 <>
                   <label>
                     Posisi di header
-                    <select
+                    <SelectControl
                       value={headerPosition}
                       onChange={(event) => setHeaderPosition(event.target.value as HeaderMenuPosition)}
                     >
                       {HEADER_POSITION_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>{option.label}</option>
                       ))}
-                    </select>
+                    </SelectControl>
                   </label>
                   <p className="page-builder-settings-note">
                     Atur urutan grup dengan menyeretnya di daftar Halaman.
@@ -356,12 +359,12 @@ export function PageFormPage() {
                     {punyaAnak ? (
                       <small>Halaman ini memiliki sub-halaman, jadi harus tetap di tingkat atas.</small>
                     ) : (
-                      <select value={parentId} onChange={(event) => setParentId(event.target.value)}>
+                      <SelectControl value={parentId} onChange={(event) => setParentId(event.target.value)}>
                         <option value="">Halaman tingkat atas</option>
                         {kandidatInduk.map((item) => (
                           <option key={item.id} value={item.id}>{item.title}</option>
                         ))}
-                      </select>
+                      </SelectControl>
                     )}
                     <small>Untuk mengubah urutan atau memindahkan sub-halaman, seret itemnya dari daftar Halaman.</small>
                   </label>

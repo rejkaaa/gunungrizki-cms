@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { Trash2 } from "lucide-react";
 import type { PageBlockProps, PageBuilderBlock } from "@/features/pages/page-layout";
 import { useCategories } from "@/features/categories/useCategories";
@@ -24,7 +25,7 @@ export function ArticleFeedInspector({
       <div className="page-builder-settings-fields">
         <label>
           Kategori artikel
-          <select
+          <SelectControl
             value={categorySlug}
             disabled={categories.isPending || !categories.data?.length}
             onChange={(event) =>
@@ -47,7 +48,7 @@ export function ArticleFeedInspector({
                 {category.name}
               </option>
             ))}
-          </select>
+          </SelectControl>
         </label>
 
         {categories.isError ? (

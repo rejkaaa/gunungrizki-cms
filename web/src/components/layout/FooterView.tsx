@@ -61,7 +61,7 @@ export default function FooterView({ office, logo }: { office: OfficeInfo; logo:
               <dd className={s.fs}>
                 {office.socials.map((so) => (
                   <a key={so.kind} href={so.href} target="_blank" rel="noopener noreferrer" aria-label={so.label}>
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       {ICON[so.kind]}
                     </svg>
                   </a>

@@ -18,7 +18,7 @@ export default function Error({
 
   return (
     <div className="editorial-shell max-w-2xl py-28 text-center">
-      <AlertTriangle size={34} strokeWidth={1.4} className="mx-auto mb-6 text-oranye-tombol" />
+      <AlertTriangle size={34} strokeWidth={1.8} className="mx-auto mb-6 text-oranye-tombol" />
 
       <h1 className="font-serif text-4xl font-medium tracking-[-0.04em] text-basalt sm:text-5xl">
         Halaman sedang tidak dapat dimuat

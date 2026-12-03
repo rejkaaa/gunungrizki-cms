@@ -6,6 +6,7 @@ import {
 import { randomUUID } from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MAX_PAGE_PDF_SIZE, PAGE_PDF_MAGIC } from './page-assets.constants';
 
@@ -34,10 +35,11 @@ export class PageAssetsService {
   constructor(private readonly prisma: PrismaService) {}
 
   findPdfs() {
-    return this.prisma.$queryRawUnsafe<PagePdfAssetSummary[]>(
-      'SELECT "id", "filename", "mimeType", "size", "createdAt" ' +
-        'FROM "page_assets" ORDER BY "createdAt" DESC',
-    );
+    return this.prisma.$queryRaw<PagePdfAssetSummary[]>(Prisma.sql`
+      SELECT "id", "filename", "mimeType", "size", "createdAt"
+      FROM "page_assets"
+      ORDER BY "createdAt" DESC
+    `);
   }
 
   async uploadPdf(file: Express.Multer.File, userId: string) {
@@ -64,18 +66,13 @@ export class PageAssetsService {
     await fs.writeFile(filePath, file.buffer, { flag: 'wx' });
 
     try {
-      const rows = await this.prisma.$queryRawUnsafe<PagePdfAssetRecord[]>(
-        'INSERT INTO "page_assets" ' +
-          '("id", "filename", "storedName", "mimeType", "size", "uploadedById") ' +
-          'VALUES ($1, $2, $3, $4, $5, $6) ' +
-          'RETURNING "id", "filename", "storedName", "mimeType", "size", "createdAt"',
-        randomUUID(),
-        filename,
-        storedName,
-        'application/pdf',
-        file.size,
-        userId,
-      );
+      const rows = await this.prisma.$queryRaw<PagePdfAssetRecord[]>(Prisma.sql`
+        INSERT INTO "page_assets"
+          ("id", "filename", "storedName", "mimeType", "size", "uploadedById")
+        VALUES
+          (${randomUUID()}, ${filename}, ${storedName}, 'application/pdf', ${file.size}, ${userId})
+        RETURNING "id", "filename", "storedName", "mimeType", "size", "createdAt"
+      `);
       const { storedName: _storedName, ...asset } = rows[0];
       return asset;
     } catch (error) {
@@ -89,11 +86,12 @@ export class PageAssetsService {
       throw new NotFoundException('Berkas PDF tidak ditemukan');
     }
 
-    const rows = await this.prisma.$queryRawUnsafe<PagePdfAssetRecord[]>(
-      'SELECT "id", "filename", "storedName", "mimeType", "size", "createdAt" ' +
-        'FROM "page_assets" WHERE "id" = $1 LIMIT 1',
-      id,
-    );
+    const rows = await this.prisma.$queryRaw<PagePdfAssetRecord[]>(Prisma.sql`
+      SELECT "id", "filename", "storedName", "mimeType", "size", "createdAt"
+      FROM "page_assets"
+      WHERE "id" = ${id}
+      LIMIT 1
+    `);
     const asset = rows[0];
     if (!asset) {
       throw new NotFoundException('Berkas PDF tidak ditemukan');

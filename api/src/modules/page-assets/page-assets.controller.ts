@@ -31,7 +31,12 @@ export class PageAssetsController {
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: MAX_PAGE_PDF_SIZE },
+      limits: {
+        fileSize: MAX_PAGE_PDF_SIZE,
+        files: 1,
+        fields: 0,
+        parts: 1,
+      },
     }),
   )
   uploadPdf(

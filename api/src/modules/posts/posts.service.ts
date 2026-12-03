@@ -43,6 +43,11 @@ const POST_EDITOR_INCLUDE: Prisma.PostInclude = {
   },
 };
 
+function withoutPreviewToken<T extends { previewToken: string | null }>(post: T) {
+  const { previewToken: _previewToken, ...publicPost } = post;
+  return publicPost;
+}
+
 @Injectable()
 export class PostsService {
   constructor(
@@ -149,7 +154,7 @@ export class PostsService {
   }
 
   async findPublished(categorySlug?: string) {
-    return this.prisma.post.findMany({
+    const posts = await this.prisma.post.findMany({
       where: {
         status: PostStatus.PUBLISHED,
         deletedAt: null,
@@ -167,6 +172,7 @@ export class PostsService {
         category: { select: { id: true, name: true, slug: true } },
       },
     });
+    return posts.map(withoutPreviewToken);
   }
 
   async findBySlug(slug: string) {
@@ -188,7 +194,7 @@ export class PostsService {
       throw new NotFoundException('Artikel tidak ditemukan');
     }
 
-    return post;
+    return withoutPreviewToken(post);
   }
 
   async findOne(id: string) {
@@ -725,9 +731,10 @@ export class PostsService {
       throw new NotFoundException('Tautan pratinjau tidak berlaku');
     }
 
-    if (!post.workingDraft) return post;
+    if (!post.workingDraft) return withoutPreviewToken(post);
+    const { previewToken: _previewToken, ...publicPost } = post;
     return {
-      ...post,
+      ...publicPost,
       ...post.workingDraft,
       id: post.id,
       status: post.status,
@@ -735,7 +742,6 @@ export class PostsService {
       publishedAt: post.publishedAt,
       createdAt: post.createdAt,
       updatedAt: post.workingDraft.updatedAt,
-      previewToken: post.previewToken,
       workingDraft: post.workingDraft,
     };
   }
@@ -818,7 +824,7 @@ export class PostsService {
     }
 
     return {
-      data,
+      data: data.map(withoutPreviewToken),
       meta: {
         page,
         limit: pageLimit,
@@ -865,7 +871,7 @@ export class PostsService {
         })
       : [];
 
-    if (sekategori.length >= limit) return sekategori;
+    if (sekategori.length >= limit) return sekategori.map(withoutPreviewToken);
 
     const pelengkapWhere: Prisma.PostWhereInput = {
       status: PostStatus.PUBLISHED,
@@ -888,7 +894,7 @@ export class PostsService {
       take: limit - sekategori.length,
       include,
     });
-    return [...sekategori, ...pelengkap];
+    return [...sekategori, ...pelengkap].map(withoutPreviewToken);
   }
 
   async findTrash(page = 1, limit = 20, search?: string, categoryId?: string) {

@@ -6,6 +6,7 @@ export const IMAGE_SIZES = {
 
 export const FULL_WIDTH = 1920; //slider beranda
 export const MAX_FILE_SIZE = 10 * 1024 * 1024; //10mb
+export const MAX_IMAGE_PIXELS = 40_000_000;
 export const ALLOWED_FORMATS = ['jpeg', 'jpg', 'png', 'webp', 'heif', 'avif'];
 
 

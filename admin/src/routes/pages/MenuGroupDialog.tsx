@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useState } from "react";
 import { FolderTree, X } from "lucide-react";
 import {
@@ -114,14 +115,14 @@ export function MenuGroupDialog({
             </label>
             <label>
               Posisi di navbar
-              <select
+              <SelectControl
                 value={headerPosition}
                 onChange={(event) => setHeaderPosition(event.target.value as HeaderMenuPosition)}
               >
                 {POSITIONS.map((position) => (
                   <option key={position.value} value={position.value}>{position.label}</option>
                 ))}
-              </select>
+              </SelectControl>
             </label>
           </div>
           <footer className="page-builder-dialog-footer flex justify-between gap-2">

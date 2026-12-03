@@ -60,7 +60,7 @@ const menuGroups: MenuGroup[] = [
   {
     id: "administrasi",
     label: "Administrasi",
-    items: [{ to: "/sesi", label: "Sesi Aktif", icon: Monitor }],
+    items: [],
   },
 ];
 
@@ -93,11 +93,14 @@ export function AppLayout() {
     groups
       .find((group) => group.id === "administrasi")
       ?.items.push(
+        { to: "/sesi", label: "Sesi Aktif", icon: Monitor },
         { to: "/pengguna", label: "Manajemen akun", icon: Users },
         { to: "/tempat-sampah", label: "Tempat Sampah", icon: Trash2 },
         { to: "/aktivitas", label: "Aktivitas", icon: ScrollText },
       );
   }
+
+  const visibleGroups = groups.filter((group) => group.items.length > 0);
 
   const userName = user?.name?.trim() || "Pengguna";
   const initials = userName
@@ -158,7 +161,7 @@ export function AppLayout() {
             </div>
 
             <nav className={styles.navigation} aria-label="Navigasi utama CMS">
-              {groups.map((group) => {
+              {visibleGroups.map((group) => {
                 const isExpanded = expandedGroups[group.id];
                 const groupPanelId = `admin-nav-${group.id}`;
 
@@ -191,7 +194,7 @@ export function AppLayout() {
                               }
                             >
                               <span className={styles.navIcon}>
-                                <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
+                                <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
                               </span>
                               <span className={styles.navLabel}>{label}</span>
                               <span className={styles.navActiveMark} aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -18,7 +19,10 @@ import {
   useCreateProduct,
   useUpdateProduct,
 } from "@/features/products/useProducts";
-import { useProductCategories } from "@/features/products/useProductCategories";
+import {
+  useProductCategories,
+  type ProductCategorySpecialType,
+} from "@/features/products/useProductCategories";
 import type { Media } from "@/features/posts/usePosts";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
@@ -27,6 +31,7 @@ import {
   ambilDraft,
   hapusDraft,
   useBeforeUnload,
+  type DraftTersimpan,
 } from "@/hooks/useAutosave";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import s from "./ProductFormPage.module.css";
@@ -35,6 +40,28 @@ function formatRupiah(nilai: string) {
   const angka = nilai.replace(/\D/g, "");
   return angka.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
+
+type ProductFormDraft = {
+  categoryId: string;
+  name: string;
+  slug: string;
+  summary: string;
+  content: string;
+  status: "DRAFT" | "PUBLISHED";
+  order: number;
+  featuredImageId: string | null;
+  featuredImage: Media | null;
+  interestRate: string;
+  interestNote: string;
+  minimumAmount: string;
+  adminFee: string;
+  tenorMonthsMin: string;
+  tenorMonthsMax: string;
+  requirements: string[];
+  benefits: string[];
+  /** Used to restore drafts saved before product categories became dynamic. */
+  type?: ProductCategorySpecialType;
+};
 
 export function ProductFormPage() {
   const { id } = useParams();
@@ -78,10 +105,9 @@ export function ProductFormPage() {
   const snapshotAwalForm = useRef<string | null>(null);
   const [adaPerubahan, setAdaPerubahan] = useState(false);
   const [formReady, setFormReady] = useState(!isEdit);
-  const [tawaranDraft, setTawaranDraft] = useState<{
-    waktu: number;
-    data: any;
-  } | null>(null);
+  const [tawaranDraft, setTawaranDraft] = useState<
+    DraftTersimpan<ProductFormDraft> | null
+  >(null);
   const confirm = useConfirm();
 
   useEffect(() => {
@@ -175,7 +201,7 @@ export function ProductFormPage() {
     }
   }
 
-  const isiForm = useMemo(
+  const isiForm = useMemo<ProductFormDraft>(
     () => ({
       categoryId: categoryIdForForm,
       name,
@@ -234,7 +260,7 @@ export function ProductFormPage() {
 
   // Periksa draf tersimpan saat form dibuka
   useEffect(() => {
-    const draft = ambilDraft<typeof isiForm>(kunciDraft);
+    const draft = ambilDraft<ProductFormDraft>(kunciDraft);
 
     if (!draft) return;
 
@@ -578,7 +604,7 @@ export function ProductFormPage() {
               </header>
               <div className={s.panelBody}>
                 <Field id="product-category" label="Kategori produk">
-                  <select
+                  <SelectControl
                     id="product-category"
                     className={s.select}
                     value={categoryIdForForm}
@@ -590,7 +616,7 @@ export function ProductFormPage() {
                     {(categories ?? []).map((category) => (
                       <option key={category.id} value={category.id}>{category.name}</option>
                     ))}
-                  </select>
+                  </SelectControl>
                 </Field>
                 {categoriesLoading && <p className={s.panelDescription}>Memuat kategori produk...</p>}
                 {categoriesError && (

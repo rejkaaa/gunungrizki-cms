@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { HelpCircle, LayoutTemplate, Mail, Megaphone, Plus } from "lucide-react";
-import type { PageBlockType, PageBuilderBlock, PageBuilderSection } from "@/features/pages/page-layout";
-import { ESSENTIAL_TOOLS } from "./block-utils";
+import { HelpCircle, History, LayoutTemplate, Mail, Megaphone, Plus } from "lucide-react";
+import type { ActivePageBlockType, PageBuilderBlock, PageBuilderSection } from "@/features/pages/page-layout";
+import { ACTIVE_TOOLS } from "./block-utils";
 import { DialogShell } from "./DialogShell";
 
-export type SectionTemplateId = "hero" | "features" | "faq" | "promo" | "contact";
+export type SectionTemplateId = "hero" | "features" | "faq" | "promo" | "contact" | "history";
 
 const TEMPLATES: {
   id: SectionTemplateId;
@@ -17,6 +17,7 @@ const TEMPLATES: {
   { id: "faq", name: "FAQ accordion", description: "Daftar pertanyaan yang dapat dibuka.", icon: HelpCircle },
   { id: "promo", name: "Callout promo", description: "Banner informasi dengan tautan tindakan.", icon: Megaphone },
   { id: "contact", name: "Formulir kontak", description: "Formulir kontak dengan kolom dasar.", icon: Mail },
+  { id: "history", name: "Sejarah Perusahaan", description: "Timeline perusahaan dengan posisi dan lebar yang sudah ditata.", icon: History },
 ];
 
 export function BlockLibraryDrawer({
@@ -25,7 +26,7 @@ export function BlockLibraryDrawer({
   onAddTemplate,
 }: {
   onClose: () => void;
-  onAddBlock: (type: PageBlockType) => void;
+  onAddBlock: (type: ActivePageBlockType) => void;
   onAddTemplate: (id: SectionTemplateId) => void;
 }) {
   const [tab, setTab] = useState<"blocks" | "templates">("blocks");
@@ -47,7 +48,7 @@ export function BlockLibraryDrawer({
       <div className="page-builder-library-content">
         {tab === "blocks" ? (
           <div className="page-builder-library-list">
-            {ESSENTIAL_TOOLS.map(({ type, label, description, icon: Icon }) => (
+            {ACTIVE_TOOLS.map(({ type, label, description, icon: Icon }) => (
               <button type="button" key={type} onClick={() => onAddBlock(type)}>
                 <span className="page-builder-tool-icon"><Icon size={17} /></span>
                 <span className="page-builder-tool-copy">
@@ -80,10 +81,10 @@ export function BlockLibraryDrawer({
 export function buildSectionTemplate(
   id: SectionTemplateId,
   sectionFactory: () => PageBuilderSection,
-  blockFactory: (type: PageBlockType, section: PageBuilderSection) => PageBuilderBlock,
+  blockFactory: (type: ActivePageBlockType, section: PageBuilderSection) => PageBuilderBlock,
 ) {
   const section = sectionFactory();
-  const add = (type: PageBlockType) => blockFactory(type, section);
+  const add = (type: ActivePageBlockType) => blockFactory(type, section);
   const place = (
     block: PageBuilderBlock,
     x: number,
@@ -106,11 +107,11 @@ export function buildSectionTemplate(
     section.minRows = 10;
     section.mobileMinRows = 10;
     section.blocks = [
-      place(add("heading"), 1, 1, 16, 3, 1),
+      place(add("text"), 1, 1, 16, 3, 1),
       place(add("text"), 1, 4, 14, 2, 4),
       place(add("button"), 1, 7, 6, 2, 7),
     ];
-    section.blocks[0].props = { ...section.blocks[0].props, text: "Solusi keuangan untuk kebutuhan Anda" };
+    section.blocks[0].props = { ...section.blocks[0].props, html: "<h1>Solusi keuangan untuk kebutuhan Anda</h1>", size: "large" };
     section.blocks[1].props = { ...section.blocks[1].props, html: "<p>Kenali layanan BPR Gunung Rizki dan temukan pilihan yang sesuai.</p>", size: "large" };
     section.blocks[2].props = { ...section.blocks[2].props, label: "Lihat produk", href: "/produk" };
   } else if (id === "features") {
@@ -145,6 +146,10 @@ export function buildSectionTemplate(
       actionLabel: "Hubungi kami",
     };
     section.blocks = [callout];
+  } else if (id === "history") {
+    section.minRows = 24;
+    section.mobileMinRows = 24;
+    section.blocks = [place(add("company-history"), 0, 0, 24, 24, 0)];
   } else {
     section.minRows = 12;
     section.mobileMinRows = 12;

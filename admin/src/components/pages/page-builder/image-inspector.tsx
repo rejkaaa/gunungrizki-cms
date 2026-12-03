@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useState } from "react";
 import { ArrowLeft, Image as ImageIcon, Trash2, X } from "lucide-react";
 import type { PageBlockProps, PageBuilderBlock } from "@/features/pages/page-layout";
@@ -212,7 +213,7 @@ export function PageImageInspector({
                 <summary>Image Effect</summary>
                 <label>
                   Effect
-                  <select
+                  <SelectControl
                     value={stringProp(props, "imageEffect", "none")}
                     onChange={(event) =>
                       onPropsChange({ imageEffect: event.target.value })
@@ -222,7 +223,7 @@ export function PageImageInspector({
                     <option value="grayscale">Black &amp; white</option>
                     <option value="warm">Warm</option>
                     <option value="contrast">Contrast</option>
-                  </select>
+                  </SelectControl>
                 </label>
               </details>
 
@@ -319,7 +320,7 @@ export function PageImageInspector({
           <div className="page-builder-inspector-fields">
             <label>
               Entrance
-              <select
+              <SelectControl
                 value={stringProp(props, "animation", "none")}
                 onChange={(event) =>
                   onPropsChange({ animation: event.target.value })
@@ -329,7 +330,7 @@ export function PageImageInspector({
                 <option value="fade">Fade</option>
                 <option value="rise">Rise</option>
                 <option value="zoom">Zoom</option>
-              </select>
+              </SelectControl>
             </label>
             <label>
               Duration

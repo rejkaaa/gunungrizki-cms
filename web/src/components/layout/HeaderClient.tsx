@@ -63,7 +63,7 @@ function isItemActive(pathname: string, item: NavItem) {
 function ChevronIcon() {
   return (
     <svg className={styles.chevron} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -71,7 +71,7 @@ function ChevronIcon() {
 function ExternalIcon() {
   return (
     <svg className={styles.ext} width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-      <path d="M4.5 9.5 9.5 4.5M5 4.5h4.5V9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4.5 9.5 9.5 4.5M5 4.5h4.5V9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

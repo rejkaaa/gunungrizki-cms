@@ -1,15 +1,17 @@
 ﻿import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { SelectControl } from "@/components/ui/SelectControl";
 import {
   ArrowDown, ArrowUp, Monitor, Moon, Plus, Redo2, Save, Settings2, Smartphone, Sun, Trash2, Type, Undo2,
 } from "lucide-react";
 import { MediaDialog } from "@/components/media/FeaturedImagePicker";
 import {
   PAGE_GRID,
+  isLegacyPageBlockType,
+  type ActivePageBlockType,
   type PageBlockProps,
-  type PageBlockType,
   type PageBuilderBlock,
   type PageBuilderSection,
-  type PageLayoutData,
+  type PageLayoutEditorData,
   type PageLayoutMode,
   getSectionThemeMode,
   getBlockPlacement,
@@ -39,8 +41,11 @@ import { PagePdfInspector } from "./page-builder/pdf-inspector";
 import { ArticleFeedInspector } from "./page-builder/ArticleFeedInspector";
 import { RightSidebar } from "./page-builder/RightSidebar";
 import { usePageHistory } from "./page-builder/useHistory";
+import { usePageBuilderSession } from "./page-builder/usePageBuilderSession";
 import { useCanvasZoom, type CanvasZoomPreset } from "./page-builder/useCanvasZoom";
 import { useKeyboardShortcuts } from "./page-builder/useKeyboardShortcuts";
+import { mediaUrl } from "@/features/media/useMedia";
+import { CompanyHistoryInspector } from "./page-builder/CompanyHistoryInspector";
 import styles from "./page-builder/PageBuilder.module.css";
 
 export function PageBuilder({
@@ -50,21 +55,23 @@ export function PageBuilder({
   isSaving = false,
   canSave = true,
 }: {
-  value: PageLayoutData;
-  onChange: (value: PageLayoutData) => void;
+  value: PageLayoutEditorData;
+  onChange: (value: PageLayoutEditorData) => void;
   onSave?: () => void;
   isSaving?: boolean;
   canSave?: boolean;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
   const topbarRef = useRef<HTMLDivElement>(null);
-  const [selected, setSelected] = useState<{
-    sectionId: string;
-    blockId: string;
-  } | null>(null);
-  const [activeSectionId, setActiveSectionId] = useState<string | null>(
-    value.sections[0]?.id ?? null,
-  );
+  const session = usePageBuilderSession(value);
+  const {
+    selected,
+    activeSectionId,
+    settingsTarget,
+    view,
+    toolDialogOpen,
+    galleryOpen,
+  } = session;
   const history = usePageHistory(value, onChange);
   const {
     applyChange,
@@ -76,25 +83,16 @@ export function PageBuilder({
     endTransaction,
   } = history;
   const canvasScrollRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<
-    "canvas" | "desktop-preview" | "mobile-preview"
-  >("canvas");
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
   const [layoutMode, setLayoutMode] = useState<PageLayoutMode>("desktop");
   const { preset: zoomPreset, setPreset: setZoomPreset, zoom: canvasZoom } =
     useCanvasZoom(canvasScrollRef, layoutMode, view === "canvas");
-  const [toolDialogOpen, setToolDialogOpen] = useState(false);
-  const [settingsTarget, setSettingsTarget] = useState<{
-    sectionId: string;
-    blockId: string | null;
-  } | null>(() => value.sections[0] ? { sectionId: value.sections[0].id, blockId: null } : null);
   const [imageInspectorTab, setImageInspectorTab] =
     useState<ImageInspectorTab>("design");
   const [buttonInspectorTab, setButtonInspectorTab] =
     useState<ButtonInspectorTab>("design");
   const [textInspectorTab, setTextInspectorTab] =
     useState<TextInspectorTab>("design");
-  const [galleryOpen, setGalleryOpen] = useState(false);
 
   useLayoutEffect(() => {
     const shell = shellRef.current;
@@ -167,18 +165,15 @@ export function PageBuilder({
   const addSection = () => {
     const section = defaultSection();
     applyChange({ ...value, sections: [...value.sections, section] }, "instant");
-    setActiveSectionId(section.id);
-    setSelected(null);
-    setSettingsTarget({ sectionId: section.id, blockId: null });
+    session.openSectionSettings(section.id);
   };
 
   const openTools = (sectionId?: string) => {
-    if (sectionId) setActiveSectionId(sectionId);
-    setToolDialogOpen(true);
+    session.openLibrary(sectionId);
   };
 
-  const addBlock = (type: PageBlockType) => {
-    const needsSettings = ["image", "button", "video", "form", "accordion", "feature-card", "callout", "pdf-viewer", "office-locations"].includes(type);
+  const addBlock = (type: ActivePageBlockType) => {
+    const needsSettings = ["image", "button", "video", "form", "accordion", "feature-card", "callout", "pdf-viewer", "office-locations", "company-history"].includes(type);
     const section =
       value.sections.find((item) => item.id === activeSectionId) ??
       value.sections.find((item) => item.id === selected?.sectionId) ??
@@ -188,10 +183,8 @@ export function PageBuilder({
       const block = createBlockForSection(type, nextSection);
       nextSection.blocks = [block];
       applyChange({ ...value, sections: [...value.sections, nextSection] }, "instant");
-      setActiveSectionId(nextSection.id);
-      setSelected({ sectionId: nextSection.id, blockId: block.id });
-      setToolDialogOpen(false);
-      setSettingsTarget({ sectionId: nextSection.id, blockId: block.id });
+      session.selectBlock(nextSection.id, block.id);
+      session.closeLibrary();
       if (needsSettings) {
         setImageInspectorTab("design");
         setButtonInspectorTab("design");
@@ -199,15 +192,13 @@ export function PageBuilder({
       return;
     }
 
-    setActiveSectionId(section.id);
     const block = createBlockForSection(type, section);
       updateSection(section.id, (current) => ({
       ...current,
       blocks: [...current.blocks, block],
       }), "instant");
-    setSelected({ sectionId: section.id, blockId: block.id });
-    setToolDialogOpen(false);
-    setSettingsTarget({ sectionId: section.id, blockId: block.id });
+    session.selectBlock(section.id, block.id);
+    session.closeLibrary();
     if (needsSettings) {
       setImageInspectorTab("design");
       setButtonInspectorTab("design");
@@ -217,10 +208,10 @@ export function PageBuilder({
   const addTemplate = (templateId: SectionTemplateId) => {
     const section = buildSectionTemplate(templateId, defaultSection, createBlockForSection);
     applyChange({ ...value, sections: [...value.sections, section] }, "instant");
-    setActiveSectionId(section.id);
-    setSelected(null);
-    setSettingsTarget({ sectionId: section.id, blockId: null });
-    setToolDialogOpen(false);
+    const firstBlock = templateId === "history" ? section.blocks[0] : undefined;
+    if (firstBlock) session.selectBlock(section.id, firstBlock.id);
+    else session.openSectionSettings(section.id);
+    session.closeLibrary();
   };
 
   const updateBlockProps = (
@@ -266,14 +257,12 @@ export function PageBuilder({
       ...section,
       blocks: section.blocks.filter((block) => block.id !== blockId),
     }), "instant");
-    if (selected?.blockId === blockId) setSelected(null);
-    if (settingsTarget?.blockId === blockId) setSettingsTarget({ sectionId, blockId: null });
   };
 
   const duplicateBlock = (sectionId: string, blockId: string) => {
     const section = value.sections.find((item) => item.id === sectionId);
     const original = section?.blocks.find((item) => item.id === blockId);
-    if (!section || !original) return;
+    if (!section || !original || isLegacyPageBlockType(original.component)) return;
     const duplicateId = crypto.randomUUID();
     const duplicate: PageBuilderBlock = {
       ...original,
@@ -298,9 +287,7 @@ export function PageBuilder({
       ...current,
       blocks: [...current.blocks, duplicate],
     }), "instant");
-    setActiveSectionId(sectionId);
-    setSelected({ sectionId, blockId: duplicateId });
-    setSettingsTarget({ sectionId, blockId: duplicateId });
+    session.selectBlock(sectionId, duplicateId);
   };
 
   const changeBlockLayer = (
@@ -345,15 +332,6 @@ export function PageBuilder({
       ...value,
       sections: value.sections.filter((section) => section.id !== sectionId),
     }, "instant");
-    if (selected?.sectionId === sectionId) setSelected(null);
-    if (activeSectionId === sectionId)
-      setActiveSectionId(
-        value.sections.find((section) => section.id !== sectionId)?.id ?? null,
-      );
-    if (settingsTarget?.sectionId === sectionId) {
-      const nextSectionId = value.sections.find((section) => section.id !== sectionId)?.id ?? null;
-      setSettingsTarget(nextSectionId ? { sectionId: nextSectionId, blockId: null } : null);
-    }
   };
 
   const moveSection = (sectionId: string, direction: -1 | 1) => {
@@ -387,9 +365,8 @@ export function PageBuilder({
   };
 
   const openSettings = (sectionId: string, blockId: string | null = null) => {
-    setActiveSectionId(sectionId);
-    setSelected(blockId ? { sectionId, blockId } : null);
-    setSettingsTarget({ sectionId, blockId });
+    if (blockId) session.selectBlock(sectionId, blockId);
+    else session.openSectionSettings(sectionId);
     setImageInspectorTab("design");
     setButtonInspectorTab("design");
     setTextInspectorTab("design");
@@ -443,22 +420,11 @@ export function PageBuilder({
   };
 
   const escapeEditor = () => {
-    if (toolDialogOpen) {
-      setToolDialogOpen(false);
-      return;
-    }
-    if (settingsTarget?.blockId) {
-      setSelected(null);
-      setSettingsTarget({ sectionId: settingsTarget.sectionId, blockId: null });
-      return;
-    }
-    setSelected(null);
-    setSettingsTarget(activeSectionId ? { sectionId: activeSectionId, blockId: null } : null);
+    session.escape();
   };
 
   const showSectionSettings = (sectionId: string) => {
-    setSelected(null);
-    setSettingsTarget({ sectionId, blockId: null });
+    session.showSectionSettings(sectionId);
   };
 
   const deleteSelected = () => {
@@ -515,21 +481,21 @@ export function PageBuilder({
             <button
               type="button"
               aria-pressed={view === "canvas"}
-              onClick={() => setView("canvas")}
+              onClick={() => session.enterView("canvas")}
             >
               <Type size={14} /> Kanvas
             </button>
             <button
               type="button"
               aria-pressed={view === "desktop-preview"}
-              onClick={() => setView("desktop-preview")}
+              onClick={() => session.enterView("desktop-preview")}
             >
               <Monitor size={14} /> Desktop
             </button>
             <button
               type="button"
               aria-pressed={view === "mobile-preview"}
-              onClick={() => setView("mobile-preview")}
+              onClick={() => session.enterView("mobile-preview")}
             >
               <Smartphone size={14} /> Mobile
             </button>
@@ -585,12 +551,12 @@ export function PageBuilder({
           {view === "canvas" && (
             <label className="page-builder-zoom-control">
               <span>Zoom</span>
-              <select value={zoomPreset} onChange={(event) => setZoomPreset(event.target.value as CanvasZoomPreset)} aria-label="Skala kanvas">
+              <SelectControl value={zoomPreset} onChange={(event) => setZoomPreset(event.target.value as CanvasZoomPreset)} aria-label="Skala kanvas">
                 <option value="fit">Fit</option>
                 <option value="100">100%</option>
                 <option value="75">75%</option>
                 <option value="50">50%</option>
-              </select>
+              </SelectControl>
             </label>
           )}
           {onSave && (
@@ -623,15 +589,9 @@ export function PageBuilder({
                 return;
               }
 
-              setSelected(null);
               const section = target.closest<HTMLElement>("[data-builder-section]");
               const sectionId = section?.dataset.builderSection;
-              if (sectionId) {
-                setActiveSectionId(sectionId);
-                setSettingsTarget({ sectionId, blockId: null });
-              } else {
-                setSettingsTarget(activeSectionId ? { sectionId: activeSectionId, blockId: null } : null);
-              }
+              session.blankCanvasClick(sectionId ?? null);
             }}
           >
             <div
@@ -670,9 +630,9 @@ export function PageBuilder({
                             ? "var(--rz-ink, #263238)"
                             : section.color ?? "#263238",
                       }}
-                      onMouseEnter={() => setActiveSectionId(section.id)}
-                      onClick={() => setActiveSectionId(section.id)}
-                      onFocus={() => setActiveSectionId(section.id)}
+                      onMouseEnter={() => session.setActiveSection(section.id)}
+                      onClick={() => session.setActiveSection(section.id)}
+                      onFocus={() => session.setActiveSection(section.id)}
                     >
                       <div className="page-builder-section-tools">
                         <span className="page-builder-layer-label">
@@ -725,9 +685,7 @@ export function PageBuilder({
                             : null
                         }
                         onSelectBlock={(blockId) => {
-                          setActiveSectionId(section.id);
-                          setSelected({ sectionId: section.id, blockId });
-                          setSettingsTarget({ sectionId: section.id, blockId });
+                          session.selectBlock(section.id, blockId);
                         }}
                         onChangeBlock={(blockId, props) =>
                           updateBlockProps(section.id, blockId, props)
@@ -744,7 +702,7 @@ export function PageBuilder({
                         onOpenSettings={(blockId) =>
                           openSettings(section.id, blockId)
                         }
-                        onWrite={() => setSettingsTarget({ sectionId: section.id, blockId: null })}
+                        onWrite={() => session.targetSection(section.id)}
                         onBlocksChange={updateBlocks}
                         onInteractionStart={beginTransaction}
                         onInteractionEnd={endTransaction}
@@ -806,7 +764,7 @@ export function PageBuilder({
 
         {view === "canvas" && toolDialogOpen && (
           <BlockLibraryDrawer
-            onClose={() => setToolDialogOpen(false)}
+            onClose={session.closeLibrary}
             onAddBlock={addBlock}
             onAddTemplate={addTemplate}
           />
@@ -819,7 +777,7 @@ export function PageBuilder({
               activeTab={imageInspectorTab}
               onTabChange={setImageInspectorTab}
               onPropsChange={(partial) => updateBlockProps(settingsTarget.sectionId, settingsBlock.id, { ...settingsBlock.props, ...partial })}
-              onOpenMedia={() => setGalleryOpen(true)}
+              onOpenMedia={session.openGallery}
               onDelete={() => removeBlock(settingsTarget.sectionId, settingsBlock.id)}
               onClose={() => showSectionSettings(settingsTarget.sectionId)}
             />
@@ -892,19 +850,53 @@ export function PageBuilder({
           </RightSidebar>
         )}
 
+        {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "company-history" && (
+          <RightSidebar
+            title="Sejarah Perusahaan"
+            onClose={() => showSectionSettings(settingsTarget.sectionId)}
+            block={settingsBlock}
+            layoutMode={layoutMode}
+            onPlacementChange={onPlacementChange}
+          >
+            <div className="page-builder-settings-content">
+              <div className="page-builder-settings-fields">
+                <CompanyHistoryInspector
+                  props={settingsBlock.props}
+                  mediaUrl={mediaUrl}
+                  onPropsChange={(partial) =>
+                    updateBlockProps(settingsTarget.sectionId, settingsBlock.id, {
+                      ...settingsBlock.props,
+                      ...partial,
+                    })
+                  }
+                />
+              </div>
+              <footer className="page-builder-dialog-footer">
+                <button
+                  type="button"
+                  className="page-builder-delete-button"
+                  onClick={() => removeBlock(settingsTarget.sectionId, settingsBlock.id)}
+                >
+                  <Trash2 size={14} /> Hapus blok
+                </button>
+              </footer>
+            </div>
+          </RightSidebar>
+        )}
+
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock && ["accordion", "feature-card", "callout", "office-locations"].includes(settingsBlock.component) && (
           <NewBlockInspector
             block={settingsBlock}
             onPropsChange={(partial) => updateBlockProps(settingsTarget.sectionId, settingsBlock.id, { ...settingsBlock.props, ...partial })}
             onDelete={() => removeBlock(settingsTarget.sectionId, settingsBlock.id)}
             onClose={() => showSectionSettings(settingsTarget.sectionId)}
-            onOpenMedia={() => setGalleryOpen(true)}
+            onOpenMedia={session.openGallery}
             onPlacementChange={onPlacementChange}
             layoutMode={layoutMode}
           />
         )}
 
-        {view === "canvas" && settingsTarget && settingsSection && (!settingsBlock || !["image", "button", "text", "accordion", "feature-card", "callout", "article-feed", "pdf-viewer", "office-locations"].includes(settingsBlock.component)) && (
+        {view === "canvas" && settingsTarget && settingsSection && (!settingsBlock || !["image", "button", "text", "accordion", "feature-card", "callout", "article-feed", "pdf-viewer", "office-locations", "company-history"].includes(settingsBlock.component)) && (
           <SectionSettingsDialog
             settingsSection={settingsSection}
             settingsBlock={settingsBlock}
@@ -916,7 +908,7 @@ export function PageBuilder({
             removeBlock={removeBlock}
             settingsTargetSectionId={settingsTarget.sectionId}
             galleryOpen={galleryOpen}
-            setGalleryOpen={setGalleryOpen}
+            setGalleryOpen={(open) => open ? session.openGallery() : session.closeGallery()}
             onPlacementChange={onPlacementChange}
             onClose={() => showSectionSettings(settingsTarget.sectionId)}
           />
@@ -925,7 +917,7 @@ export function PageBuilder({
         {view === "canvas" && galleryOpen && settingsTarget && settingsBlock && ["image", "feature-card"].includes(settingsBlock.component) && (
           <MediaDialog
             multi={false}
-            onClose={() => setGalleryOpen(false)}
+            onClose={session.closeGallery}
             onSelect={(media) => {
               updateBlockProps(settingsTarget.sectionId, settingsBlock.id, {
                 ...settingsBlock.props,
@@ -933,9 +925,9 @@ export function PageBuilder({
                 media,
                 alt: media.alt ?? "",
               });
-              setGalleryOpen(false);
+              session.closeGallery();
             }}
-            onSelectMulti={() => setGalleryOpen(false)}
+            onSelectMulti={session.closeGallery}
           />
         )}
       </main>

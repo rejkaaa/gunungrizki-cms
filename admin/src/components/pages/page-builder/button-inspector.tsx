@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useState } from "react";
 import { Trash2, X } from "lucide-react";
 import type { PageBlockProps, PageBuilderBlock } from "@/features/pages/page-layout";
@@ -101,7 +102,7 @@ export function PageButtonInspector({
                 >
                   Aa
                 </span>
-                <select
+                <SelectControl
                   aria-label="Gaya tombol"
                   value={stringProp(props, "buttonStyle", "primary")}
                   onChange={(event) =>
@@ -112,7 +113,7 @@ export function PageButtonInspector({
                   <option value="secondary">Secondary Button</option>
                   <option value="outline">Outline Button</option>
                   <option value="text">Text Button</option>
-                </select>
+                </SelectControl>
               </span>
             </label>
 
@@ -246,7 +247,7 @@ export function PageButtonInspector({
           <div className="page-builder-inspector-fields">
             <label>
               Entrance
-              <select
+              <SelectControl
                 value={stringProp(props, "animation", "none")}
                 onChange={(event) =>
                   onPropsChange({ animation: event.target.value })
@@ -256,7 +257,7 @@ export function PageButtonInspector({
                 <option value="fade">Fade</option>
                 <option value="rise">Rise</option>
                 <option value="zoom">Zoom</option>
-              </select>
+              </SelectControl>
             </label>
             <label>
               Duration

@@ -362,7 +362,7 @@
   padding: 0 9px;
 }
 
-.filterField select {
+.filterField [data-select-control] {
   width: 100%;
   min-width: 0;
   border: 0;
@@ -427,6 +427,68 @@
 }
 
 .yearGroup + .yearGroup {
+  margin-top: 10px;
+}
+
+.archiveGroup {
+  overflow: hidden;
+  margin-top: 22px;
+  border: 1px solid #e1e5ed;
+  border-radius: 9px;
+  background: #fafbfc;
+}
+
+.archiveSummary {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 13px;
+  color: #34405a;
+  cursor: pointer;
+  list-style: none;
+}
+
+.archiveSummary::-webkit-details-marker {
+  display: none;
+}
+
+.archiveSummary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.archiveSummaryText {
+  display: grid;
+  gap: 3px;
+}
+
+.archiveSummaryText strong {
+  font-size: 13px;
+  font-weight: 680;
+}
+
+.archiveSummaryText span {
+  color: #778197;
+  font-size: 11px;
+}
+
+.archiveChevron {
+  flex: 0 0 auto;
+  color: #69758d;
+  transition: transform 160ms ease;
+}
+
+.archiveGroup[open] .archiveChevron {
+  transform: rotate(180deg);
+}
+
+.archiveContent {
+  padding: 0 13px 13px;
+}
+
+.archiveContent .yearGroup + .yearGroup {
   margin-top: 10px;
 }
 

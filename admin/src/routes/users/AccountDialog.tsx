@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { KeyRound, X } from "lucide-react";
 import type { ManagedUser, UserRole } from "@/features/users/useUsers";
@@ -10,8 +11,8 @@ export type AccountDialogMode =
   | { type: "reset"; user: ManagedUser };
 
 export type AccountFormValue =
-  | { name: string; email: string; role: UserRole; password: string }
-  | { name: string; role?: UserRole }
+  | { name: string; username: string; email: string; role: UserRole; password: string }
+  | { name: string; username: string; role?: UserRole }
   | { newPassword: string };
 
 type AccountDialogProps = {
@@ -24,6 +25,7 @@ type AccountDialogProps = {
 export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState(mode.type === "edit" ? mode.user.name : "");
+  const [username, setUsername] = useState(mode.type === "edit" ? mode.user.username : "");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<UserRole>(mode.type === "edit" ? mode.user.role : "EDITOR");
   const [password, setPassword] = useState("");
@@ -56,10 +58,17 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
 
     try {
       if (mode.type === "create") {
-        await onSubmit({ name: name.trim(), email: email.trim(), role, password });
+        await onSubmit({
+          name: name.trim(),
+          username: username.trim().toLowerCase(),
+          email: email.trim(),
+          role,
+          password,
+        });
       } else if (mode.type === "edit") {
         await onSubmit({
           name: name.trim(),
+          username: username.trim().toLowerCase(),
           ...(mode.canChangeRole ? { role } : {}),
         });
       } else {
@@ -88,7 +97,7 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
             {mode.type === "create"
               ? "Buat akses CMS untuk anggota tim."
               : mode.type === "edit"
-                ? "Ubah nama atau tingkat akses akun ini."
+                ? "Ubah username, nama, atau tingkat akses akun ini."
                 : `Atur kata sandi baru untuk ${mode.user.name}.`}
           </p>
         </div>
@@ -101,7 +110,7 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
         <form className={s.form} onSubmit={submit}>
           <div className={s.sessionNotice}>
             <KeyRound size={16} aria-hidden="true" />
-            <p>Reset mencabut seluruh sesi masuk akun ini. Token akses yang sudah terbit dapat tetap berlaku sampai kedaluwarsa.</p>
+            <p>Reset mencabut seluruh sesi masuk akun ini, termasuk token akses yang sedang aktif.</p>
           </div>
           <PasswordFields
             password={password}
@@ -115,6 +124,24 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
         </form>
       ) : (
         <form className={s.form} onSubmit={submit}>
+          <label className={s.field}>
+            <span>Username</span>
+            <input
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              minLength={3}
+              maxLength={32}
+              pattern="[A-Za-z0-9][A-Za-z0-9._-]{1,30}[A-Za-z0-9]"
+              title="3–32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung. Awali dan akhiri dengan huruf atau angka."
+              value={username}
+              onChange={(event) => setUsername(event.target.value.toLowerCase())}
+              placeholder="nama.pengguna"
+            />
+            <small>Username ini digunakan untuk masuk ke CMS.</small>
+          </label>
           {mode.type === "edit" && (
             <div className={s.readOnlyEmail}>
               <span>Email akun</span>
@@ -151,14 +178,14 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
           </label>
           <label className={s.field}>
             <span>Peran</span>
-            <select
+            <SelectControl
               value={role}
               disabled={mode.type === "edit" && !mode.canChangeRole}
               onChange={(event) => setRole(event.target.value as UserRole)}
             >
               <option value="EDITOR">Editor</option>
               <option value="ADMIN">Administrator</option>
-            </select>
+            </SelectControl>
             {mode.type === "edit" && !mode.canChangeRole && (
               <small>Akun sendiri atau administrator aktif terakhir tidak dapat mengubah peran.</small>
             )}

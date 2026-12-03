@@ -6,6 +6,7 @@ export type UserRole = "ADMIN" | "EDITOR";
 export type ManagedUser = {
   id: string;
   name: string;
+  username: string;
   email: string;
   role: UserRole;
   isActive: boolean;
@@ -18,6 +19,7 @@ type UserMutationResponse = Omit<ManagedUser, "_count">;
 
 export type CreateUserPayload = {
   name: string;
+  username: string;
   email: string;
   role: UserRole;
   password: string;

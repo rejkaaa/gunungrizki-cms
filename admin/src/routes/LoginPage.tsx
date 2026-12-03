@@ -10,7 +10,7 @@ export function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -23,7 +23,7 @@ export function LoginPage() {
     setSubmitting(true);
 
     try {
-      await login(email, password);
+      await login(username, password);
       navigate("/");
     } catch (err) {
       setError(getApiErrorMessage(err));
@@ -74,14 +74,16 @@ export function LoginPage() {
 
             <div className={styles.fields}>
               <div className={styles.field}>
-                <label htmlFor="login-email">Email</label>
+                <label htmlFor="login-username">Username</label>
                 <input
-                  id="login-email"
-                  name="email"
-                  type="email"
+                  id="login-username"
+                  name="username"
+                  type="text"
                   autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   required
                   autoFocus
                 />

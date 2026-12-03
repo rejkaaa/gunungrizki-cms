@@ -21,6 +21,9 @@ export type ServiceGroup = {
   description: string;
   href: string;
   palette: Palette;
+  image?: string;
+  imageFocalX?: number;
+  imageFocalY?: number;
 };
 
 export const PALETTES: Palette[] = [

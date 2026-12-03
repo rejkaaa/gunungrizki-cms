@@ -1,0 +1,548 @@
+.feed {
+  --rz-bg: var(--page-surface, var(--gr-bg, #ffffff));
+  --rz-ink: var(--page-ink, var(--gr-ink, #0c142d));
+  --rz-ink2: var(--page-muted, var(--gr-ink-2, #4a5a50));
+  --rz-hair: var(--page-line, var(--gr-hair, rgba(27, 42, 34, 0.16)));
+  --rz-ac: var(--page-link, var(--gr-link, #a75200));
+  width: 100%;
+  min-width: 0;
+  color: var(--page-ink, #0c142d);
+}
+
+.awardFeed {
+  width: 100%;
+  min-width: 0;
+  color: var(--page-ink, #0c142d);
+}
+
+.awardHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 0.8fr);
+  align-items: end;
+  gap: 1.5rem 3rem;
+  margin-bottom: clamp(1.5rem, 3vw, 2.75rem);
+  padding-bottom: clamp(1.25rem, 2.5vw, 2rem);
+  border-bottom: 1px solid var(--page-line, #d7d9df);
+}
+
+.awardHeader h1 {
+  max-width: 18ch;
+  margin: 0;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: clamp(2.1rem, 4.2vw, 4.25rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+.awardHeader p {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--page-muted, #51596d);
+  font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+  line-height: 1.65;
+}
+
+.awardResults {
+  width: 100%;
+  min-width: 0;
+}
+
+.awardCount {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0 0 0.9rem;
+  color: var(--page-muted, #51596d);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.awardCount::before {
+  width: 1.35rem;
+  height: 2px;
+  background: var(--gr-accent, #f48121);
+  content: "";
+}
+
+.awardCard {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  color: inherit;
+}
+
+.awardLead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(17rem, 0.75fr);
+  align-items: stretch;
+  border-top: 1px solid var(--page-line, #d7d9df);
+  border-bottom: 1px solid var(--page-line, #d7d9df);
+}
+
+.awardMedia {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1.5 / 1;
+  background: var(--page-surface-raised, #f1f4ef);
+  color: inherit;
+}
+
+.awardLead .awardMedia {
+  min-height: 20rem;
+  aspect-ratio: 1.48 / 1;
+}
+
+.awardMedia img,
+.awardMedia svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 350ms ease;
+}
+
+.awardLead .awardMedia svg {
+  position: absolute;
+  inset: 0;
+}
+
+.awardCard:hover .awardMedia img,
+.awardCard:hover .awardMedia svg {
+  transform: scale(1.025);
+}
+
+.awardBody {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 0.9rem;
+}
+
+.awardLead .awardBody {
+  justify-content: center;
+  padding: clamp(1.5rem, 3.3vw, 3.8rem) clamp(1.25rem, 3vw, 3.5rem);
+}
+
+.awardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.9rem;
+  color: var(--page-muted, #51596d);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.awardMeta span {
+  color: var(--page-ink, #0c142d);
+  font-weight: 650;
+}
+
+.awardTitle {
+  margin: 0.45rem 0 0;
+  font-size: clamp(1.08rem, 1.35vw, 1.42rem);
+  font-weight: 620;
+  letter-spacing: -0.025em;
+  line-height: 1.24;
+}
+
+.awardLead .awardTitle {
+  max-width: 22ch;
+  margin-top: 0.8rem;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: clamp(1.8rem, 2.7vw, 3.25rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.awardTitle a {
+  color: inherit;
+  text-decoration: none;
+  text-decoration-color: var(--gr-accent, #f48121);
+  text-underline-offset: 0.18em;
+  transition: color 180ms ease;
+}
+
+.awardTitle a:hover {
+  color: var(--page-link, #2b388f);
+  text-decoration: underline;
+}
+
+.awardTitle a:focus-visible,
+.awardMedia:focus-visible {
+  outline: 2px solid var(--page-link, #2b388f);
+  outline-offset: 3px;
+}
+
+.awardExcerpt {
+  max-width: 60ch;
+  margin: 0.75rem 0 0;
+  color: var(--page-muted, #51596d);
+  font-size: 0.98rem;
+  line-height: 1.58;
+}
+
+.awardGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 2.5vw, 2.6rem) clamp(1rem, 1.7vw, 1.8rem);
+  margin-top: clamp(1.75rem, 3vw, 3rem);
+}
+
+.awardGrid .awardCard {
+  border-bottom: 1px solid var(--page-line, #d7d9df);
+  padding-bottom: 1.25rem;
+}
+
+.awardStatus {
+  margin: 1.25rem 0 0;
+  color: var(--page-muted, #51596d);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.title {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: clamp(1.8rem, 3vw, 3rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.description {
+  max-width: 72ch;
+  margin: 0.75rem 0 0;
+  color: var(--page-muted, #51596d);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.status {
+  margin: 1.25rem 0 0;
+  color: var(--page-muted, #51596d);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.bento,
+.list {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: clamp(1rem, 1.5vw, 1.75rem);
+}
+
+.bento {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  color: inherit;
+}
+
+.bento .card:first-child {
+  grid-column: span 7;
+  grid-row: span 2;
+}
+
+.bento .card:nth-child(2),
+.bento .card:nth-child(3) {
+  grid-column: span 5;
+}
+
+.bento .card:nth-child(4) {
+  grid-column: span 12;
+}
+
+.one .card:first-child {
+  grid-column: span 12;
+  grid-row: auto;
+}
+
+.few .card:first-child,
+.few .card:nth-child(2) {
+  grid-column: span 6;
+  grid-row: auto;
+}
+
+.few .card:first-child .media,
+.one .card:first-child .media {
+  aspect-ratio: 16 / 9;
+}
+
+.media {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: color-mix(in srgb, var(--page-ink, #0c142d) 7%, transparent);
+}
+
+.lead .media {
+  aspect-ratio: 1.42 / 1;
+}
+
+.media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 350ms ease;
+}
+
+.media svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform 350ms ease;
+}
+
+.card:hover .media img,
+.card:hover .media svg {
+  transform: scale(1.025);
+}
+
+.cardBody {
+  padding-top: 0.85rem;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+  color: var(--page-muted, #51596d);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.meta span {
+  color: var(--page-ink, #0c142d);
+  font-weight: 650;
+}
+
+.card h3 {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.1rem, 1.45vw, 1.55rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.23;
+}
+
+.lead h3 {
+  font-size: clamp(1.65rem, 2.6vw, 2.8rem);
+  line-height: 1.08;
+}
+
+.card h3 a {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 0.18em;
+}
+
+.card h3 a:hover {
+  color: var(--page-link, #2b388f);
+  text-decoration: underline;
+}
+
+.card h3 a:focus-visible,
+.media:focus-visible {
+  outline: 2px solid var(--page-link, #2b388f);
+  outline-offset: 3px;
+}
+
+.lead .cardBody > p {
+  max-width: 70ch;
+  margin: 0.65rem 0 0;
+  color: var(--page-muted, #51596d);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+@container page-layout (max-width: 60rem) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .awardGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container page-layout (max-width: 45.4375rem) {
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bento .card:first-child,
+  .bento .card:nth-child(2),
+  .bento .card:nth-child(3),
+  .bento .card:nth-child(4) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .lead .media,
+  .media {
+    aspect-ratio: 16 / 9;
+  }
+
+  .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .awardHeader {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+
+  .awardHeader h1 {
+    font-size: clamp(2rem, 9vw, 3rem);
+  }
+
+  .awardLead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .awardLead .awardMedia {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .awardLead .awardBody {
+    padding: 1.1rem 0 1.35rem;
+  }
+
+  .awardLead .awardTitle {
+    font-size: clamp(1.65rem, 7vw, 2.5rem);
+  }
+
+  .awardGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.35rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .articleCard:hover .media img,
+  .articleCard:hover .media svg {
+    transform: none;
+  }
+
+  .awardMedia img,
+  .awardMedia svg,
+  .media img,
+  .media svg {
+    transition: none;
+  }
+}
+
+.feedHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(14rem, 0.85fr);
+  align-items: end;
+  gap: 1rem 3rem;
+  margin-bottom: clamp(1.5rem, 3.2vw, 2.75rem);
+}
+
+.feedHeading h1,
+.feedHeading h2 {
+  max-width: 19ch;
+  margin: 0;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: clamp(2rem, 4.4vw, 4.25rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+.feedHeading h1::after,
+.feedHeading h2::after {
+  display: block;
+  width: clamp(2.5rem, 5vw, 4rem);
+  height: 5px;
+  margin-top: 0.85rem;
+  border-radius: 999px;
+  background: var(--gr-brand-orange, #f48121);
+  content: "";
+  transform: rotate(-2deg);
+}
+
+.feed .description {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--page-muted, #51596d);
+  font-size: clamp(0.95rem, 1.2vw, 1.1rem);
+  line-height: 1.65;
+}
+
+.articleGrid {
+  margin-top: 0;
+}
+
+.feedImage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@container page-layout (max-width: 53.75rem) {
+  .feedHeader {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+
+  .feed .articleGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+/* Give the editorial feed a looser rhythm without changing its CMS content. */
+.feedHeader {
+  align-items: center;
+  gap: 1.25rem clamp(1.5rem, 4vw, 4rem);
+}
+
+.feedHeading h2 {
+  letter-spacing: -0.055em;
+}
+
+.feedHeading h2::after {
+  width: clamp(2.8rem, 5vw, 4.2rem);
+  height: 0.42rem;
+  margin-top: 1rem;
+  transform: rotate(-5deg);
+}
+
+.feed .description {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--gr-brand-orange, #f48121) 18%, var(--page-line, #d7d9df));
+  border-radius: 0.35rem 1.25rem 1.25rem;
+  background: color-mix(in srgb, var(--gr-brand-orange, #f48121) 7%, var(--page-surface, #fff));
+  padding: 1rem 1.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedImage {
+    transition: none;
+  }
+}

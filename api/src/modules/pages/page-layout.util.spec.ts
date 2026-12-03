@@ -4,9 +4,77 @@ jest.mock('../../common/utils/sanitize.util', () => ({
   cleanHtml: (html: string) => html,
 }));
 
-import { sanitizePageLayout } from './page-layout.util';
+import { PAGE_BLOCK_TYPES, sanitizePageLayout } from './page-layout.util';
 
 describe('sanitizePageLayout', () => {
+  const layoutWithPadding = (version: 1 | 2, padding: unknown) => ({
+    version,
+    sections: [
+      {
+        id: 'padding-section',
+        minRows: 4,
+        ...(version === 2 ? { mobileMinRows: 4 } : {}),
+        padding,
+        backgroundColor: '#ffffff',
+        color: '#263238',
+        blocks: [],
+      },
+    ],
+  });
+
+  it.each([1, 2] as const)(
+    'normalizes v%s input to v2 and preserves only canonical padding values',
+    (version) => {
+      for (const padding of [13, 26, 39]) {
+        const layout = sanitizePageLayout(layoutWithPadding(version, padding));
+        expect(layout.version).toBe(2);
+        expect(layout.sections[0].padding).toBe(padding);
+      }
+    },
+  );
+
+  it.each([1, 2] as const)(
+    'normalizes invalid padding in v%s input to 13',
+    (version) => {
+      for (const padding of [0, 12, 20, 52, '26', null]) {
+        const layout = sanitizePageLayout(layoutWithPadding(version, padding));
+        expect(layout.sections[0].padding).toBe(13);
+      }
+    },
+  );
+
+  it.each(PAGE_BLOCK_TYPES)(
+    'continues accepting persisted block kind %s',
+    (component) => {
+      const layout = sanitizePageLayout({
+        version: 2,
+        sections: [
+          {
+            id: 'section_1',
+            minRows: 4,
+            mobileMinRows: 4,
+            padding: 13,
+            backgroundColor: '#ffffff',
+            color: '#263238',
+            blocks: [
+              {
+                id: 'block_1',
+                component,
+                x: 0,
+                y: 0,
+                w: 8,
+                h: 3,
+                props: {},
+              },
+            ],
+          },
+        ],
+      });
+
+      expect(layout.sections[0].blocks[0].component).toBe(component);
+    },
+  );
+
   it('migrates version 1 blocks to an independent stacked mobile layout', () => {
     const layout = sanitizePageLayout({
       version: 1,

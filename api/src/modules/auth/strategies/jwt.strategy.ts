@@ -13,17 +13,40 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
+      algorithms: ['HS256'],
       secretOrKey: config.getOrThrow<string>('JWT_SECRET'),
     });
   }
 
-  async validate(payload: { sub: string }) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.sub },
-      select: { id: true, name: true, email: true, role: true, isActive: true },
-    });
+  async validate(payload: { sub?: string; sid?: string }) {
+    if (typeof payload.sub !== 'string' || typeof payload.sid !== 'string') {
+      throw new UnauthorizedException();
+    }
 
-    if (!user || !user.isActive) {
+    const [user, session] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: payload.sub },
+        select: {
+          id: true,
+          name: true,
+          username: true,
+          email: true,
+          role: true,
+          isActive: true,
+        },
+      }),
+      this.prisma.refreshToken.findFirst({
+        where: {
+          id: payload.sid,
+          userId: payload.sub,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!user || !user.isActive || !session) {
       throw new UnauthorizedException();
     }
 

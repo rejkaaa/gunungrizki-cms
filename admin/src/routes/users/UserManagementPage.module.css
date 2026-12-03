@@ -195,9 +195,9 @@
 }
 
 .search:focus-within,
-.roleFilter select:focus-visible,
+.roleFilter [data-select-control]:focus-visible,
 .field input:focus-visible,
-.field select:focus-visible {
+.field [data-select-control]:focus-visible {
   border-color: #b66a2a;
   outline: 2px solid rgb(182 106 42 / 32%);
   outline-offset: 1px;
@@ -223,13 +223,13 @@
   cursor: pointer;
 }
 
-.roleFilter select {
+.roleFilter [data-select-control] {
   min-width: 142px;
   min-height: 36px;
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--surface);
-  padding: 0 30px 0 10px;
+  padding: 0 10px;
   color: #344054;
   font: inherit;
   font-size: 13px;
@@ -376,6 +376,15 @@
   overflow: hidden;
   color: #656f7f;
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.username {
+  overflow: hidden;
+  color: #354775;
+  font-size: 12px;
+  font-weight: 620;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -757,7 +766,7 @@
 }
 
 .field input,
-.field select {
+.field [data-select-control] {
   width: 100%;
   min-height: 40px;
   border: 1px solid #d1d5db;
@@ -769,7 +778,7 @@
   font-size: 14px;
 }
 
-.field select:disabled {
+.field [data-select-control]:disabled {
   border-color: #d5d9df;
   background: #f4f5f7;
   color: #4f5969;
@@ -844,7 +853,7 @@
 .header button:focus-visible,
 .tabs button:focus-visible,
 .toolbar input:focus-visible,
-.toolbar select:focus-visible,
+.toolbar [data-select-control]:focus-visible,
 .actionToggle:focus-visible,
 .menuItems button:focus-visible,
 .listFooter button:focus-visible,
@@ -945,7 +954,7 @@
   }
 
   .search,
-  .roleFilter select {
+  .roleFilter [data-select-control] {
     width: 100%;
     min-width: 0;
     min-height: 38px;
@@ -957,11 +966,11 @@
   }
 
   .search input,
-  .roleFilter select {
+  .roleFilter [data-select-control] {
     font-size: 12px;
   }
 
-  .roleFilter select {
+  .roleFilter [data-select-control] {
     padding-left: 8px;
     padding-right: 22px;
   }
@@ -1039,6 +1048,10 @@
   }
 
   .email {
+    font-size: 12px;
+  }
+
+  .username {
     font-size: 12px;
   }
 

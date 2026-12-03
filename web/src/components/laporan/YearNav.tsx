@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import s from "./Laporan.module.css";
 
-export type YearItem = { id: string; label: string; count: number };
+export type YearItem = { id: string; label: string; count?: number };
 
 /** Penggeser tahun yang menempel di bawah header; menandai tahun yang sedang dilihat. */
 export default function YearNav({ years }: { years: YearItem[] }) {
@@ -75,7 +75,7 @@ export default function YearNav({ years }: { years: YearItem[] }) {
             onClick={() => document.getElementById(y.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
           >
             {y.label}
-            <i>{y.count}</i>
+            {y.count !== undefined ? <i>{y.count}</i> : null}
           </button>
         ))}
       </span>

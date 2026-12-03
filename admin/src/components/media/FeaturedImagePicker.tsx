@@ -27,6 +27,7 @@ export function FeaturedImagePicker({ value, onChange }: Props) {
           className="w-full rounded-md border border-slate-200"
         />
         <button
+          type="button"
           onClick={() => onChange(null)}
           className="absolute right-2 top-2 rounded-full bg-white/90 p-1.5 text-slate-600 shadow hover:text-red-600"
           title="Hapus gambar"
@@ -34,6 +35,7 @@ export function FeaturedImagePicker({ value, onChange }: Props) {
           <X size={14} />
         </button>
         <button
+          type="button"
           onClick={() => setOpen(true)}
           className="mt-2 w-full text-sm text-brand-600 hover:underline"
         >
@@ -56,6 +58,7 @@ export function FeaturedImagePicker({ value, onChange }: Props) {
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen(true)}
         className="flex w-full flex-col items-center gap-2 rounded-md border border-dashed border-slate-300 py-8 text-slate-500 hover:border-brand-500 hover:text-brand-600"
       >
@@ -144,6 +147,7 @@ export function MediaDialog({
             className="hidden"
           />
           <button
+            type="button"
             onClick={() => fileInput.current?.click()}
             disabled={upload.isPending}
             className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
@@ -152,6 +156,7 @@ export function MediaDialog({
           </button>
 
           <button
+            type="button"
             onClick={onClose}
             className="p-2 text-slate-500 hover:text-slate-700"
           >
@@ -176,6 +181,7 @@ export function MediaDialog({
 
               return (
                 <button
+                  type="button"
                   key={media.id}
                   onClick={() => klikMedia(media)}
                   className={`group relative overflow-hidden rounded-md border-2 ${
@@ -214,12 +220,14 @@ export function MediaDialog({
 
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={onClose}
                 className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
               >
                 Batal
               </button>
               <button
+                type="button"
                 onClick={() => onSelectMulti?.(terpilih)}
                 disabled={terpilih.length === 0}
                 className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"

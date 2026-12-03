@@ -149,7 +149,7 @@
 .metric:focus-visible,
 .assetRow:focus-visible,
 .panelLink:focus-visible,
-.articleRow:focus-visible,
+.articleRow:focus-visible,  
 .emptyAction:focus-visible {
   outline: 3px solid rgb(43 56 143 / 26%);
   outline-offset: 3px;

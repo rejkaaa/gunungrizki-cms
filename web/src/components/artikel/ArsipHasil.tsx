@@ -1,5 +1,5 @@
-import type { Post } from "@/lib/api";
-import { STATUS_TEXT } from "@/lib/arsip";
+import type { Post } from "../../lib/api";
+import { STATUS_TEXT } from "../../lib/arsip";
 import ArsipCard from "./ArsipCard";
 import ArsipPagination from "./ArsipPagination";
 import s from "./Arsip.module.css";
@@ -20,16 +20,13 @@ export default function ArsipHasil({ result, q, kind, basePath, query }: Props) 
     );
   }
 
-  const bento = !q && result.meta.page === 1;
+  const bento = kind === "semua" && !q && result.meta.page === 1;
   const head = bento ? result.data.slice(0, 4) : [];
   const rest = bento ? result.data.slice(4) : result.data;
   const kinds = ["f", "s", "s", "w"] as const;
 
   return (
     <>
-      <p className={s.note} role="status">
-        {result.meta.total} artikel{q ? ` untuk “${q}”` : ""}
-      </p>
       {head.length > 0 && (
         <div className={`${s.bento} ${head.length < 3 ? s.few : ""}`}>
           {head.map((p, i) => (

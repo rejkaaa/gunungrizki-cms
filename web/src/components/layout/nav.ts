@@ -56,17 +56,28 @@ function navigationItemsAt(
       const children = [
         ...(group.children ?? []).flatMap((child) =>
           child.slug
-            ? [{ label: child.title, href: `/${child.slug}`, order: child.order }]
+            ? [{ label: child.title, href: `/${child.slug}`, order: child.order, external: false }]
             : [],
         ),
         ...(group.staticLinks ?? []).map((link) => ({
           label: link.label,
           href: link.href,
           order: link.order,
+          external: false,
+        })),
+        ...(group.externalLinks ?? []).map((link) => ({
+          label: link.label,
+          href: link.href,
+          order: link.order,
+          external: true,
         })),
       ]
         .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, "id-ID"))
-        .map(({ label, href }) => ({ label, href }));
+        .map(({ label, href, external }) => ({
+          label,
+          href,
+          ...(external ? { external: true } : {}),
+        }));
 
       return children.length > 0
         ? { label: group.title, children, order: group.order }

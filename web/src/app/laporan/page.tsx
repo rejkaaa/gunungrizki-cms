@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import ContourArt from "@/components/illustrations/ContourArt";
 import ArsipBrowser from "@/components/laporan/ArsipBrowser";
 import s from "@/components/laporan/Laporan.module.css";
-import { getPublishedDocuments } from "@/lib/api";
-import { pickRecent, toArsip } from "@/lib/laporan-data";
+import { getPublishedDocumentArchive } from "@/lib/api";
 
 export const metadata: Metadata = {
   title: "Laporan",
@@ -12,8 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function LaporanPage() {
-  const perTahun = await getPublishedDocuments();
-  const empty = !perTahun || perTahun.length === 0;
+  const archive = await getPublishedDocumentArchive();
 
   return (
     <>
@@ -36,11 +34,7 @@ export default async function LaporanPage() {
 
       <div className={s.sheet}>
         <div className={s.in}>
-          {empty ? (
-            <p className={s.empty}>Belum ada laporan yang dipublikasikan.</p>
-          ) : (
-            <ArsipBrowser groups={toArsip(perTahun)} recent={pickRecent(perTahun)} />
-          )}
+          <ArsipBrowser initial={archive} />
         </div>
       </div>
     </>

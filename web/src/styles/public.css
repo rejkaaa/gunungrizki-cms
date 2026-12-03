@@ -1,4 +1,8 @@
 /* Public global utilities and styles shared with product pages. */
+svg.lucide {
+  stroke-width: var(--ui-icon-stroke-width, 1.8);
+}
+
 .gr-skip {
   position: fixed;
   left: var(--gr-gutter);

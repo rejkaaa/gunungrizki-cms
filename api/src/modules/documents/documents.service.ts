@@ -11,8 +11,26 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
+import { PublishedDocumentsQueryDto } from './dto/published-documents-query.dto';
 import { PDF_MAGIC } from './documents.constants';
 import { AuditAction } from '@prisma/client';
+
+const PUBLIC_DOCUMENT_SELECT = {
+  id: true,
+  title: true,
+  year: true,
+  size: true,
+  category: {
+    select: { id: true, name: true, slug: true, order: true },
+  },
+} satisfies Prisma.DocumentSelect;
+
+const PUBLIC_DOCUMENT_ORDER: Prisma.DocumentOrderByWithRelationInput[] = [
+  { year: 'desc' },
+  { category: { order: 'asc' } },
+  { title: 'asc' },
+  { id: 'asc' },
+];
 
 @Injectable()
 export class DocumentsService {
@@ -117,6 +135,86 @@ export class DocumentsService {
         .filter((d) => d.year === year)
         .map(({ publishedAt: _publishedAt, ...document }) => document),
     }));
+  }
+
+  /** Ringkasan publik dan 12 dokumen awal untuk empat tahun terbaru yang tersedia. */
+  async getPublishedArchive() {
+    const where: Prisma.DocumentWhereInput = {
+      status: PostStatus.PUBLISHED,
+      deletedAt: null,
+    };
+
+    const [yearCounts, categories, latest] = await Promise.all([
+      this.prisma.document.groupBy({
+        by: ['year'],
+        where,
+        _count: { _all: true },
+        orderBy: { year: 'desc' },
+      }),
+      this.prisma.documentCategory.findMany({
+        where: { documents: { some: where } },
+        select: { id: true, name: true, slug: true, order: true },
+        orderBy: [{ order: 'asc' }, { name: 'asc' }],
+      }),
+      this.prisma.document.findFirst({
+        where,
+        select: PUBLIC_DOCUMENT_SELECT,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      }),
+    ]);
+
+    const years = yearCounts.map(({ year, _count }) => ({
+      year,
+      count: _count._all,
+    }));
+    const visibleYears = years.slice(0, 4);
+    const limit = 12;
+    const groups = await Promise.all(
+      visibleYears.map(async ({ year, count }) => ({
+        year,
+        total: count,
+        page: 1,
+        limit,
+        totalPages: Math.ceil(count / limit),
+        documents: await this.prisma.document.findMany({
+          where: { ...where, year },
+          select: PUBLIC_DOCUMENT_SELECT,
+          orderBy: PUBLIC_DOCUMENT_ORDER,
+          take: limit,
+        }),
+      })),
+    );
+
+    return { years, categories, recent: latest, groups };
+  }
+
+  /** Halaman dokumen publik untuk rak tahun, pencarian, dan filter kategori. */
+  async findPublishedPage(query: PublishedDocumentsQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 12;
+    const where: Prisma.DocumentWhereInput = {
+      status: PostStatus.PUBLISHED,
+      deletedAt: null,
+    };
+    const search = query.q?.trim();
+
+    if (query.year !== undefined) where.year = query.year;
+    if (query.categoryId) where.categoryId = query.categoryId;
+    if (search) where.title = { contains: search, mode: 'insensitive' };
+
+    const total = await this.prisma.document.count({ where });
+    const totalPages = Math.ceil(total / limit);
+    const data = (page - 1) * limit >= total
+      ? []
+      : await this.prisma.document.findMany({
+          where,
+          select: PUBLIC_DOCUMENT_SELECT,
+          orderBy: PUBLIC_DOCUMENT_ORDER,
+          skip: (page - 1) * limit,
+          take: limit,
+        });
+
+    return { data, meta: { page, limit, total, totalPages } };
   }
 
   async findOne(id: string) {

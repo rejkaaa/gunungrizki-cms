@@ -61,6 +61,13 @@
   overflow: visible;
 }
 
+.companyHistoryBlock {
+  min-height: max-content;
+  height: max-content;
+  align-self: start;
+  overflow: visible;
+}
+
 .textBlock {
   display: flex;
   flex-direction: column;

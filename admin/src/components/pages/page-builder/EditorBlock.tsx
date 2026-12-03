@@ -18,10 +18,16 @@ import {
 } from "lucide-react";
 import { mediaUrl } from "@/features/media/useMedia";
 import { pagePdfAssetUrl } from "@/features/pages/usePageAssets";
-import { OfficeLocator } from "@public/components/pages/OfficeLocator";
-import { normalizeOfficeLocations } from "@public/components/pages/office-locations";
+import { OfficeLocator } from "@public/components/page-layout/blocks/office-locator/OfficeLocator";
+import { normalizeOfficeLocations } from "@public/components/page-layout/blocks/office-locator/office-locations";
 import { ArticleFeedCanvasPreview } from "./ArticleFeedCanvasPreview";
-import { plainText, type PageBlockProps, type PageBuilderBlock } from "@/features/pages/page-layout";
+import { CompanyHistoryPreview } from "./CompanyHistoryPreview";
+import {
+  plainText,
+  type PageBlockProps,
+  type PageBuilderBlock,
+  type SectionThemeMode,
+} from "@/features/pages/page-layout";
 import {
   TOOL_BY_TYPE, blockBorderRadius, boundedNumberProp, hasRoundedCorners,
   headingLevelProp, imageAspectRatioStyle, imageEffectFilter, imageShapeClipPath,
@@ -53,6 +59,8 @@ function FormPreview({ props }: { props: PageBlockProps }) {
 export function EditorBlock({
   block,
   sectionColor,
+  sectionThemeMode,
+  sectionBackground,
   onSelect,
   onChange,
   onTextGridMeasure,
@@ -64,6 +72,8 @@ export function EditorBlock({
 }: {
   block: PageBuilderBlock;
   sectionColor: string;
+  sectionThemeMode: SectionThemeMode;
+  sectionBackground: string;
   onSelect: () => void;
   onChange: (props: PageBlockProps) => void;
   onTextGridMeasure: (rows: number) => void;
@@ -596,7 +606,15 @@ export function EditorBlock({
           />
         )}
         {component === "article-feed" && (
-          <ArticleFeedCanvasPreview props={props} />
+          <ArticleFeedCanvasPreview
+            props={props}
+            sectionThemeMode={sectionThemeMode}
+            sectionBackground={sectionBackground}
+            sectionColor={sectionColor}
+          />
+        )}
+        {component === "company-history" && (
+          <CompanyHistoryPreview props={props} />
         )}
         {component === "form" && <FormPreview props={props} />}
         {component === "accordion" && (

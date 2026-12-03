@@ -50,6 +50,19 @@ export class ProductCategoriesService {
     return slug;
   }
 
+  private async validasiGambar(imageId?: string | null) {
+    if (!imageId) return;
+
+    const media = await this.prisma.media.findUnique({
+      where: { id: imageId },
+      select: { id: true, mimeType: true },
+    });
+
+    if (!media || !media.mimeType.startsWith('image/')) {
+      throw new BadRequestException('Gambar kategori tidak ditemukan atau bukan gambar');
+    }
+  }
+
   findPublic() {
     return this.prisma.productCategory.findMany({
       orderBy: [{ order: 'asc' }, { name: 'asc' }],
@@ -60,6 +73,18 @@ export class ProductCategoriesService {
         description: true,
         order: true,
         specialType: true,
+        image: {
+          select: {
+            id: true,
+            filename: true,
+            storedName: true,
+            alt: true,
+            width: true,
+            height: true,
+          },
+        },
+        imageFocalX: true,
+        imageFocalY: true,
       },
     });
   }
@@ -67,7 +92,7 @@ export class ProductCategoriesService {
   findAllForAdmin() {
     return this.prisma.productCategory.findMany({
       orderBy: [{ order: 'asc' }, { name: 'asc' }],
-      include: { _count: { select: { products: true } } },
+      include: { image: true, _count: { select: { products: true } } },
     });
   }
 
@@ -75,6 +100,7 @@ export class ProductCategoriesService {
     const category = await this.prisma.productCategory.findUnique({
       where: { slug },
       include: {
+        image: true,
         _count: {
           select: {
             products: {
@@ -95,6 +121,7 @@ export class ProductCategoriesService {
   async create(dto: CreateProductCategoryDto, userId: string) {
     const name = dto.name.trim();
     const slug = await this.slugTersedia(name);
+    await this.validasiGambar(dto.imageId);
     const duplicateName = await this.prisma.productCategory.findFirst({
       where: { name: { equals: name, mode: 'insensitive' } },
       select: { id: true },
@@ -109,8 +136,11 @@ export class ProductCategoriesService {
         slug,
         description: dto.description?.trim() || null,
         order: dto.order ?? 0,
+        imageId: dto.imageId ?? null,
+        imageFocalX: dto.imageFocalX ?? 50,
+        imageFocalY: dto.imageFocalY ?? 50,
       },
-      include: { _count: { select: { products: true } } },
+      include: { image: true, _count: { select: { products: true } } },
     });
 
     await this.audit.catat({
@@ -137,6 +167,9 @@ export class ProductCategoriesService {
       slug?: string;
       description?: string | null;
       order?: number;
+      imageId?: string | null;
+      imageFocalX?: number;
+      imageFocalY?: number;
     } = {};
 
     if (dto.name !== undefined && dto.name.trim() !== category.name) {
@@ -161,10 +194,22 @@ export class ProductCategoriesService {
     }
     if (dto.order !== undefined) data.order = dto.order;
 
+    if (dto.imageId !== undefined) {
+      await this.validasiGambar(dto.imageId);
+      data.imageId = dto.imageId;
+
+      if (dto.imageId !== category.imageId) {
+        data.imageFocalX = dto.imageFocalX ?? 50;
+        data.imageFocalY = dto.imageFocalY ?? 50;
+      }
+    }
+    if (dto.imageFocalX !== undefined) data.imageFocalX = dto.imageFocalX;
+    if (dto.imageFocalY !== undefined) data.imageFocalY = dto.imageFocalY;
+
     const updated = await this.prisma.productCategory.update({
       where: { id },
       data,
-      include: { _count: { select: { products: true } } },
+      include: { image: true, _count: { select: { products: true } } },
     });
 
     await this.audit.catat({

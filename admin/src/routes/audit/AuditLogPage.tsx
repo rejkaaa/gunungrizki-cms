@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import {
@@ -122,7 +123,7 @@ export function AuditLogPage() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <select
+        <SelectControl
           value={entity}
           onChange={(e) => {
             setEntity(e.target.value);
@@ -136,9 +137,9 @@ export function AuditLogPage() {
               {label}
             </option>
           ))}
-        </select>
+        </SelectControl>
 
-        <select
+        <SelectControl
           value={action}
           onChange={(e) => {
             setAction(e.target.value);
@@ -152,7 +153,7 @@ export function AuditLogPage() {
               {label}
             </option>
           ))}
-        </select>
+        </SelectControl>
 
         {(entity || action) && (
           <button

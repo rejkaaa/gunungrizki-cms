@@ -5,6 +5,7 @@ import {
   HelpCircle,
   Image as ImageIcon,
   FileText,
+  History,
   Link2,
   Megaphone,
   MapPin,
@@ -15,14 +16,16 @@ import {
   Video,
 } from "lucide-react";
 import {
-  ESSENTIAL_BLOCK_TYPES,
+  ACTIVE_BLOCK_TYPES,
+  type ActivePageBlockType,
   type PageBlockProps,
   type PageBlockType,
 } from "@/features/pages/page-layout";
 import type { Media } from "@/features/posts/usePosts";
+import { COMPANY_HISTORY_DEFAULT_PROPS } from "./company-history";
 
-export type ToolDefinition = {
-  type: PageBlockType;
+export type ToolDefinition<TType extends PageBlockType = PageBlockType> = {
+  type: TType;
   label: string;
   description: string;
   icon: typeof Type;
@@ -292,6 +295,16 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     },
   },
   {
+    type: "company-history",
+    label: "Sejarah Perusahaan",
+    description: "Kronologi tonggak perusahaan dengan foto per tahun.",
+    icon: History,
+    width: 24,
+    height: 24,
+    minWidth: 12,
+    props: COMPANY_HISTORY_DEFAULT_PROPS,
+  },
+  {
     type: "heading",
     label: "Judul lama",
     description: "Blok judul dari versi editor sebelumnya.",
@@ -356,7 +369,8 @@ export const TOOL_BY_TYPE = Object.fromEntries(
   TOOL_DEFINITIONS.map((tool) => [tool.type, tool]),
 ) as Record<PageBlockType, ToolDefinition>;
 
-export const ESSENTIAL_TOOLS = ESSENTIAL_BLOCK_TYPES.map((type) => TOOL_BY_TYPE[type]);
+export const ACTIVE_TOOLS: ToolDefinition<ActivePageBlockType>[] =
+  ACTIVE_BLOCK_TYPES.map((type) => ({ ...TOOL_BY_TYPE[type], type }));
 
 export function stringProp(props: PageBlockProps, key: string, fallback = "") {
   const value = props[key];

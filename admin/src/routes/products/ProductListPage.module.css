@@ -80,7 +80,7 @@
 .iconButton,
 .categoryTab,
 .search input,
-.statusFilter select {
+.statusFilter [data-select-control] {
   font: inherit;
 }
 
@@ -119,10 +119,8 @@
   min-height: 52px;
   align-items: stretch;
   gap: 8px;
-  overflow-x: auto;
   border-bottom: 1px solid var(--line);
   padding: 0 24px;
-  scrollbar-width: thin;
 }
 
 .sectionTab {
@@ -326,13 +324,13 @@
   white-space: nowrap;
 }
 
-.statusFilter select {
+.statusFilter [data-select-control] {
   min-height: 38px;
   min-width: 122px;
   border: 1px solid #d8dde6;
   border-radius: 7px;
   background: #fff;
-  padding: 0 28px 0 10px;
+  padding: 0 10px;
   color: #293550;
   font-size: 14px;
 }
@@ -678,7 +676,7 @@
 .categoryTab:focus-visible,
 .sectionTab:focus-visible,
 .clearSearch:focus-visible,
-.statusFilter select:focus-visible,
+.statusFilter [data-select-control]:focus-visible,
 .iconButton:focus-visible,
 .productName:focus-visible {
   outline: 3px solid rgb(43 56 143 / 22%);
@@ -901,7 +899,7 @@
     font-size: 13px;
   }
 
-  .statusFilter select {
+  .statusFilter [data-select-control] {
     min-width: 96px;
     padding-left: 8px;
   }

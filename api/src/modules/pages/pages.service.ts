@@ -16,9 +16,21 @@ import { UpdatePageDto } from './dto/update-page.dto';
 import { slugify } from '../../common/utils/slug.util';
 import { cleanHtml } from '../../common/utils/sanitize.util';
 import { AuditService } from '../audit/audit.service';
-import { PageLayoutData, sanitizePageLayout } from './page-layout.util';
+import {
+  HydratedPageBlockProps,
+  HydratedPageBuilderBlock,
+  HydratedPageLayoutData,
+  PersistedPageLayoutData,
+  collectExistingFormActions,
+  sanitizePageLayout,
+} from './page-layout.util';
 import { SaveStaticMenuLinkDto } from './dto/save-static-menu-link.dto';
+import { SaveExternalMenuLinkDto } from './dto/save-external-menu-link.dto';
 import { ReorderMenuItemsDto } from './dto/reorder-menu-items.dto';
+import {
+  attachCompanyHistoryMedia,
+  collectCompanyHistoryMediaIds,
+} from './company-history.util';
 import {
   getStaticMenuLinkCatalog,
   getStaticMenuLinkDefinition,
@@ -83,7 +95,7 @@ export class PagesService {
   }
 
   private async nextMenuChildOrder(groupId: string, excludeLinkId?: string) {
-    const [pages, links] = await Promise.all([
+    const [pages, links, externalLinks] = await Promise.all([
       this.prisma.page.aggregate({
         where: { parentId: groupId, isMenuGroup: false, deletedAt: null },
         _max: { order: true },
@@ -95,8 +107,17 @@ export class PagesService {
         },
         _max: { order: true },
       }),
+      this.prisma.pageExternalMenuLink.aggregate({
+        where: { groupId, ...(excludeLinkId ? { id: { not: excludeLinkId } } : {}) },
+        _max: { order: true },
+      }),
     ]);
-    return Math.max(pages._max.order ?? 0, links._max.order ?? 0, 0) + 1;
+    return Math.max(
+      pages._max.order ?? 0,
+      links._max.order ?? 0,
+      externalLinks._max.order ?? 0,
+      0,
+    ) + 1;
   }
 
   private defaultStaticLinkPosition(key: StaticMenuLinkKey) {
@@ -149,9 +170,10 @@ export class PagesService {
     return Math.max(rootLinks._max.order ?? 0, 0) + 1;
   }
 
-  private async applyStaticMenuLinkOrder(
+  private async applyMenuItemOrder(
     tx: Prisma.TransactionClient,
     linkId: string,
+    linkType: 'static-link' | 'external-link',
     groupId: string | null,
     headerPosition: HeaderMenuPosition | null,
     requestedOrder: number,
@@ -170,7 +192,7 @@ export class PagesService {
             headerPosition: null,
             key: { in: ['PRODUCT_TABUNGAN', 'PRODUCT_DEPOSITO', 'PRODUCT_KREDIT'] },
           };
-    const [pages, links] = await Promise.all([
+    const [pages, links, externalLinks] = await Promise.all([
       tx.page.findMany({
         where: pageWhere,
         select: { id: true, title: true, order: true },
@@ -179,26 +201,35 @@ export class PagesService {
         where: linkWhere,
         select: { id: true, key: true, label: true, order: true },
       }),
+      tx.pageExternalMenuLink.findMany({
+        where: groupId ? { groupId } : { groupId: { in: [] } },
+        select: { id: true, label: true, order: true },
+      }),
     ]);
     const items = [
       ...pages.map((page) => ({ ...page, type: 'page' as const, label: page.title })),
       ...links.map((link) => ({
         ...link,
-        type: 'link' as const,
+        type: 'static-link' as const,
         label: link.label ?? getStaticMenuLinkDefinition(link.key).defaultLabel,
       })),
+      ...externalLinks.map((link) => ({ ...link, type: 'external-link' as const })),
     ].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'id-ID'));
-    const currentIndex = items.findIndex((item) => item.type === 'link' && item.id === linkId);
+    const currentIndex = items.findIndex((item) => item.type === linkType && item.id === linkId);
     if (currentIndex < 0) return;
 
     const [movingItem] = items.splice(currentIndex, 1);
     const targetIndex = Math.max(0, Math.min(items.length, requestedOrder - 1));
     items.splice(targetIndex, 0, movingItem);
-    await Promise.all(items.map((item, index) =>
-      item.type === 'page'
-        ? tx.page.update({ where: { id: item.id }, data: { order: index + 1 } })
-        : tx.pageStaticMenuLink.update({ where: { id: item.id }, data: { order: index + 1 } }),
-    ));
+    await Promise.all(items.map((item, index) => {
+      if (item.type === 'page') {
+        return tx.page.update({ where: { id: item.id }, data: { order: index + 1 } });
+      }
+      if (item.type === 'static-link') {
+        return tx.pageStaticMenuLink.update({ where: { id: item.id }, data: { order: index + 1 } });
+      }
+      return tx.pageExternalMenuLink.update({ where: { id: item.id }, data: { order: index + 1 } });
+    }));
   }
 
   private async generateUniqueSlug(title: string, ignoreId?: string) {
@@ -294,7 +325,7 @@ export class PagesService {
     }
 
     const layoutData = dto.layoutData
-      ? sanitizePageLayout(dto.layoutData)
+      ? sanitizePageLayout(dto.layoutData, { restrictExternalFormActions: true })
       : undefined;
     if (layoutData) await this.validateLayoutMedia(layoutData);
 
@@ -368,12 +399,16 @@ export class PagesService {
     const induk = semua.filter((p) => !p.parentId);
 
     const groupIds = induk.filter((page) => page.isMenuGroup).map((page) => page.id);
-    const staticLinks = groupIds.length
-      ? await this.prisma.pageStaticMenuLink.findMany({
-          where: { groupId: { in: groupIds } },
-          orderBy: [{ order: 'asc' }, { key: 'asc' }],
-        })
-      : [];
+    const [staticLinks, externalLinks] = await Promise.all([
+      this.prisma.pageStaticMenuLink.findMany({
+        where: { groupId: { in: groupIds } },
+        orderBy: [{ order: 'asc' }, { key: 'asc' }],
+      }),
+      this.prisma.pageExternalMenuLink.findMany({
+        where: { groupId: { in: groupIds } },
+        orderBy: [{ order: 'asc' }, { label: 'asc' }],
+      }),
+    ]);
     const productCategories = await this.prisma.productCategory.findMany({
       where: { specialType: { not: null } },
       select: { specialType: true, name: true, slug: true },
@@ -387,6 +422,7 @@ export class PagesService {
     return induk.map((page) => ({
       ...page,
       children: semua.filter((child) => child.parentId === page.id),
+      externalLinks: externalLinks.filter((link) => link.groupId === page.id),
       staticLinks: staticLinks
         .filter((link) => link.groupId === page.id)
         .map((link) =>
@@ -411,9 +447,10 @@ export class PagesService {
 
     const pageItems = dto.items.filter((item) => item.kind === 'PAGE');
     const staticLinkItems = dto.items.filter((item) => item.kind === 'STATIC_LINK');
+    const externalLinkItems = dto.items.filter((item) => item.kind === 'EXTERNAL_LINK');
 
     await this.prisma.$transaction(async (tx) => {
-      const [pages, staticLinks] = await Promise.all([
+      const [pages, staticLinks, externalLinks] = await Promise.all([
         tx.page.findMany({
           where: { id: { in: pageItems.map((item) => item.id) }, deletedAt: null },
           select: { id: true, title: true, isMenuGroup: true, parentId: true },
@@ -422,9 +459,17 @@ export class PagesService {
           where: { id: { in: staticLinkItems.map((item) => item.id) } },
           select: { id: true },
         }),
+        tx.pageExternalMenuLink.findMany({
+          where: { id: { in: externalLinkItems.map((item) => item.id) } },
+          select: { id: true },
+        }),
       ]);
 
-      if (pages.length !== pageItems.length || staticLinks.length !== staticLinkItems.length) {
+      if (
+        pages.length !== pageItems.length ||
+        staticLinks.length !== staticLinkItems.length ||
+        externalLinks.length !== externalLinkItems.length
+      ) {
         throw new NotFoundException('Sebagian item navigasi tidak ditemukan');
       }
 
@@ -469,12 +514,20 @@ export class PagesService {
           where: { id: item.id },
           data: { order: item.order },
         })),
+        ...externalLinkItems.map((item) => tx.pageExternalMenuLink.update({
+          where: { id: item.id },
+          data: { order: item.order },
+        })),
       ]);
     });
 
     await this.audit.catat({
       action: AuditAction.UPDATE,
-      entity: firstItem.kind === 'PAGE' ? 'Page' : 'PageStaticMenuLink',
+      entity: firstItem.kind === 'PAGE'
+        ? 'Page'
+        : firstItem.kind === 'STATIC_LINK'
+          ? 'PageStaticMenuLink'
+          : 'PageExternalMenuLink',
       entityId: firstItem.id,
       summary: `Mengubah urutan navigasi (${dto.items.length} item)`,
       userId,
@@ -506,13 +559,15 @@ export class PagesService {
     const pages = await this.findPublishedTree();
     const publishedGroups = pages.filter((page) => page.isMenuGroup);
     const groupIds = publishedGroups.map((page) => page.id);
-    const [publishedLinks, assignedLinks, staticLinksCatalog, productCategories] = await Promise.all([
-      groupIds.length
-        ? this.prisma.pageStaticMenuLink.findMany({
-            where: { groupId: { in: groupIds } },
-            orderBy: [{ order: 'asc' }, { key: 'asc' }],
-          })
-        : Promise.resolve([]),
+    const [publishedLinks, publishedExternalLinks, assignedLinks, staticLinksCatalog, productCategories] = await Promise.all([
+      this.prisma.pageStaticMenuLink.findMany({
+        where: { groupId: { in: groupIds } },
+        orderBy: [{ order: 'asc' }, { key: 'asc' }],
+      }),
+      this.prisma.pageExternalMenuLink.findMany({
+        where: { groupId: { in: groupIds } },
+        orderBy: [{ order: 'asc' }, { label: 'asc' }],
+      }),
       this.prisma.pageStaticMenuLink.findMany({
         where: {
           groupId: { not: null },
@@ -535,6 +590,7 @@ export class PagesService {
     return {
       pages: pages.map((page) => ({
         ...page,
+        externalLinks: publishedExternalLinks.filter((link) => link.groupId === page.id),
         staticLinks: publishedLinks
           .filter((link) => link.groupId === page.id)
           .map((link) =>
@@ -709,9 +765,10 @@ export class PagesService {
               order,
             },
           });
-      await this.applyStaticMenuLinkOrder(
+      await this.applyMenuItemOrder(
         tx,
         savedLink.id,
+        'static-link',
         groupId,
         headerPosition,
         order,
@@ -782,6 +839,95 @@ export class PagesService {
     });
 
     return { message: 'Link statis kembali ke posisi dan label asal' };
+  }
+
+  private normalizeExternalMenuLinkHref(value: string) {
+    const href = value.trim();
+    let parsed: URL;
+    try {
+      parsed = new URL(href);
+    } catch {
+      throw new BadRequestException('Masukkan URL website yang valid');
+    }
+    if (
+      !['http:', 'https:'].includes(parsed.protocol) ||
+      parsed.username ||
+      parsed.password
+    ) {
+      throw new BadRequestException('URL tautan eksternal harus menggunakan http:// atau https://');
+    }
+    return parsed.toString();
+  }
+
+  async saveExternalMenuLink(
+    groupId: string,
+    dto: SaveExternalMenuLinkDto,
+    userId: string,
+    linkId?: string,
+  ) {
+    const group = await this.prisma.page.findUnique({
+      where: { id: groupId },
+      select: { id: true, title: true, isMenuGroup: true, parentId: true, deletedAt: true },
+    });
+    if (!group || group.deletedAt || !group.isMenuGroup || group.parentId) {
+      throw new BadRequestException('Pilih grup menu yang masih aktif');
+    }
+
+    const existing = linkId
+      ? await this.prisma.pageExternalMenuLink.findFirst({
+          where: { id: linkId, groupId },
+        })
+      : null;
+    if (linkId && !existing) {
+      throw new NotFoundException('Tautan eksternal tidak ditemukan di grup ini');
+    }
+
+    const label = dto.label.trim();
+    if (!label) throw new BadRequestException('Judul tautan wajib diisi');
+    const href = this.normalizeExternalMenuLinkHref(dto.href);
+    const order = dto.order ?? existing?.order ?? await this.nextMenuChildOrder(groupId);
+    const link = await this.prisma.$transaction(async (tx) => {
+      const saved = existing
+        ? await tx.pageExternalMenuLink.update({
+            where: { id: existing.id },
+            data: { label, href, order },
+          })
+        : await tx.pageExternalMenuLink.create({
+            data: { groupId, label, href, order },
+          });
+      await this.applyMenuItemOrder(tx, saved.id, 'external-link', groupId, null, order);
+      return tx.pageExternalMenuLink.findUnique({ where: { id: saved.id } });
+    });
+    if (!link) throw new NotFoundException('Tautan eksternal tidak ditemukan setelah disimpan');
+
+    await this.audit.catat({
+      action: existing ? AuditAction.UPDATE : AuditAction.CREATE,
+      entity: 'PageExternalMenuLink',
+      entityId: link.id,
+      summary: `${existing ? 'Mengubah' : 'Menambahkan'} tautan eksternal "${label}" di grup ${group.title}`,
+      userId,
+    });
+
+    return link;
+  }
+
+  async removeExternalMenuLink(groupId: string, linkId: string, userId: string) {
+    const link = await this.prisma.pageExternalMenuLink.findFirst({
+      where: { id: linkId, groupId },
+      include: { group: { select: { title: true } } },
+    });
+    if (!link) throw new NotFoundException('Tautan eksternal tidak ditemukan');
+
+    await this.prisma.pageExternalMenuLink.delete({ where: { id: linkId } });
+    await this.audit.catat({
+      action: AuditAction.DELETE,
+      entity: 'PageExternalMenuLink',
+      entityId: link.id,
+      summary: `Menghapus tautan eksternal "${link.label}" dari grup ${link.group.title}`,
+      userId,
+    });
+
+    return { message: 'Tautan eksternal dihapus dari grup menu' };
   }
 
   async findOne(id: string) {
@@ -867,7 +1013,12 @@ export class PagesService {
     }
 
     const layoutData =
-      dto.layoutData == null ? undefined : sanitizePageLayout(dto.layoutData);
+      dto.layoutData == null
+        ? undefined
+        : sanitizePageLayout(dto.layoutData, {
+            restrictExternalFormActions: true,
+            allowedExistingFormActions: collectExistingFormActions(page.layoutData),
+          });
     if (layoutData) await this.validateLayoutMedia(layoutData);
 
     const data: Prisma.PageUncheckedUpdateInput = {};
@@ -945,7 +1096,7 @@ export class PagesService {
     return this.withLayoutMedia(hasil);
   }
 
-  private async validateLayoutMedia(layout: PageLayoutData) {
+  private async validateLayoutMedia(layout: PersistedPageLayoutData) {
     const ids = new Set<string>();
     for (const section of layout.sections) {
       for (const block of section.blocks) {
@@ -956,6 +1107,9 @@ export class PagesService {
           mediaIds.forEach((id) => {
             if (typeof id === 'string' && id) ids.add(id);
           });
+        }
+        if (block.component === 'company-history') {
+          for (const id of collectCompanyHistoryMediaIds(block.props)) ids.add(id);
         }
       }
     }
@@ -973,8 +1127,10 @@ export class PagesService {
 
   private async withLayoutMedia<
     T extends { layoutData: Prisma.JsonValue | null },
-  >(page: T) {
-    if (!page.layoutData) return page;
+  >(
+    page: T,
+  ): Promise<Omit<T, 'layoutData'> & { layoutData: HydratedPageLayoutData | null }> {
+    if (!page.layoutData) return { ...page, layoutData: null };
 
     const layout = sanitizePageLayout(page.layoutData);
     const ids = new Set<string>();
@@ -987,6 +1143,9 @@ export class PagesService {
           mediaIds.forEach((id) => {
             if (typeof id === 'string' && id) ids.add(id);
           });
+        }
+        if (block.component === 'company-history') {
+          for (const id of collectCompanyHistoryMediaIds(block.props)) ids.add(id);
         }
       }
     }
@@ -1004,13 +1163,22 @@ export class PagesService {
           },
         })
       : [];
-    const byId = new Map(media.map((item) => [item.id, item]));
+    const byId = new Map(media.map((item) => [item.id, item] as const));
 
-    const enriched: PageLayoutData = {
+    const enriched: HydratedPageLayoutData = {
       ...layout,
       sections: layout.sections.map((section) => ({
         ...section,
-        blocks: section.blocks.map((block) => {
+        blocks: section.blocks.map((block): HydratedPageBuilderBlock => {
+          if (block.component === 'company-history') {
+            return {
+              ...block,
+              props: attachCompanyHistoryMedia(
+                block.props,
+                (id) => byId.get(id),
+              ) as HydratedPageBlockProps,
+            };
+          }
           const mediaId = block.props.mediaId;
           const mediaIds = block.props.mediaIds;
           return {
@@ -1027,7 +1195,7 @@ export class PagesService {
                       .filter(Boolean),
                   }
                 : {}),
-            },
+            } as HydratedPageBlockProps,
           };
         }),
       })),
@@ -1047,15 +1215,14 @@ export class PagesService {
     }
 
     if (page.isMenuGroup) {
-      const pageChildren = await this.prisma.page.count({
-        where: { parentId: id },
-      });
-      const staticChildren = await this.prisma.pageStaticMenuLink.count({
-        where: { groupId: id },
-      });
-      if (pageChildren > 0 || staticChildren > 0) {
+      const [pageChildren, staticChildren, externalChildren] = await Promise.all([
+        this.prisma.page.count({ where: { parentId: id, deletedAt: null } }),
+        this.prisma.pageStaticMenuLink.count({ where: { groupId: id } }),
+        this.prisma.pageExternalMenuLink.count({ where: { groupId: id } }),
+      ]);
+      if (pageChildren > 0 || staticChildren > 0 || externalChildren > 0) {
         throw new BadRequestException(
-          'Pindahkan semua sub-halaman dan link statis sebelum menghapus grup menu',
+          'Pindahkan semua sub-halaman dan tautan sebelum menghapus grup menu',
         );
       }
 
@@ -1189,13 +1356,14 @@ export class PagesService {
     }
 
     if (page.isMenuGroup) {
-      const [pageChildren, staticChildren] = await Promise.all([
+      const [pageChildren, staticChildren, externalChildren] = await Promise.all([
         this.prisma.page.count({ where: { parentId: id } }),
         this.prisma.pageStaticMenuLink.count({ where: { groupId: id } }),
+        this.prisma.pageExternalMenuLink.count({ where: { groupId: id } }),
       ]);
-      if (pageChildren > 0 || staticChildren > 0) {
+      if (pageChildren > 0 || staticChildren > 0 || externalChildren > 0) {
         throw new BadRequestException(
-          'Pindahkan semua halaman dan lepas semua link statis sebelum menghapus grup menu permanen',
+          'Pindahkan semua halaman dan tautan sebelum menghapus grup menu permanen',
         );
       }
     }

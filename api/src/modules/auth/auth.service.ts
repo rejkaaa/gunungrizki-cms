@@ -34,7 +34,7 @@ export class AuthService {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + REFRESH_TTL_HARI);
 
-    await this.prisma.refreshToken.create({
+    const session = await this.prisma.refreshToken.create({
       data: {
         tokenHash: this.hashToken(token),
         expiresAt,
@@ -42,8 +42,9 @@ export class AuthService {
         userAgent: userAgent?.slice(0, 200),
         ipAddress,
       },
+      select: { id: true },
     });
-    return token;
+    return { token, sessionId: session.id };
   }
 
   async refresh(token: string, userAgent?: string, ipAddress?: string) {
@@ -62,33 +63,56 @@ export class AuthService {
       throw new UnauthorizedException('Akun tidak aktif');
     }
 
-    //rotasi, token lama langsung dicabut
-    await this.prisma.refreshToken.update({
-      where: { id: tersimpan.id },
-      data: { revokedAt: new Date() },
+    const now = new Date();
+    const refreshToken = randomBytes(40).toString('hex');
+    const expiresAt = new Date(now);
+    expiresAt.setDate(expiresAt.getDate() + REFRESH_TTL_HARI);
+
+    // Konsumsi token dan buat sesi baru secara atomik agar rotasi bersamaan
+    // tidak menerbitkan beberapa sesi dari refresh token yang sama.
+    const session = await this.prisma.$transaction(async (tx) => {
+      const consumed = await tx.refreshToken.updateMany({
+        where: {
+          id: tersimpan.id,
+          revokedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { revokedAt: now },
+      });
+
+      if (consumed.count !== 1) {
+        throw new UnauthorizedException(
+          'Sesi tidak berlaku, silahkan login kembali',
+        );
+      }
+
+      return tx.refreshToken.create({
+        data: {
+          tokenHash: this.hashToken(refreshToken),
+          expiresAt,
+          userId: tersimpan.user.id,
+          userAgent: userAgent?.slice(0, 200),
+          ipAddress,
+        },
+        select: { id: true },
+      });
     });
 
     const accessToken = await this.jwtService.signAsync({
       sub: tersimpan.user.id,
       email: tersimpan.user.email,
       role: tersimpan.user.role,
+      sid: session.id,
     });
 
-    const refreshToken = await this.terbitkanRefreshToken(
-      tersimpan.user.id,
-      userAgent,
-      ipAddress,
-    );
     return { accessToken, refreshToken };
   }
 
   async logout(token: string) {
-    await this.prisma.refreshToken
-      .updateMany({
-        where: { tokenHash: this.hashToken(token) },
-        data: { revokedAt: new Date() },
-      })
-      .catch(() => undefined);
+    await this.prisma.refreshToken.updateMany({
+      where: { tokenHash: this.hashToken(token), revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
 
     return { message: 'Berhasil keluar' };
   }
@@ -146,9 +170,10 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto, ip?: string) {
+  async login(dto: LoginDto, ip?: string, userAgent?: string) {
+    const username = dto.username.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({
-      where: { email: dto.email },
+      where: { username },
     });
 
     if (!user || !user.isActive) {
@@ -157,13 +182,13 @@ export class AuthService {
         entity: 'Auth',
         entityId: user?.id,
         summary: user
-          ? `Login ditolak, akun nonaktif: ${dto.email}`
-          : `Percobaan login dengan email tak terdaftar: ${dto.email}`,
+          ? `Login ditolak, akun nonaktif: ${user.username}`
+          : `Percobaan login dengan username tak terdaftar: ${username}`,
         userId: user?.id,
         ipAddress: ip,
       });
 
-      throw new UnauthorizedException('Email atau password salah');
+      throw new UnauthorizedException('Username atau kata sandi salah');
     }
 
     const passwordValid = await bcrypt.compare(dto.password, user.password);
@@ -173,34 +198,39 @@ export class AuthService {
         action: AuditAction.LOGIN_FAILED,
         entity: 'Auth',
         entityId: user.id,
-        summary: `Kata sandi salah untuk akun: ${user.email}`,
+        summary: `Kata sandi salah untuk akun: ${user.username}`,
         userId: user.id,
         ipAddress: ip,
       });
 
-      throw new UnauthorizedException('Email atau password salah');
+      throw new UnauthorizedException('Username atau kata sandi salah');
     }
 
     await this.audit.catat({
       action: AuditAction.LOGIN,
       entity: 'Auth',
       entityId: user.id,
-      summary: `Berhasil masuk: ${user.email}`,
+      summary: `Berhasil masuk: ${user.username}`,
       userId: user.id,
       ipAddress: ip,
     });
 
+    const { token: refreshToken, sessionId } =
+      await this.terbitkanRefreshToken(user.id, userAgent, ip);
     const token = await this.jwtService.signAsync({
       sub: user.id,
       email: user.email,
       role: user.role,
+      sid: sessionId,
     });
 
     return {
       accessToken: token,
+      refreshToken,
       user: {
         id: user.id,
         name: user.name,
+        username: user.username,
         email: user.email,
         role: user.role,
       },

@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { X } from "lucide-react";
 import type { PageBlockProps, PageBuilderBlock } from "@/features/pages/page-layout";
 import { BorderRadiusControl, TEXT_BLEND_MODES, boundedNumberProp, stringProp } from "./block-utils";
@@ -192,7 +193,7 @@ export function PageTextInspector({
               <h3>Efek</h3>
             <label className="page-builder-text-blend-row">
               Mode baur
-              <select
+              <SelectControl
                 value={stringProp(props, "blendMode", "normal")}
                 onChange={(event) =>
                   onPropsChange({ blendMode: event.target.value })
@@ -205,7 +206,7 @@ export function PageTextInspector({
                       .replace(/\b\w/g, (letter) => letter.toUpperCase())}
                   </option>
                 ))}
-              </select>
+              </SelectControl>
             </label>
 
             <label className="page-builder-image-toggle">
@@ -313,7 +314,7 @@ export function PageTextInspector({
               <h3>Animasi masuk</h3>
             <label>
               Gaya animasi
-              <select
+              <SelectControl
                 value={stringProp(props, "animation", "none")}
                 onChange={(event) =>
                   onPropsChange({ animation: event.target.value })
@@ -323,7 +324,7 @@ export function PageTextInspector({
                 <option value="fade">Memudar</option>
                 <option value="rise">Naik</option>
                 <option value="zoom">Zoom</option>
-              </select>
+              </SelectControl>
             </label>
             <label>
               Durasi

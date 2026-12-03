@@ -1,0 +1,457 @@
+/* ==========================================================================
+   Inspector Sejarah Perusahaan (blok `company-history`)
+   Bahasa visual sama dengan inspector Formulir / Jaringan Kantor.
+   Dirender di dalam `.page-builder-settings-fields` (global, specificity hingga 0,3,1),
+   jadi selector input/textarea memakai pola `.root input.x:not(...)` tanpa !important.
+   Font Archivo harus sudah dimuat oleh admin.
+   ========================================================================== */
+
+.root {
+  --ch-ink: #1b2a22;
+  --ch-ink2: #4a5a50;
+  --ch-mute: #6c7a71;
+  --ch-hair: rgba(27, 42, 34, 0.16);
+  --ch-hair2: rgba(27, 42, 34, 0.08);
+  --ch-soft: #f3f5f1;
+  --ch-blue: #2b388f;
+  --ch-blue-ring: rgba(43, 56, 143, 0.18);
+  --ch-orange: #f48121;
+  --ch-warn: #8a5410;
+  --ch-warn-bg: #fdf3e4;
+  --ch-warn-line: #ecc98f;
+  --ch-danger: #b23a3a;
+  --ch-danger-bg: #fbeeee;
+  --ch-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  display: grid;
+  gap: 22px;
+  color: var(--ch-ink);
+  font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.root,
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+.root button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.root button:disabled {
+  cursor: default;
+}
+.root :focus-visible {
+  outline: 2px solid var(--ch-orange);
+  outline-offset: 2px;
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.intro {
+  display: grid;
+  gap: 6px;
+}
+.root .intro h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.root .intro p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--ch-ink2);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.group {
+  display: grid;
+  gap: 12px;
+}
+.group + .group {
+  border-top: 1px solid var(--ch-hair);
+  padding-top: 20px;
+}
+.groupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.root .groupHead h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  font-stretch: 106%;
+  letter-spacing: -0.015em;
+}
+.count {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--ch-soft);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.countFull {
+  background: var(--ch-warn-bg);
+  color: var(--ch-warn);
+}
+.root .help {
+  margin: 0;
+  color: var(--ch-mute);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ---- field ---- */
+.field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 18px;
+}
+.root .label label {
+  margin: 0;
+  color: var(--ch-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.counter {
+  color: var(--ch-mute);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.counterOn {
+  color: var(--ch-ink2);
+}
+.counterMax {
+  color: var(--ch-warn);
+  font-weight: 700;
+}
+.root input.input:not([type="checkbox"]):not([type="color"]),
+.root textarea.textarea {
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--ch-hair);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ch-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.root textarea.textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+.root input.input:not([type="checkbox"]):not([type="color"]):hover,
+.root textarea.textarea:hover {
+  border-color: var(--ch-ink);
+}
+.root input.input:not([type="checkbox"]):not([type="color"]):focus,
+.root textarea.textarea:focus {
+  border-color: var(--ch-blue);
+  box-shadow: 0 0 0 3px var(--ch-blue-ring);
+  outline: none;
+}
+.root input.inputWarn:not([type="checkbox"]):not([type="color"]) {
+  border-color: var(--ch-warn-line);
+  background: var(--ch-warn-bg);
+}
+.root .warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--ch-warn);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.root .warn svg {
+  flex: none;
+  margin-top: 2px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* ---- kosong ---- */
+.empty {
+  display: grid;
+  gap: 6px;
+  padding: 18px 16px;
+  border: 1.5px dashed var(--ch-hair);
+  border-radius: 14px;
+  background: var(--ch-soft);
+}
+.root .emptyTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+/* ---- daftar ---- */
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  border: 1px solid var(--ch-hair);
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+  transition: border-color 0.25s, box-shadow 0.35s var(--ch-ease);
+}
+.rowOpen {
+  border-color: var(--ch-blue);
+  box-shadow: 0 0 0 3px var(--ch-blue-ring);
+}
+.rowTop {
+  display: flex;
+  align-items: stretch;
+}
+.summary {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 8px 0 12px;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.year {
+  flex: none;
+  min-width: 42px;
+  font-size: 15px;
+  font-weight: 700;
+  font-stretch: 106%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ch-ink2);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chev {
+  flex: none;
+  color: var(--ch-mute);
+  transition: transform 0.4s var(--ch-ease);
+}
+.rowOpen .chev {
+  transform: rotate(180deg);
+}
+.move {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+}
+.iconButton {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 10px;
+  background: none;
+  color: var(--ch-ink2);
+  transition: background-color 0.2s, color 0.2s;
+}
+.iconButton:hover:not(:disabled) {
+  background: var(--ch-soft);
+  color: var(--ch-ink);
+}
+.iconButton:disabled {
+  opacity: 0.3;
+}
+.rowBody {
+  display: grid;
+  gap: 14px;
+  padding: 4px 12px 14px;
+}
+.rowBody[hidden] {
+  display: none;
+}
+
+/* ---- foto ---- */
+.photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.thumb {
+  display: grid;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ch-soft);
+  color: var(--ch-mute);
+}
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photoBody {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.root .photoLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.photoActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.softButton {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ch-hair);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ch-ink);
+  font-size: 12px;
+  font-weight: 600;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.root button.softButton {
+  border: 1px solid var(--ch-hair);
+}
+.softButton:hover {
+  border-color: var(--ch-ink);
+}
+.linkButton {
+  min-height: 34px;
+  padding: 0 4px;
+  background: none;
+  color: var(--ch-ink2);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.linkButton:hover {
+  color: var(--ch-ink);
+}
+
+/* ---- hapus (dua langkah) ---- */
+.rowFoot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+  border-top: 1px solid var(--ch-hair2);
+}
+.deleteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: none;
+  color: var(--ch-danger);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 0.2s, color 0.2s;
+}
+.deleteButton:hover {
+  background: var(--ch-danger-bg);
+}
+.deleteConfirm {
+  background: var(--ch-danger);
+  color: #fff;
+}
+.deleteConfirm:hover {
+  background: var(--ch-danger);
+}
+
+/* ---- tambah / urutkan ---- */
+.root button.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1.5px dashed var(--ch-hair);
+  border-radius: 14px;
+  background: none;
+  color: var(--ch-ink);
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 0.25s, background-color 0.25s;
+}
+.root button.add:hover:not(:disabled) {
+  border-color: var(--ch-blue);
+  background: var(--ch-soft);
+}
+.root button.add:disabled {
+  color: var(--ch-mute);
+}
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--ch-soft);
+  color: var(--ch-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sortButton:hover {
+  background: var(--ch-hair2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root *,
+  .root *::before,
+  .root *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

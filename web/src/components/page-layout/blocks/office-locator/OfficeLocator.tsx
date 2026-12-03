@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowUpRight, Clock3, MapPin, Navigation } from "lucide-react";
-import TopographicLines from "../illustrations/TopographicLines";
+import TopographicLines from "../../../illustrations/TopographicLines";
 import type { OfficeLocationData } from "./office-locations";
 import styles from "./OfficeLocator.module.css";
 

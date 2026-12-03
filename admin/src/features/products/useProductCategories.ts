@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { Media } from "@/features/posts/usePosts";
 
 export type ProductCategorySpecialType = "TABUNGAN" | "DEPOSITO" | "KREDIT";
 
@@ -10,6 +11,9 @@ export type ProductCategory = {
   description: string | null;
   order: number;
   specialType: ProductCategorySpecialType | null;
+  image: Media | null;
+  imageFocalX: number;
+  imageFocalY: number;
   createdAt?: string;
   updatedAt?: string;
   _count?: { products: number };
@@ -19,6 +23,9 @@ export type ProductCategoryPayload = {
   name: string;
   description?: string;
   order?: number;
+  imageId?: string | null;
+  imageFocalX?: number;
+  imageFocalY?: number;
 };
 
 function refreshProductCatalogue(queryClient: ReturnType<typeof useQueryClient>) {

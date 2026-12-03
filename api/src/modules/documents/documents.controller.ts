@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Headers,
   Ip,
   MaxFileSizeValidator,
@@ -10,6 +11,7 @@ import {
   ParseFilePipe,
   Patch,
   Post,
+  Query,
   Res,
   UploadedFile,
   UseGuards,
@@ -26,6 +28,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { MAX_PDF_SIZE } from './documents.constants';
+import { PublishedDocumentsQueryDto } from './dto/published-documents-query.dto';
 
 @Controller('documents')
 export class DocumentsController {
@@ -34,6 +37,18 @@ export class DocumentsController {
   @Get('published')
   findPublishedByYear() {
     return this.documentsService.findPublishedByYear();
+  }
+
+  @Get('published/archive')
+  @Header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+  getPublishedArchive() {
+    return this.documentsService.getPublishedArchive();
+  }
+
+  @Get('published/items')
+  @Header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+  findPublishedPage(@Query() query: PublishedDocumentsQueryDto) {
+    return this.documentsService.findPublishedPage(query);
   }
 
   @Get('trash')
@@ -68,7 +83,17 @@ export class DocumentsController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: MAX_PDF_SIZE,
+        files: 1,
+        fields: 4,
+        parts: 5,
+        fieldSize: 1024,
+      },
+    }),
+  )
   create(
     @UploadedFile(
       new ParseFilePipe({

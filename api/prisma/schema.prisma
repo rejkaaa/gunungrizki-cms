@@ -52,6 +52,7 @@ enum AuditAction {
 model User {
   id          String    @id @default(uuid())
   name        String
+  username    String    @unique @db.VarChar(32)
   email       String    @unique
   password    String
   role        Role      @default(EDITOR)
@@ -139,6 +140,7 @@ model Media {
 
   featuredForPages    Page[]    @relation("PageFeaturedImage")
   featuredForProducts Product[] @relation("ProductImage")
+  categoryImages      ProductCategory[] @relation("ProductCategoryImage")
   sliders             Slider[]  @relation("SliderImage")
   mobileSliders       Slider[]  @relation("SliderMobileImage")
 
@@ -245,6 +247,7 @@ model Page {
   parent   Page?   @relation("PageHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children Page[]  @relation("PageHierarchy")
   staticMenuLinks PageStaticMenuLink[]
+  externalMenuLinks PageExternalMenuLink[]
 
   featuredImageId String?
   featuredImage   Media?  @relation("PageFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
@@ -271,6 +274,21 @@ model PageStaticMenuLink {
   @@index([groupId, order])
   @@index([headerPosition, order])
   @@map("page_static_menu_links")
+}
+
+model PageExternalMenuLink {
+  id        String   @id @default(uuid())
+  label     String
+  href      String
+  order     Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  groupId String
+  group   Page   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, order])
+  @@map("page_external_menu_links")
 }
 
 model Product {
@@ -315,11 +333,16 @@ model ProductCategory {
   description String?
   order       Int         @default(0)
   specialType ProductType? @unique
+  imageId     String?
+  image       Media?      @relation("ProductCategoryImage", fields: [imageId], references: [id], onDelete: SetNull)
+  imageFocalX Float       @default(50)
+  imageFocalY Float       @default(50)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
   products Product[]
 
+  @@index([imageId])
   @@index([order, name])
   @@map("product_categories")
 }

@@ -9,10 +9,11 @@ import {
   pagePdfAssetUrl,
   searchPosts,
 } from "@/lib/api";
-import { PageLayoutRenderer } from "@/components/pages/PageLayoutRenderer";
-import { PublicCanvasScale } from "@/components/pages/PublicCanvasScale";
-import type { PageLayoutData } from "@/lib/page-layout";
+import { PageLayoutRenderer } from "@/components/page-layout/PageLayoutRenderer";
+import { PublicCanvasScale } from "@/components/page-layout/PublicCanvasScale";
+import type { HydratedPageLayoutData } from "@/lib/page-layout";
 import { toPage } from "@/lib/arsip";
+import { ARTICLE_FEED_PAGE_SIZE } from "@/components/page-layout/blocks/article-feed/constants";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -29,7 +30,7 @@ function plainText(value: string) {
     .trim();
 }
 
-function layoutDescription(layout: PageLayoutData | null) {
+function layoutDescription(layout: HydratedPageLayoutData | null) {
   if (!layout) return "";
   return layout.sections
     .flatMap((section) =>
@@ -107,7 +108,8 @@ export default async function HalamanStatis({ params, searchParams }: Props) {
         await searchPosts({
           kategori: categorySlug,
           page: articleFeedPage,
-          firstPageSize: 4,
+          limit: ARTICLE_FEED_PAGE_SIZE,
+          firstPageSize: ARTICLE_FEED_PAGE_SIZE,
         }),
       ] as const),
     ),

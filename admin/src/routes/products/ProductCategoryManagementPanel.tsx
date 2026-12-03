@@ -2,7 +2,11 @@ import { useState } from "react";
 import { Check, ExternalLink, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { FeaturedImageFocalPoint } from "@/components/media/FeaturedImageFocalPoint";
+import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
 import { getApiErrorMessage } from "@/lib/api";
+import { mediaUrl } from "@/features/media/useMedia";
+import type { Media } from "@/features/posts/usePosts";
 import {
   useCreateProductCategory,
   useDeleteProductCategory,
@@ -12,6 +16,39 @@ import {
 } from "@/features/products/useProductCategories";
 import s from "./ProductCategoryManagementPanel.module.css";
 
+function CategoryImageField({
+  value,
+  onChange,
+  focalX,
+  focalY,
+  onFocalChange,
+}: {
+  value: Media | null;
+  onChange: (media: Media | null) => void;
+  focalX: number;
+  focalY: number;
+  onFocalChange: (x: number, y: number) => void;
+}) {
+  return (
+    <div className={s.imageEditor}>
+      <div className={s.imagePicker}>
+        <FeaturedImagePicker value={value} onChange={onChange} />
+      </div>
+      {value ? (
+        <FeaturedImageFocalPoint
+          media={value}
+          focalX={focalX}
+          focalY={focalY}
+          onChange={onFocalChange}
+          mode="category"
+        />
+      ) : (
+        <p className={s.fallbackNote}>Tanpa gambar, homepage memakai ilustrasi kontur.</p>
+      )}
+    </div>
+  );
+}
+
 function ProductCategoryRow({ category }: { category: ProductCategory }) {
   const updateCategory = useUpdateProductCategory();
   const deleteCategory = useDeleteProductCategory();
@@ -19,12 +56,26 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name);
   const [description, setDescription] = useState(category.description ?? "");
+  const [image, setImage] = useState<Media | null>(category.image ?? null);
+  const [imageFocalX, setImageFocalX] = useState(category.imageFocalX ?? 50);
+  const [imageFocalY, setImageFocalY] = useState(category.imageFocalY ?? 50);
   const productsCount = category._count?.products ?? 0;
 
   function cancelEdit() {
     setName(category.name);
     setDescription(category.description ?? "");
+    setImage(category.image ?? null);
+    setImageFocalX(category.imageFocalX ?? 50);
+    setImageFocalY(category.imageFocalY ?? 50);
     setEditing(false);
+  }
+
+  function changeImage(next: Media | null) {
+    if (next?.id !== image?.id) {
+      setImageFocalX(50);
+      setImageFocalY(50);
+    }
+    setImage(next);
   }
 
   async function saveEdit() {
@@ -34,6 +85,9 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
         id: category.id,
         name: name.trim(),
         description: description.trim(),
+        imageId: image?.id ?? null,
+        imageFocalX,
+        imageFocalY,
       });
       toast.success("Kategori produk diperbarui");
       setEditing(false);
@@ -91,6 +145,27 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
           />
         ) : (
           category.description || <span className={s.muted}>Belum ada deskripsi</span>
+        )}
+      </td>
+      <td className={s.imageCell}>
+        {editing ? (
+          <CategoryImageField
+            value={image}
+            onChange={changeImage}
+            focalX={imageFocalX}
+            focalY={imageFocalY}
+            onFocalChange={(x, y) => {
+              setImageFocalX(x);
+              setImageFocalY(y);
+            }}
+          />
+        ) : category.image ? (
+          <div className={s.imageSummary}>
+            <img src={mediaUrl(category.image, "thumb")} alt="" />
+            <span>{category.image.title || category.image.filename}</span>
+          </div>
+        ) : (
+          <span className={s.defaultImage}>Ilustrasi kontur</span>
         )}
       </td>
       <td className={s.countCell}>
@@ -161,6 +236,17 @@ export function ProductCategoryManagementPanel() {
   const createCategory = useCreateProductCategory();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [image, setImage] = useState<Media | null>(null);
+  const [imageFocalX, setImageFocalX] = useState(50);
+  const [imageFocalY, setImageFocalY] = useState(50);
+
+  function changeNewImage(next: Media | null) {
+    if (next?.id !== image?.id) {
+      setImageFocalX(50);
+      setImageFocalY(50);
+    }
+    setImage(next);
+  }
 
   async function addCategory() {
     if (!name.trim()) return;
@@ -170,10 +256,16 @@ export function ProductCategoryManagementPanel() {
         name: name.trim(),
         description: description.trim() || undefined,
         order: order + 1,
+        imageId: image?.id ?? null,
+        imageFocalX,
+        imageFocalY,
       });
       toast.success(`Kategori “${name.trim()}” ditambahkan`);
       setName("");
       setDescription("");
+      setImage(null);
+      setImageFocalX(50);
+      setImageFocalY(50);
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     }
@@ -221,6 +313,19 @@ export function ProductCategoryManagementPanel() {
             placeholder="Ringkasan yang tampil di halaman kategori"
           />
         </label>
+        <div className={s.field}>
+          <span>Gambar kartu homepage <span className={s.optional}>(opsional)</span></span>
+          <CategoryImageField
+            value={image}
+            onChange={changeNewImage}
+            focalX={imageFocalX}
+            focalY={imageFocalY}
+            onFocalChange={(x, y) => {
+              setImageFocalX(x);
+              setImageFocalY(y);
+            }}
+          />
+        </div>
         <button className={s.addButton} type="submit" disabled={createCategory.isPending || !name.trim()}>
           <Plus size={16} aria-hidden="true" />
           {createCategory.isPending ? "Menyimpan..." : "Tambah kategori"}
@@ -247,6 +352,7 @@ export function ProductCategoryManagementPanel() {
               <tr>
                 <th scope="col">Kategori</th>
                 <th scope="col">Deskripsi</th>
+                <th scope="col">Gambar homepage</th>
                 <th scope="col">Produk</th>
                 <th scope="col"><span className="sr-only">Aksi</span></th>
               </tr>

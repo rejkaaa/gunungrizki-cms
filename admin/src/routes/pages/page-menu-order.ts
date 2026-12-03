@@ -2,6 +2,7 @@ import type {
   HeaderMenuPosition,
   PageMenuOrderUpdate,
   PageSummary,
+  ExternalMenuLinkSummary,
   StaticMenuLinkCatalogItem,
 } from "@/features/pages/usePages";
 
@@ -12,7 +13,8 @@ export type MenuOrderScope =
 
 export type MenuOrderEntry =
   | { kind: "page"; page: PageSummary }
-  | { kind: "static-link"; link: StaticMenuLinkCatalogItem };
+  | { kind: "static-link"; link: StaticMenuLinkCatalogItem }
+  | { kind: "external-link"; link: ExternalMenuLinkSummary };
 
 export function menuScopeForPage(page: PageSummary): MenuOrderScope {
   if (page.parentId) return { kind: "children", parentId: page.parentId };
@@ -70,7 +72,11 @@ export function getMenuOrderEntries(
     kind: "static-link" as const,
     link,
   }));
-  return sortMenuEntries([...children, ...links]);
+  const externalLinks = (parent?.externalLinks ?? []).map((link) => ({
+    kind: "external-link" as const,
+    link,
+  }));
+  return sortMenuEntries([...children, ...links, ...externalLinks]);
 }
 
 export function sortMenuEntries(entries: MenuOrderEntry[]) {
@@ -84,9 +90,8 @@ export function sortMenuEntries(entries: MenuOrderEntry[]) {
 }
 
 export function menuEntryKey(entry: MenuOrderEntry) {
-  return entry.kind === "page"
-    ? `PAGE:${entry.page.id}`
-    : `STATIC_LINK:${entry.link.id}`;
+  if (entry.kind === "page") return `PAGE:${entry.page.id}`;
+  return `${entry.kind === "static-link" ? "STATIC_LINK" : "EXTERNAL_LINK"}:${entry.link.id}`;
 }
 
 export function movePageInMenuOrder(input: {
@@ -151,6 +156,10 @@ export function toMenuOrderUpdates(
       return [{ kind: "PAGE", id: entry.page.id, order, parentId }];
     }
     if (!entry.link.id) return [];
-    return [{ kind: "STATIC_LINK", id: entry.link.id, order }];
+    return [{
+      kind: entry.kind === "static-link" ? "STATIC_LINK" : "EXTERNAL_LINK",
+      id: entry.link.id,
+      order,
+    }];
   });
 }

@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import ArticleArt from "@/components/illustrations/ArticleArt";
-import { mediaUrl, type Post } from "@/lib/api";
+import ArticleArt from "../illustrations/ArticleArt";
+import { mediaUrl, type Post } from "../../lib/api";
 import s from "./Arsip.module.css";
 
 export type CardVariant = "f" | "s" | "w" | "g";

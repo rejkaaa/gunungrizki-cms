@@ -11,6 +11,7 @@ async function main() {
     update: {},
     create: {
       name: 'Administrator',
+      username: 'admin',
       email: 'admin@gunungrizki.co.id',
       password,
       role: Role.ADMIN,
@@ -22,6 +23,7 @@ async function main() {
     update: {},
     create: {
       name: 'Editor Konten',
+      username: 'editor',
       email: 'editor@gunungrizki.co.id',
       password,
       role: Role.EDITOR,

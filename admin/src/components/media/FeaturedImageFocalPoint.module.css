@@ -164,6 +164,14 @@
   gap: 12px;
 }
 
+.categoryPreviewGrid {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.categoryPreviewGrid .figure:nth-child(3) {
+  display: none;
+}
+
 .figure {
   display: grid;
   min-width: 0;
@@ -220,6 +228,14 @@ button.frame:hover {
 
 .mobileFrame {
   aspect-ratio: 4 / 3;
+}
+
+.categoryDesktopFrame {
+  aspect-ratio: 2 / 1;
+}
+
+.categoryMobileFrame {
+  aspect-ratio: 16 / 10;
 }
 
 .frame img {
@@ -370,8 +386,16 @@ button.frame:hover {
     gap: 12px;
   }
 
+  .categoryPreviewGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .primaryFigure {
     grid-column: 1 / -1;
+  }
+
+  .categoryPreviewGrid .primaryFigure {
+    grid-column: auto;
   }
 
   .controls {

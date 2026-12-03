@@ -124,6 +124,35 @@
 .reset { height: 2.75rem; padding: 0 1.35rem; border-radius: 99px; border: 1px solid var(--rz-hair); background: none; color: var(--rz-ink); font: inherit; font-weight: 600; cursor: pointer; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
 .reset:hover, .reset:focus-visible { background: var(--rz-ink); color: var(--rz-bg); border-color: var(--rz-ink); }
 
+/* ---------- pagination dan arsip lama ---------- */
+.pager { display: flex; justify-content: center; margin: 0.25rem 0 1.5rem; }
+.loadMore {
+  min-height: 2.75rem; padding: 0 1.35rem; border: 1px solid var(--rz-hair); border-radius: 99px;
+  background: var(--rz-bg); color: var(--rz-ink); font: inherit; font-weight: 600; cursor: pointer;
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+}
+.loadMore:hover:not(:disabled), .loadMore:focus-visible { background: var(--rz-ink); color: var(--rz-bg); border-color: var(--rz-ink); }
+.loadMore:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 3px; }
+.loadMore:disabled { opacity: 0.6; cursor: wait; }
+.feedback { margin: 2rem 0; color: var(--rz-ink2); }
+.archiveYears { margin-top: 3rem; border-top: 1px solid var(--rz-hair); border-bottom: 1px solid var(--rz-hair); }
+.archiveYears > summary { padding: 1.15rem 0; color: var(--rz-ink); font-weight: 650; cursor: pointer; }
+.archiveYears > summary:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 3px; }
+.archiveYearList { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 0 0 1.2rem; }
+.archiveYearButton {
+  display: flex; align-items: center; gap: 0.8rem; min-height: 2.5rem; padding: 0 1rem;
+  border: 1px solid var(--rz-hair); border-radius: 99px; background: transparent; color: var(--rz-ink);
+  font: inherit; cursor: pointer;
+}
+.archiveYearButton span:first-child { font-weight: 650; font-variant-numeric: tabular-nums; }
+.archiveYearButton span:last-child { color: var(--rz-ink2); font-size: 0.85rem; }
+.archiveYearButton:hover, .archiveYearButton:focus-visible, .archiveYearButton[aria-pressed="true"] {
+  border-color: var(--rz-ink); background: var(--rz-ink); color: var(--rz-bg);
+}
+.archiveYearButton:hover span:last-child, .archiveYearButton:focus-visible span:last-child,
+.archiveYearButton[aria-pressed="true"] span:last-child { color: var(--rz-bg); opacity: 0.75; }
+.archiveYearButton:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 3px; }
+
 @media (max-width: 640px) {
   .cv { width: 10.5rem; }
   .nvs { display: none; }

@@ -192,6 +192,22 @@ export function useSavePostDraft(id: string) {
   });
 }
 
+export function useSavePostCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; categoryId: string | null }) => {
+      const res = await api.put(`/posts/${input.id}/draft`, {
+        categoryId: input.categoryId,
+      });
+      return res.data as Post;
+    },
+    onSuccess: async (post) => {
+      qc.setQueryData(["posts", post.id], post);
+      await qc.invalidateQueries({ queryKey: ["posts", "admin"] });
+    },
+  });
+}
+
 export function usePublishPost(id: string) {
   const qc = useQueryClient();
   return useMutation({

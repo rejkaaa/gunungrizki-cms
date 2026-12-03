@@ -39,10 +39,10 @@ export default function App() {
           <Route path="/laporan" element={<DocumentListPage />} />
           <Route path="/slider" element={<SliderListPage />} />
           <Route path="/kategori" element={<Navigate to="/artikel?tab=kategori" replace />} />
-          <Route path="/aktivitas" element={<ActivityPage />} />
-          <Route path="/sesi" element={<SessionsPage />} />
-          <Route path="/tempat-sampah" element={<TrashPage />} />
           <Route element={<AdminOnlyRoute />}>
+            <Route path="/aktivitas" element={<ActivityPage />} />
+            <Route path="/sesi" element={<SessionsPage />} />
+            <Route path="/tempat-sampah" element={<TrashPage />} />
             <Route path="/pengguna" element={<UserManagementPage />} />
           </Route>
         </Route>

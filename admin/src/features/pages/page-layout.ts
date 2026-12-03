@@ -1,4 +1,5 @@
 import type { Media } from "@/features/posts/usePosts";
+import { hasCompanyHistoryContent } from "@/components/pages/page-builder/company-history";
 
 export const PAGE_BLOCK_TYPES = [
   "heading",
@@ -19,9 +20,10 @@ export const PAGE_BLOCK_TYPES = [
   "feature-card",
   "callout",
   "article-feed",
+  "company-history",
 ] as const;
 
-export const ESSENTIAL_BLOCK_TYPES = [
+export const ACTIVE_BLOCK_TYPES = [
   "text",
   "image",
   "button",
@@ -35,6 +37,15 @@ export const ESSENTIAL_BLOCK_TYPES = [
   "feature-card",
   "callout",
   "article-feed",
+  "company-history",
+] as const;
+
+export const LEGACY_BLOCK_TYPES = [
+  "heading",
+  "split",
+  "cta",
+  "gallery",
+  "spacer",
 ] as const;
 
 const PAGE_GRID_COLUMNS = 24;
@@ -60,10 +71,39 @@ export const PAGE_GRID = {
 } as const;
 
 export type PageBlockType = (typeof PAGE_BLOCK_TYPES)[number];
-export type EssentialBlockType = (typeof ESSENTIAL_BLOCK_TYPES)[number];
+export type ActivePageBlockType = (typeof ACTIVE_BLOCK_TYPES)[number];
+export type LegacyPageBlockType = (typeof LEGACY_BLOCK_TYPES)[number];
+
+export function isLegacyPageBlockType(
+  type: PageBlockType,
+): type is LegacyPageBlockType {
+  return LEGACY_BLOCK_TYPES.some((legacyType) => legacyType === type);
+}
+export type PageSectionPadding = 13 | 26 | 39;
+
+export type HydratedCompanyHistoryEntry = Record<string, unknown> & {
+  media?: {
+    id: string;
+    storedName: string;
+    alt?: string | null;
+    [key: string]: unknown;
+  } | null;
+};
+
 export type PageBlockProps = Record<string, unknown> & {
   media?: Media | null;
   mediaItems?: Media[];
+  entries?: HydratedCompanyHistoryEntry[];
+};
+
+export type PersistedCompanyHistoryEntry = Record<string, unknown> & {
+  media?: never;
+};
+
+export type PersistedPageBlockProps = Record<string, unknown> & {
+  media?: never;
+  mediaItems?: never;
+  entries?: PersistedCompanyHistoryEntry[];
 };
 
 export type PageBlockPlacement = {
@@ -95,19 +135,34 @@ export type PageBuilderSection = {
   id: string;
   minRows: number;
   mobileMinRows: number;
-  padding: number;
+  padding: PageSectionPadding;
   themeMode: SectionThemeMode;
   backgroundColor: string;
   color: string;
   blocks: PageBuilderBlock[];
 };
 
-export type PageLayoutData = {
+export type PageLayoutEditorData = {
   version: 2;
   sections: PageBuilderSection[];
 };
 
-type LegacyPageLayoutData = {
+export type HydratedPageLayoutData = PageLayoutEditorData;
+
+export type PersistedPageBuilderBlock = Omit<PageBuilderBlock, "props"> & {
+  props: PersistedPageBlockProps;
+};
+
+export type PersistedPageBuilderSection = Omit<PageBuilderSection, "blocks"> & {
+  blocks: PersistedPageBuilderBlock[];
+};
+
+export type PersistedPageLayoutData = {
+  version: 2;
+  sections: PersistedPageBuilderSection[];
+};
+
+type LegacyPageLayoutInput = {
   version: 1;
   sections: Array<{
     id: string;
@@ -123,6 +178,11 @@ type LegacyPageLayoutData = {
     }>;
   }>;
 };
+
+export type PageLayoutInput =
+  | PersistedPageLayoutData
+  | HydratedPageLayoutData
+  | LegacyPageLayoutInput;
 
 export function getSectionThemeMode(section: {
   themeMode?: SectionThemeMode;
@@ -141,8 +201,8 @@ export function getSectionThemeMode(section: {
 }
 
 export function normalizePageLayout(
-  input: PageLayoutData | LegacyPageLayoutData | null | undefined,
-): PageLayoutData {
+  input: PageLayoutInput | null | undefined,
+): PageLayoutEditorData {
   const sections = input?.sections ?? [];
 
   return {
@@ -216,10 +276,7 @@ export function normalizePageLayout(
       return {
         ...section,
         themeMode: getSectionThemeMode(section),
-        padding:
-          typeof section.padding === "number" && Number.isFinite(section.padding)
-            ? Math.max(0, section.padding)
-            : 13,
+        padding: normalizeSectionPadding(section.padding),
         minRows: Math.max(1, section.minRows),
         mobileMinRows: Math.max(
           1,
@@ -234,7 +291,7 @@ export function normalizePageLayout(
   };
 }
 
-export function createEmptyPageLayout(): PageLayoutData {
+export function createEmptyPageLayout(): PageLayoutEditorData {
   return {
     version: 2,
     sections: [
@@ -249,6 +306,40 @@ export function createEmptyPageLayout(): PageLayoutData {
         blocks: [],
       },
     ],
+  };
+}
+
+function normalizeSectionPadding(value: unknown): PageSectionPadding {
+  return value === 13 || value === 26 || value === 39 ? value : 13;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Remove read-time media objects before serializing an editor layout for API writes. */
+export function toPersistedPageLayout(
+  layout: PageLayoutEditorData,
+): PersistedPageLayoutData {
+  return {
+    version: 2,
+    sections: layout.sections.map((section) => ({
+      ...section,
+      blocks: section.blocks.map((block) => {
+        const props = { ...block.props };
+        delete props.media;
+        delete props.mediaItems;
+        if (block.component === "company-history" && Array.isArray(props.entries)) {
+          props.entries = props.entries.map((entry) => {
+            if (!isRecord(entry)) return entry;
+            const persistedEntry = { ...entry };
+            delete persistedEntry.media;
+            return persistedEntry;
+          });
+        }
+        return { ...block, props: props as PersistedPageBlockProps };
+      }),
+    })),
   };
 }
 
@@ -292,7 +383,7 @@ export function plainText(html: string) {
     .trim();
 }
 
-export function hasRenderablePageContent(layout: PageLayoutData) {
+export function hasRenderablePageContent(layout: PageLayoutEditorData) {
   return layout.sections.some((section) =>
     section.blocks.some((block) => {
       const props = block.props;
@@ -371,6 +462,8 @@ export function hasRenderablePageContent(layout: PageLayoutData) {
           );
         case "article-feed":
           return typeof props.categorySlug === "string" && props.categorySlug.trim().length > 0;
+        case "company-history":
+          return hasCompanyHistoryContent(props);
         case "line":
         case "shape":
         case "spacer":

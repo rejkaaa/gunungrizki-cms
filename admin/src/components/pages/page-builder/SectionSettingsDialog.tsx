@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { Image as ImageIcon, Trash2 } from "lucide-react";
 import { MediaDialog } from "@/components/media/FeaturedImagePicker";
 import { getSectionThemeMode } from "@/features/pages/page-layout";
@@ -75,7 +76,7 @@ export function SectionSettingsDialog({
                   <>
                     <label>
                       Tingkat judul
-                      <select
+                      <SelectControl
                         value={Number(settingsBlock.props.level ?? 2)}
                         onChange={(event) =>
                           updateSelectedProps({
@@ -88,11 +89,11 @@ export function SectionSettingsDialog({
                             H{level}
                           </option>
                         ))}
-                      </select>
+                      </SelectControl>
                     </label>
                     <label>
                       Text Align
-                      <select
+                      <SelectControl
                         value={stringProp(
                           settingsBlock.props,
                           "align",
@@ -107,11 +108,11 @@ export function SectionSettingsDialog({
                         <option value="left">Left</option>
                         <option value="center">Center</option>
                         <option value="right">Right</option>
-                      </select>
+                      </SelectControl>
                     </label>
                     <label>
                       Vertical Align
-                      <select
+                      <SelectControl
                         value={stringProp(
                           settingsBlock.props,
                           "verticalAlign",
@@ -126,7 +127,7 @@ export function SectionSettingsDialog({
                         <option value="top">Top</option>
                         <option value="middle">Middle</option>
                         <option value="bottom">Bottom</option>
-                      </select>
+                      </SelectControl>
                     </label>
                   </>
                 )}
@@ -186,7 +187,7 @@ export function SectionSettingsDialog({
                 {settingsBlock.component === "line" && (
                   <label>
                     Gaya garis
-                    <select
+                    <SelectControl
                       value={stringProp(
                         settingsBlock.props,
                         "style",
@@ -198,14 +199,14 @@ export function SectionSettingsDialog({
                     >
                       <option value="solid">Solid</option>
                       <option value="dashed">Putus-putus</option>
-                    </select>
+                    </SelectControl>
                   </label>
                 )}
                 {settingsBlock.component === "shape" && (
                   <>
                     <label>
                       Bentuk
-                      <select
+                      <SelectControl
                         value={stringProp(
                           settingsBlock.props,
                           "shape",
@@ -220,7 +221,7 @@ export function SectionSettingsDialog({
                         <option value="rectangle">Persegi</option>
                         <option value="circle">Lingkaran</option>
                         <option value="pill">Kapsul</option>
-                      </select>
+                      </SelectControl>
                     </label>
                     <label>
                       Warna bentuk
@@ -254,7 +255,7 @@ export function SectionSettingsDialog({
               <>
                 <label>
                   Mode warna section
-                  <select
+                  <SelectControl
                     value={getSectionThemeMode(settingsSection)}
                     onChange={(event) =>
                       setSectionStyle({
@@ -264,7 +265,7 @@ export function SectionSettingsDialog({
                   >
                     <option value="auto">Ikuti tema website</option>
                     <option value="manual">Warna tetap</option>
-                  </select>
+                  </SelectControl>
                   <small className="page-builder-settings-note">
                     Mode otomatis mengikuti tema terang atau gelap pengunjung.
                     Pilih warna tetap untuk mengatur latar dan warna teks section.

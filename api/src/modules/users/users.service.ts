@@ -15,6 +15,7 @@ import { AuditService } from '../audit/audit.service';
 const AMAN = {
   id: true,
   name: true,
+  username: true,
   email: true,
   role: true,
   isActive: true,
@@ -30,12 +31,17 @@ export class UsersService {
   ) {}
 
   async create(dto: CreateUserDto, pelakuId: string) {
-    const existing = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
+    const username = dto.username.trim().toLowerCase();
+    const [existingEmail, existingUsername] = await Promise.all([
+      this.prisma.user.findUnique({ where: { email: dto.email } }),
+      this.prisma.user.findUnique({ where: { username } }),
+    ]);
 
-    if (existing) {
+    if (existingEmail) {
       throw new ConflictException('Email sudah terdaftar');
+    }
+    if (existingUsername) {
+      throw new ConflictException('Username sudah digunakan');
     }
 
     const password = await bcrypt.hash(dto.password, 12);
@@ -43,6 +49,7 @@ export class UsersService {
     const user = await this.prisma.user.create({
       data: {
         name: dto.name,
+        username,
         email: dto.email,
         password,
         role: dto.role,
@@ -53,7 +60,7 @@ export class UsersService {
       action: AuditAction.CREATE,
       entity: 'User',
       entityId: user.id,
-      summary: `Membuat akun ${user.role}: ${user.name} (${user.email})`,
+      summary: `Membuat akun ${user.role}: ${user.name} (@${user.username}, ${user.email})`,
       userId: pelakuId,
     });
 
@@ -89,6 +96,21 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('Pengguna tidak ditemukan');
     }
+
+    const username = dto.username?.trim().toLowerCase();
+    if (username && username !== user.username) {
+      const pemilikUsername = await this.prisma.user.findUnique({
+        where: { username },
+        select: { id: true },
+      });
+      if (pemilikUsername) {
+        throw new ConflictException('Username sudah digunakan');
+      }
+    }
+    const data = {
+      ...dto,
+      ...(username ? { username } : {}),
+    };
 
     // Jangan sampai admin mengunci dirinya sendiri
     if (id === pelakuId) {
@@ -126,7 +148,7 @@ export class UsersService {
         ? await this.prisma.$transaction(async (tx) => {
             const updated = await tx.user.update({
               where: { id },
-              data: dto,
+              data,
               select: AMAN,
             });
             await tx.refreshToken.updateMany({
@@ -137,7 +159,7 @@ export class UsersService {
           })
         : await this.prisma.user.update({
             where: { id },
-            data: dto,
+            data,
             select: AMAN,
           });
 
@@ -157,6 +179,9 @@ export class UsersService {
 
     if (dto.name && dto.name !== user.name) {
       perubahan.push(`nama diubah menjadi "${dto.name}"`);
+    }
+    if (username && username !== user.username) {
+      perubahan.push(`username diubah menjadi @${username}`);
     }
 
     if (perubahan.length > 0) {

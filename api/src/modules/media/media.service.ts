@@ -8,7 +8,12 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ALLOWED_FORMATS, FULL_WIDTH, IMAGE_SIZES } from './media.constants';
+import {
+  ALLOWED_FORMATS,
+  FULL_WIDTH,
+  IMAGE_SIZES,
+  MAX_IMAGE_PIXELS,
+} from './media.constants';
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { UpdateMediaDto } from './dto/update-media.dto';
@@ -37,7 +42,10 @@ export class MediaService {
     let meta: sharp.Metadata;
 
     try {
-      image = sharp(file.buffer, { failOn: 'error' }).rotate();
+      image = sharp(file.buffer, {
+        failOn: 'error',
+        limitInputPixels: MAX_IMAGE_PIXELS,
+      }).rotate();
       meta = await image.metadata();
       console.log('Format terdeteksi:', meta.format);
     } catch {
@@ -214,6 +222,7 @@ export class MediaService {
       diIsiDrafArtikel,
       sebagaiGambarHalaman,
       sebagaiGambarProduk,
+      diKategoriProduk,
       diSlider,
     ] = await Promise.all([
       this.prisma.post.findMany({
@@ -257,6 +266,10 @@ export class MediaService {
       this.prisma.product.findMany({
         where: { featuredImageId: id },
         select: { id: true, name: true, status: true },
+      }),
+      this.prisma.productCategory.findMany({
+        where: { imageId: id },
+        select: { id: true, name: true },
       }),
       this.prisma.slider.findMany({
         where: { OR: [{ imageId: id }, { mobileImageId: id }] },
@@ -340,6 +353,13 @@ export class MediaService {
         id: p.id,
         judul: p.name,
         rute: `/produk/${p.id}`,
+      })),
+      ...diKategoriProduk.map((category) => ({
+        jenis: 'Kategori produk' as const,
+        peran: 'Gambar kartu homepage',
+        id: category.id,
+        judul: category.name,
+        rute: '/produk',
       })),
       ...diSlider.map((s) => ({
         jenis: 'Slider' as const,

@@ -13,7 +13,13 @@ export const toArsipDoc = (d: DocumentItem): ArsipDoc => ({
 });
 
 export const toArsip = (groups: readonly YearGroup[]): ArsipGroup[] =>
-  groups.map((g) => ({ year: g.year, docs: g.documents.map(toArsipDoc) }));
+  groups.map((g) => ({
+    year: g.year,
+    docs: g.documents.map(toArsipDoc),
+    total: g.documents.length,
+    page: 1,
+    totalPages: 1,
+  }));
 
 type WithUpload = DocumentItem & { createdAt?: string | null };
 

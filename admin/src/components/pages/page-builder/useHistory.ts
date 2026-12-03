@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PageLayoutData } from "@/features/pages/page-layout";
+import type { PageLayoutEditorData } from "@/features/pages/page-layout";
 
 type HistoryMode = "instant" | "debounced";
 
 export function usePageHistory(
-  value: PageLayoutData,
-  onChange: (value: PageLayoutData) => void,
+  value: PageLayoutEditorData,
+  onChange: (value: PageLayoutEditorData) => void,
 ) {
   const currentRef = useRef(value);
   const onChangeRef = useRef(onChange);
-  const pastRef = useRef<PageLayoutData[]>([]);
-  const futureRef = useRef<PageLayoutData[]>([]);
-  const pendingBaseRef = useRef<PageLayoutData | null>(null);
-  const transactionBaseRef = useRef<PageLayoutData | null>(null);
+  const pastRef = useRef<PageLayoutEditorData[]>([]);
+  const futureRef = useRef<PageLayoutEditorData[]>([]);
+  const pendingBaseRef = useRef<PageLayoutEditorData | null>(null);
+  const transactionBaseRef = useRef<PageLayoutEditorData | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [, setRevision] = useState(0);
 
@@ -58,7 +58,7 @@ export function usePageHistory(
   }, []);
 
   const applyChange = useCallback(
-    (next: PageLayoutData, mode: HistoryMode = "debounced") => {
+    (next: PageLayoutEditorData, mode: HistoryMode = "debounced") => {
       const current = currentRef.current;
       if (JSON.stringify(current) === JSON.stringify(next)) return;
 

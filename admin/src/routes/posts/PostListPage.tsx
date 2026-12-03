@@ -1,6 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { SelectControl } from "@/components/ui/SelectControl";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
+  Check,
   FileText,
   Image as ImageIcon,
   LoaderCircle,
@@ -14,6 +23,7 @@ import { useCategories } from "@/features/categories/useCategories";
 import {
   useBulkPostAction,
   usePosts,
+  useSavePostCategory,
   useTrashPosts,
   type Post,
 } from "@/features/posts/usePosts";
@@ -31,6 +41,177 @@ const TABS: { id: View; label: string }[] = [
   { id: "SCHEDULED", label: "Terjadwal" },
   { id: "TRASH", label: "Sampah" },
 ];
+
+type CategoryOption = { id: string; name: string };
+
+function PostCategoryDropdown({
+  options,
+  selectedId,
+  label,
+  disabled,
+  saving,
+  onSelect,
+}: {
+  options: CategoryOption[];
+  selectedId: string;
+  label: string;
+  disabled: boolean;
+  saving: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const menuId = useId();
+  const selectedIndex = Math.max(0, options.findIndex((option) => option.id === selectedId));
+  const [activeIndex, setActiveIndex] = useState(selectedIndex);
+  const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<"top" | "bottom">("bottom");
+  const [alignment, setAlignment] = useState<"start" | "end">("start");
+  const [menuMaxHeight, setMenuMaxHeight] = useState(280);
+  const selectedOption = options.find((option) => option.id === selectedId);
+
+  useEffect(() => {
+    if (!open) return;
+    const frame = window.requestAnimationFrame(() => {
+      optionRefs.current[activeIndex]?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeIndex, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [open]);
+
+  function openMenu() {
+    if (disabled || saving) return;
+    const triggerRect = triggerRef.current?.getBoundingClientRect();
+    if (triggerRect) {
+      const tableRect = rootRef.current?.closest("[data-article-table]")?.getBoundingClientRect();
+      const menuHeight = Math.min(options.length * 36 + 12, 280, window.innerHeight * 0.42);
+      const lowerBoundary = Math.min(window.innerHeight - 12, tableRect?.bottom ?? window.innerHeight);
+      const upperBoundary = Math.max(12, tableRect?.top ?? 0);
+      const belowSpace = lowerBoundary - triggerRect.bottom - 7;
+      const aboveSpace = triggerRect.top - upperBoundary - 7;
+      const opensBelow = belowSpace >= menuHeight || belowSpace >= aboveSpace;
+      setPlacement(opensBelow ? "bottom" : "top");
+      setMenuMaxHeight(Math.max(36, Math.min(menuHeight, opensBelow ? belowSpace : aboveSpace)));
+      const menuWidth = Math.min(260, window.innerWidth - 32);
+      setAlignment(triggerRect.left + Math.max(triggerRect.width, menuWidth) > window.innerWidth - 12 ? "end" : "start");
+    }
+    setActiveIndex(selectedIndex);
+    setOpen(true);
+  }
+
+  function closeMenu(restoreFocus = false) {
+    setOpen(false);
+    if (restoreFocus) window.requestAnimationFrame(() => triggerRef.current?.focus());
+  }
+
+  function chooseOption(option: CategoryOption) {
+    closeMenu(true);
+    if (option.id !== selectedId) onSelect(option.id);
+  }
+
+  function handleOptionKeyDown(event: ReactKeyboardEvent<HTMLDivElement>, index: number) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      setActiveIndex((current) => (current + direction + options.length) % options.length);
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      setActiveIndex(event.key === "Home" ? 0 : options.length - 1);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      chooseOption(options[index]);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeMenu(true);
+    } else if (event.key === "Tab") {
+      closeMenu();
+    }
+  }
+
+  return (
+    <div
+      className={s.categoryControl}
+      ref={rootRef}
+      data-open={open}
+      data-saving={saving}
+      data-placement={placement}
+      data-align={alignment}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        className={s.categoryTrigger}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-busy={saving}
+        aria-disabled={disabled || saving}
+        aria-label={label}
+        disabled={disabled}
+        onClick={() => {
+          if (saving) return;
+          if (open) closeMenu();
+          else openMenu();
+        }}
+        onKeyDown={(event) => {
+          if (saving) return;
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            openMenu();
+          } else if (event.key === "Escape" && open) {
+            event.preventDefault();
+            closeMenu(true);
+          }
+        }}
+        title={saving ? "Menyimpan kategori…" : "Ubah kategori"}
+      >
+        <span className={s.categoryTriggerLabel}>{selectedOption?.name ?? "Pilih kategori"}</span>
+        {saving ? (
+          <LoaderCircle className={s.categorySpinner} size={15} aria-hidden="true" />
+        ) : null}
+      </button>
+      {open && (
+        <div
+          className={s.categoryMenu}
+          id={menuId}
+          role="listbox"
+          aria-label={label}
+          style={{ maxHeight: menuMaxHeight }}
+        >
+          {options.map((option, index) => {
+            const selected = option.id === selectedId;
+            return (
+              <div
+                key={option.id || "no-category"}
+                ref={(element) => { optionRefs.current[index] = element; }}
+                className={s.categoryOption}
+                id={`${menuId}-option-${index}`}
+                role="option"
+                tabIndex={activeIndex === index ? 0 : -1}
+                aria-selected={selected}
+                onClick={() => chooseOption(option)}
+                onKeyDown={(event) => handleOptionKeyDown(event, index)}
+                onMouseEnter={() => setActiveIndex(index)}
+              >
+                <span className={s.categoryOptionLabel}>{option.name}</span>
+                {selected && <Check className={s.categoryOptionCheck} size={15} aria-hidden="true" />}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function formatTanggal(value?: string | null) {
   if (!value) return "—";
@@ -89,6 +270,8 @@ export function PostListPage() {
     section === "ARTICLES" && view === "TRASH",
   );
   const bulkAction = useBulkPostAction();
+  const savePostCategory = useSavePostCategory();
+  const [categoryOverrides, setCategoryOverrides] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(search.trim()), 250);
@@ -153,6 +336,29 @@ export function PostListPage() {
       toast.success(action === "RESTORE" ? "Artikel dipulihkan" : "Artikel dipindahkan ke sampah");
     } catch (error) {
       toast.error(getApiErrorMessage(error));
+    }
+  }
+
+  async function updatePostCategory(post: Post, nextCategoryId: string) {
+    setCategoryOverrides((current) => ({ ...current, [post.id]: nextCategoryId }));
+    try {
+      await savePostCategory.mutateAsync({
+        id: post.id,
+        categoryId: nextCategoryId || null,
+      });
+      toast.success(
+        post.status === "PUBLISHED"
+          ? "Kategori disimpan ke draf. Versi publik tetap tayang."
+          : "Kategori draf diperbarui.",
+      );
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    } finally {
+      setCategoryOverrides((current) => {
+        const next = { ...current };
+        delete next[post.id];
+        return next;
+      });
     }
   }
 
@@ -234,7 +440,7 @@ export function PostListPage() {
                       aria-label="Cari artikel"
                     />
                   </label>
-                  <select
+                  <SelectControl
                     className={s.filter}
                     value={categoryId}
                     onChange={(event) => { setCategoryId(event.target.value); setPage(1); }}
@@ -244,7 +450,7 @@ export function PostListPage() {
                     {categories?.map((category) => (
                       <option key={category.id} value={category.id}>{category.name}</option>
                     ))}
-                  </select>
+                  </SelectControl>
                 </div>
                 <div className={s.toolbarMeta}>
                   <span className={s.count}>{total} artikel</span>
@@ -309,7 +515,7 @@ export function PostListPage() {
                 </div>
               ) : (
                 <>
-                  <div className={s.tableWrap}>
+                  <div className={s.tableWrap} data-article-table>
                     <table className={s.table}>
                       <thead>
                         <tr>
@@ -327,9 +533,25 @@ export function PostListPage() {
                           const title = draft ? draft.title || "Tanpa judul" : post.title;
                           const slug = draft ? draft.slug : post.slug;
                           const category = draft ? draft.category : post.category;
+                          const currentCategoryId = draft ? draft.categoryId : post.categoryId;
+                          const selectedCategoryId = Object.prototype.hasOwnProperty.call(categoryOverrides, post.id)
+                            ? categoryOverrides[post.id]
+                            : currentCategoryId ?? "";
+                          const selectedCategoryName =
+                            categories?.find((item) => item.id === selectedCategoryId)?.name
+                            ?? (selectedCategoryId === currentCategoryId ? category?.name : null);
+                          const categoryOptions: CategoryOption[] = [
+                            { id: "", name: "Tanpa kategori" },
+                            ...(categories ?? []).map(({ id, name }) => ({ id, name })),
+                          ];
+                          if (category && !categoryOptions.some((option) => option.id === category.id)) {
+                            categoryOptions.push({ id: category.id, name: category.name });
+                          }
                           const featuredImage = draft ? draft.featuredImage : post.featuredImage;
                           const status = rowStatus(post, view);
                           const scheduledAt = draft?.scheduledAt;
+                          const savingCategory = savePostCategory.isPending
+                            && savePostCategory.variables?.id === post.id;
                           return (
                             <tr className={s.row} data-selected={selected.includes(post.id)} key={post.id}>
                               <td>
@@ -353,12 +575,25 @@ export function PostListPage() {
                                       {draft && post.status === "PUBLISHED" && <span className={s.categoryTag}>· Ada perubahan draf</span>}
                                     </div>
                                     <span className={s.mobileMeta}>
-                                      {[category?.name, status.label, draft?.updatedBy?.name ?? post.author?.name, formatTanggal(draft?.updatedAt ?? post.publishedAt ?? post.createdAt), scheduledAt ? `${formatJadwal(scheduledAt)} WIB` : null].filter(Boolean).join(" · ")}
+                                      {[selectedCategoryName, status.label, draft?.updatedBy?.name ?? post.author?.name, formatTanggal(draft?.updatedAt ?? post.publishedAt ?? post.createdAt), scheduledAt ? `${formatJadwal(scheduledAt)} WIB` : null].filter(Boolean).join(" · ")}
                                     </span>
                                   </div>
                                 </div>
                               </td>
-                              <td className={s.mutedCell}>{category?.name ?? "—"}</td>
+                              <td>
+                                {view === "TRASH" ? (
+                                  <span className={s.mutedCell}>{category?.name ?? "—"}</span>
+                                ) : (
+                                  <PostCategoryDropdown
+                                    options={categoryOptions}
+                                    selectedId={selectedCategoryId}
+                                    label={`Kategori untuk ${title}`}
+                                    disabled={!categories || (savePostCategory.isPending && !savingCategory)}
+                                    saving={savingCategory}
+                                    onSelect={(id) => { void updatePostCategory(post, id); }}
+                                  />
+                                )}
+                              </td>
                               <td>
                                 <span className={`${s.status} ${status.className}`}>
                                   <span className={s.statusDot} aria-hidden="true" />{status.label}

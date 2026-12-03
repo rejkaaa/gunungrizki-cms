@@ -1,9 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, TOKEN_KEY } from "@/lib/api";
+import {
+  api,
+  clearLegacyAuthTokens,
+  refreshAccessToken,
+  setAccessToken,
+} from "@/lib/api";
 
 type User = {
   id: string;
   name: string;
+  username: string;
   email: string;
   role: "ADMIN" | "EDITOR";
 };
@@ -11,9 +17,9 @@ type User = {
 type AuthContextValue = {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
   logout: () => void;
-  updateProfile: (patch: Pick<User, "name">) => void;
+  updateProfile: (patch: Pick<User, "name" | "username">) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -23,32 +29,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
+    let aktif = true;
+    clearLegacyAuthTokens();
 
-    if (!token) {
-      setLoading(false);
-      return;
-    }
+    refreshAccessToken()
+      .then(() => api.get<User>("/auth/me"))
+      .then((res) => {
+        if (aktif) setUser(res.data);
+      })
+      .catch(() => setAccessToken(null))
+      .finally(() => {
+        if (aktif) setLoading(false);
+      });
 
-    api
-      .get<User>("/auth/me")
-      .then((res) => setUser(res.data))
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
-      .finally(() => setLoading(false));
+    return () => {
+      aktif = false;
+    };
   }, []);
 
-  async function login(email: string, password: string) {
-    const res = await api.post("/auth/login", { email, password });
-    localStorage.setItem(TOKEN_KEY, res.data.accessToken);
+  async function login(username: string, password: string) {
+    const res = await api.post<{ accessToken: string; user: User }>(
+      "/auth/login",
+      { username, password },
+    );
+    clearLegacyAuthTokens();
+    setAccessToken(res.data.accessToken);
     setUser(res.data.user);
   }
 
   function logout() {
-    localStorage.removeItem(TOKEN_KEY);
+    void api.post("/auth/logout").catch(() => undefined);
+    setAccessToken(null);
+    clearLegacyAuthTokens();
     setUser(null);
   }
 
-  function updateProfile(patch: Pick<User, "name">) {
+  function updateProfile(patch: Pick<User, "name" | "username">) {
     setUser((current) => current ? { ...current, ...patch } : current);
   }
 

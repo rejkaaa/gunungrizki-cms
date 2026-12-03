@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   AlertCircle,
   CornerDownRight,
+  ExternalLink,
   FileText,
   FolderTree,
   GripVertical,
@@ -17,7 +18,9 @@ import {
   useDeletePage,
   useReorderPageMenuItems,
   type HeaderMenuPosition,
+  type ExternalMenuLinkSummary,
   type PageSummary,
+  useRemoveExternalMenuLink,
   useRemoveStaticMenuLink,
   useStaticMenuLinkCatalog,
   type StaticMenuLinkCatalogItem,
@@ -28,6 +31,7 @@ import { toast } from "sonner";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { MenuGroupDialog } from "./MenuGroupDialog";
 import { StaticMenuLinkDialog } from "./StaticMenuLinkDialog";
+import { ExternalMenuLinkDialog } from "./ExternalMenuLinkDialog";
 import styles from "./PageListPage.module.css";
 import {
   menuScopeForPage,
@@ -41,7 +45,12 @@ type StaticLinkRow = {
   group: PageSummary;
   link: StaticMenuLinkSummary;
 };
-type ListRow = PageRow | StaticLinkRow;
+type ExternalLinkRow = {
+  kind: "external-link";
+  group: PageSummary;
+  link: ExternalMenuLinkSummary;
+};
+type ListRow = PageRow | StaticLinkRow | ExternalLinkRow;
 type DropIndicator = { key: string; position: "before" | "after" | "inside" };
 
 const HEADER_POSITION_LABELS: Record<HeaderMenuPosition, string> = {
@@ -64,6 +73,7 @@ export function PageListPage() {
   const deletePage = useDeletePage();
   const reorderPageMenuItems = useReorderPageMenuItems();
   const removeStaticLink = useRemoveStaticMenuLink();
+  const removeExternalLink = useRemoveExternalMenuLink();
   const {
     data: staticLinkCatalog = [],
     isLoading: isLoadingStaticLinks,
@@ -74,6 +84,11 @@ export function PageListPage() {
     headerPosition: HeaderMenuPosition | null;
     order: number;
     link?: StaticMenuLinkCatalogItem;
+  } | null>(null);
+  const [externalMenuLinkDialog, setExternalMenuLinkDialog] = useState<{
+    group: PageSummary;
+    order: number;
+    link?: ExternalMenuLinkSummary;
   } | null>(null);
   const [menuGroupDialog, setMenuGroupDialog] = useState<{
     group?: PageSummary;
@@ -178,6 +193,7 @@ export function PageListPage() {
   function handleStaticChildDragOver(
     event: DragEvent<HTMLTableRowElement>,
     linkId: string,
+    linkKind: "static" | "external" = "static",
   ) {
     if (!getDraggedPage()?.parentId) {
       setDropIndicator(null);
@@ -187,7 +203,7 @@ export function PageListPage() {
     event.dataTransfer.dropEffect = "move";
     const rect = event.currentTarget.getBoundingClientRect();
     setDropIndicator({
-      key: `static-child:${linkId}`,
+      key: `${linkKind}-child:${linkId}`,
       position: event.clientY < rect.top + rect.height / 2 ? "before" : "after",
     });
   }
@@ -281,6 +297,25 @@ export function PageListPage() {
     );
   }
 
+  function handleExternalChildDrop(
+    event: DragEvent<HTMLTableRowElement>,
+    groupId: string,
+    link: ExternalMenuLinkSummary,
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    const dragged = getDraggedPage();
+    if (!dragged?.parentId) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const side = event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    void persistMenuMove(
+      dragged,
+      { kind: "children", parentId: groupId },
+      `EXTERNAL_LINK:${link.id}`,
+      side,
+    );
+  }
+
   function handleStaticRootDrop(
     event: DragEvent<HTMLTableRowElement>,
     link: StaticMenuLinkCatalogItem,
@@ -325,9 +360,10 @@ export function PageListPage() {
   async function handleDelete(page: PageSummary) {
     const jumlahAnak = page.children?.length ?? 0;
     const jumlahLinkStatis = page.staticLinks?.length ?? 0;
+    const jumlahTautanEksternal = page.externalLinks?.length ?? 0;
 
-    if (page.isMenuGroup && (jumlahAnak > 0 || jumlahLinkStatis > 0)) {
-      toast.error("Pindahkan semua sub-halaman dan link statis sebelum menghapus grup menu.");
+    if (page.isMenuGroup && (jumlahAnak > 0 || jumlahLinkStatis > 0 || jumlahTautanEksternal > 0)) {
+      toast.error("Pindahkan semua sub-halaman dan tautan sebelum menghapus grup menu.");
       return;
     }
 
@@ -366,9 +402,25 @@ export function PageListPage() {
     }
   }
 
+  async function handleRemoveExternalLink(group: PageSummary, link: ExternalMenuLinkSummary) {
+    const setuju = await confirm({
+      judul: "Hapus tautan eksternal",
+      pesan: `"${link.label}" akan dihapus dari grup ${group.title}.`,
+      teksSetuju: "Hapus tautan",
+      berbahaya: true,
+    });
+    if (!setuju) return;
+    try {
+      const res = await removeExternalLink.mutateAsync({ groupId: group.id, linkId: link.id });
+      toast.success(res.data.message);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
+  }
+
   const totalPages =
     pages?.reduce(
-      (total, page) => total + 1 + (page.children?.length ?? 0) + (page.staticLinks?.length ?? 0),
+      (total, page) => total + 1 + (page.children?.length ?? 0) + (page.staticLinks?.length ?? 0) + (page.externalLinks?.length ?? 0),
       0,
     ) ?? 0;
   const totalItems = totalPages + rootStaticLinks.length;
@@ -378,7 +430,7 @@ export function PageListPage() {
         total +
         Number(page.status === "PUBLISHED") +
         (page.children?.filter((child) => child.status === "PUBLISHED").length ?? 0) +
-        (page.status === "PUBLISHED" ? (page.staticLinks?.length ?? 0) : 0),
+        (page.status === "PUBLISHED" ? (page.staticLinks?.length ?? 0) + (page.externalLinks?.length ?? 0) : 0),
       0,
     ) ?? 0;
   const publishedItems = publishedPages + rootStaticLinks.length;
@@ -388,6 +440,7 @@ export function PageListPage() {
     const children: ListRow[] = [
       ...(page.children ?? []).map((child): PageRow => ({ kind: "page", page: child, isChild: true })),
       ...(page.staticLinks ?? []).map((link): StaticLinkRow => ({ kind: "static-link", group: page, link })),
+      ...(page.externalLinks ?? []).map((link): ExternalLinkRow => ({ kind: "external-link", group: page, link })),
     ];
     children.sort((a, b) => {
       const orderA = a.kind === "page" ? a.page.order : a.link.order;
@@ -403,8 +456,18 @@ export function PageListPage() {
     const orders = [
       ...(group.children ?? []).map((child) => child.order),
       ...(group.staticLinks ?? []).map((link) => link.order),
+      ...(group.externalLinks ?? []).map((link) => link.order),
     ];
     setStaticLinkDialog({ groupId: group.id, headerPosition: null, order: Math.max(0, ...orders) + 1 });
+  }
+
+  function openNewExternalLink(group: PageSummary) {
+    const orders = [
+      ...(group.children ?? []).map((child) => child.order),
+      ...(group.staticLinks ?? []).map((link) => link.order),
+      ...(group.externalLinks ?? []).map((link) => link.order),
+    ];
+    setExternalMenuLinkDialog({ group, order: Math.max(0, ...orders) + 1 });
   }
 
   return (
@@ -542,9 +605,13 @@ export function PageListPage() {
                             {row.page.isMenuGroup && <small className="pages-index-kind">Grup menu</small>}
                           </p>
                           <span>{row.page.isMenuGroup ? "Tanpa URL" : `/${row.page.slug}`}</span>
-                          {row.page.isMenuGroup && ((row.page.children?.length ?? 0) > 0 || (row.page.staticLinks?.length ?? 0) > 0) && (
+                          {row.page.isMenuGroup && (
+                            (row.page.children?.length ?? 0) > 0 ||
+                            (row.page.staticLinks?.length ?? 0) > 0 ||
+                            (row.page.externalLinks?.length ?? 0) > 0
+                          ) && (
                             <small className="pages-index-delete-note">
-                              Pindahkan sub-halaman dan link statis sebelum menghapus grup
+                              Pindahkan semua child sebelum menghapus grup
                             </small>
                           )}
                         </div>
@@ -586,6 +653,17 @@ export function PageListPage() {
                             <Link2 size={16} aria-hidden="true" />
                           </button>
                         )}
+                        {row.page.isMenuGroup && (
+                          <button
+                            type="button"
+                            onClick={() => openNewExternalLink(row.page)}
+                            className="pages-index-action"
+                            aria-label={`Tambah tautan eksternal ke grup ${row.page.title}`}
+                            title="Tambah tautan eksternal"
+                          >
+                            <ExternalLink size={16} aria-hidden="true" />
+                          </button>
+                        )}
                         {row.page.isMenuGroup ? (
                           <button
                             type="button"
@@ -608,7 +686,9 @@ export function PageListPage() {
                         )}
                         {(() => {
                           const groupHasChildren = row.page.isMenuGroup &&
-                            ((row.page.children?.length ?? 0) > 0 || (row.page.staticLinks?.length ?? 0) > 0);
+                            ((row.page.children?.length ?? 0) > 0 ||
+                              (row.page.staticLinks?.length ?? 0) > 0 ||
+                              (row.page.externalLinks?.length ?? 0) > 0);
                           return (
                         <button
                           type="button"
@@ -631,7 +711,7 @@ export function PageListPage() {
                       </div>
                     </td>
                   </tr>
-                ) : (
+                ) : row.kind === "static-link" ? (
                   <tr
                     key={`static-${row.link.id}`}
                     className={`pages-index-row is-child ${dropIndicator?.key === `static-child:${row.link.id}` ? `is-drop-${dropIndicator.position}` : ""}`}
@@ -673,6 +753,56 @@ export function PageListPage() {
                           className="pages-index-action is-delete"
                           aria-label={`Lepas link statis ${row.link.label} dari ${row.group.title}`}
                           title="Lepas dan kembalikan ke menu asal"
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  <tr
+                    key={`external-${row.link.id}`}
+                    className={`pages-index-row is-child ${dropIndicator?.key === `external-child:${row.link.id}` ? `is-drop-${dropIndicator.position}` : ""}`}
+                    onDragOver={(event) => handleStaticChildDragOver(event, row.link.id, "external")}
+                    onDrop={(event) => handleExternalChildDrop(event, row.group.id, row.link)}
+                  >
+                    <td>
+                      <div className="pages-index-page-title">
+                        <CornerDownRight size={15} aria-hidden="true" />
+                        <span className="pages-index-item-icon is-link" aria-hidden="true">
+                          <ExternalLink size={14} />
+                        </span>
+                        <div>
+                          <p>{row.link.label}<small className="pages-index-kind">Tautan eksternal</small></p>
+                          <span>{row.link.href}</span>
+                          <small className="pages-index-delete-note">Dibuka di tab baru · di dalam {row.group.title}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`pages-index-status ${row.group.status === "PUBLISHED" ? "is-published" : "is-draft"}`}>
+                        <i />{row.group.status === "PUBLISHED" ? "Mengikuti grup · Terbit" : "Mengikuti grup · Draf"}
+                      </span>
+                    </td>
+                    <td className="pages-index-order">{row.link.order}</td>
+                    <td>
+                      <div className="pages-index-actions">
+                        <button
+                          type="button"
+                          onClick={() => setExternalMenuLinkDialog({ group: row.group, order: row.link.order, link: row.link })}
+                          className="pages-index-action"
+                          aria-label={`Ubah tautan eksternal ${row.link.label}`}
+                          title="Ubah judul, URL, atau urutan"
+                        >
+                          <Pencil size={16} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveExternalLink(row.group, row.link)}
+                          disabled={removeExternalLink.isPending}
+                          className="pages-index-action is-delete"
+                          aria-label={`Hapus tautan eksternal ${row.link.label}`}
+                          title="Hapus tautan eksternal"
                         >
                           <Trash2 size={16} aria-hidden="true" />
                         </button>
@@ -747,6 +877,15 @@ export function PageListPage() {
           initialOrder={staticLinkDialog.order}
           link={staticLinkDialog.link}
           onClose={() => setStaticLinkDialog(null)}
+        />
+      )}
+      {externalMenuLinkDialog && (
+        <ExternalMenuLinkDialog
+          key={externalMenuLinkDialog.link?.id ?? `new-${externalMenuLinkDialog.group.id}`}
+          group={externalMenuLinkDialog.group}
+          link={externalMenuLinkDialog.link}
+          initialOrder={externalMenuLinkDialog.order}
+          onClose={() => setExternalMenuLinkDialog(null)}
         />
       )}
       {menuGroupDialog && (

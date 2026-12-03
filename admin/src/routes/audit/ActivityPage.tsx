@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useState } from "react";
 import { Download } from "lucide-react";
 import {
@@ -152,7 +153,7 @@ export function ActivityPage() {
 
         <section className={styles.directory} aria-label="Daftar aktivitas">
           <div className={styles.toolbar}>
-            <select
+            <SelectControl
               aria-label="Saring berdasarkan objek"
               value={entity}
               onChange={(event) => {
@@ -167,8 +168,8 @@ export function ActivityPage() {
                   {label}
                 </option>
               ))}
-            </select>
-            <select
+            </SelectControl>
+            <SelectControl
               aria-label="Saring berdasarkan aksi"
               value={action}
               onChange={(event) => {
@@ -183,7 +184,7 @@ export function ActivityPage() {
                   {label}
                 </option>
               ))}
-            </select>
+            </SelectControl>
             {(entity || action) && (
               <button
                 type="button"

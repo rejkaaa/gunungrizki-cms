@@ -1,3 +1,4 @@
+import { SelectControl } from "@/components/ui/SelectControl";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -246,7 +247,7 @@ export function ProductListPage() {
           <div className={s.toolbarEnd}>
             <label className={s.statusFilter}>
               <span>Status</span>
-              <select
+              <SelectControl
                 value={status}
                 onChange={(event) => setStatus(event.target.value as StatusFilter)}
                 aria-label="Filter status produk"
@@ -254,7 +255,7 @@ export function ProductListPage() {
                 <option value="ALL">Semua</option>
                 <option value="PUBLISHED">Terbit</option>
                 <option value="DRAFT">Draf</option>
-              </select>
+              </SelectControl>
             </label>
             <span className={s.resultCount} aria-live="polite">
               {filteredProducts.length} dari {products?.length ?? 0} produk

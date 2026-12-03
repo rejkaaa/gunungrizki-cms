@@ -1,4 +1,7 @@
 import { mediaUrl, type Post } from "@/lib/api";
+import { AWARDS_CATEGORY_SLUG } from "./article-constants";
+
+export { AWARDS_CATEGORY_SLUG } from "./article-constants";
 
 export type ArticleCard = {
   slug: string;
@@ -16,7 +19,6 @@ export type ArticleCard = {
 
 /** Kategori CMS yang dianggap event (tidak peka huruf besar/kecil). */
 export const EVENT_CATEGORY = "event";
-export const AWARDS_CATEGORY_SLUG = "penghargaan";
 
 const fmt = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",

@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Media } from "@/features/posts/usePosts";
-import type { PageLayoutData } from "./page-layout";
+import type {
+  HydratedPageLayoutData,
+  PersistedPageLayoutData,
+} from "./page-layout";
 
 export type HeaderMenuPosition =
   | "BEFORE_PROFILE"
@@ -38,6 +41,14 @@ export type StaticMenuLinkSummary = StaticMenuLinkCatalogItem & {
   order: number;
 };
 
+export type ExternalMenuLinkSummary = {
+  id: string;
+  label: string;
+  href: string;
+  order: number;
+  groupId: string;
+};
+
 export type PageSummary = {
   id: string;
   title: string;
@@ -50,11 +61,12 @@ export type PageSummary = {
   updatedAt: string;
   children?: PageSummary[];
   staticLinks?: StaticMenuLinkSummary[];
+  externalLinks?: ExternalMenuLinkSummary[];
 };
 
 export type PageDetail = PageSummary & {
   content: string;
-  layoutData: PageLayoutData | null;
+  layoutData: HydratedPageLayoutData | null;
   metaTitle: string | null;
   metaDescription: string | null;
   featuredImage: Media | null;
@@ -63,7 +75,7 @@ export type PageDetail = PageSummary & {
 export type PagePayload = {
   title: string;
   content?: string;
-  layoutData?: PageLayoutData;
+  layoutData?: PersistedPageLayoutData;
   slug?: string;
   status?: "DRAFT" | "PUBLISHED";
   isMenuGroup?: boolean;
@@ -77,7 +89,8 @@ export type PagePayload = {
 
 export type PageMenuOrderUpdate =
   | { kind: "PAGE"; id: string; order: number; parentId: string | null }
-  | { kind: "STATIC_LINK"; id: string; order: number };
+  | { kind: "STATIC_LINK"; id: string; order: number }
+  | { kind: "EXTERNAL_LINK"; id: string; order: number };
 
 export function usePages() {
   return useQuery({
@@ -198,6 +211,43 @@ export function useRemoveStaticMenuLink() {
   return useMutation({
     mutationFn: ({ groupId, linkId }: { groupId: string; linkId: string }) =>
       api.delete(`/pages/${groupId}/static-links/${linkId}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pages"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+}
+
+export function useSaveExternalMenuLink() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      groupId: string;
+      id?: string;
+      label: string;
+      href: string;
+      order: number;
+    }) => {
+      const { groupId, id, ...payload } = input;
+      const res = id
+        ? await api.patch(`/pages/${groupId}/external-links/${id}`, payload)
+        : await api.post(`/pages/${groupId}/external-links`, payload);
+      return res.data as ExternalMenuLinkSummary;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pages"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+}
+
+export function useRemoveExternalMenuLink() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ groupId, linkId }: { groupId: string; linkId: string }) =>
+      api.delete(`/pages/${groupId}/external-links/${linkId}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pages"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });

@@ -1,0 +1,306 @@
+.root {
+  --ch-ink: var(--page-ink, #1b2a22);
+  --ch-muted: var(--page-muted, #4a5a50);
+  --ch-surface: var(--page-surface, #fff);
+  --ch-line: var(--page-line, rgba(27, 42, 34, 0.16));
+  --ch-accent: #f48121;
+  --ch-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  container-type: inline-size;
+  container-name: ch;
+  position: relative;
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: var(--rz-gutter, 1.25rem);
+  color: var(--ch-ink);
+  font-family: inherit;
+  line-height: 1.55;
+}
+.root,
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+.root :focus-visible {
+  outline: 2px solid var(--ch-accent);
+  outline-offset: 2px;
+}
+
+/* ---- kepala ---- */
+.head {
+  display: grid;
+  gap: 1.25rem 4rem;
+  align-items: end;
+  padding-bottom: 1rem;
+}
+.title {
+  margin: 0;
+  font-size: clamp(2.2rem, 9cqi, 3.6rem);
+  font-weight: 700;
+  font-stretch: 108%;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.lead {
+  max-width: 30rem;
+  color: var(--ch-muted);
+  font-size: 1.1rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.lead p {
+  margin: 0 0 0.8rem;
+}
+.lead p:last-child {
+  margin-bottom: 0;
+}
+@container ch (min-width: 56rem) {
+  .head {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}
+
+/* ---- panggung: progres + daftar + indeks tahun ---- */
+.stage {
+  position: relative;
+}
+.bar {
+  position: sticky;
+  top: var(--page-sticky-offset, 0px);
+  z-index: 3;
+  height: 3px;
+  margin-bottom: -3px;
+  pointer-events: none;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--ch-accent);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- satu tonggak ---- */
+.item {
+  --c: #34190f;
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+  justify-items: start;
+  padding: 4rem 0 3rem;
+  overflow: hidden;
+  isolation: isolate;
+}
+.bigYear {
+  position: relative;
+  z-index: -1;
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0 0 calc(-1 * clamp(3rem, 9cqi, 7rem));
+  transform: translateY(var(--yy, 0));
+  color: color-mix(in srgb, var(--c) 14%, color-mix(in srgb, var(--ch-ink) 5%, var(--ch-surface)));
+  font-size: clamp(6.5rem, 24cqi, 17rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+  line-height: 0.85;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.shape {
+  position: relative;
+  width: min(100%, 20rem);
+  margin: 0;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--c);
+  transform: translateY(var(--sy, 0));
+}
+.arch {
+  border-radius: 999px 999px 28px 28px;
+}
+.circle {
+  border-radius: 50%;
+  aspect-ratio: 1;
+}
+.round {
+  border-radius: 36px;
+  aspect-ratio: 1;
+}
+.pill {
+  border-radius: 999px;
+  aspect-ratio: 3 / 4;
+}
+.img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.text {
+  min-width: 0;
+  max-width: 30rem;
+  padding-top: clamp(3rem, 9cqi, 7rem);
+}
+.no {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.entryTitle {
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.9rem, 6cqi, 3.1rem);
+  font-weight: 700;
+  font-stretch: 104%;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.body {
+  max-width: 34rem;
+  margin-top: 1rem;
+  font-size: 1.12rem;
+  line-height: 1.7;
+}
+.body p {
+  margin: 0.8rem 0;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.body p:first-child {
+  margin-top: 0;
+}
+
+@container ch (min-width: 52rem) {
+  .item {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 4rem;
+    row-gap: 0;
+    justify-items: center;
+  }
+  .item .shape {
+    width: min(100%, 24rem);
+    justify-self: end;
+  }
+  .item .text {
+    justify-self: start;
+  }
+  .right .bigYear {
+    justify-self: end;
+  }
+  .right .shape {
+    order: 2;
+    justify-self: start;
+  }
+  .right .text {
+    order: 1;
+    justify-self: end;
+  }
+}
+
+/* ---- indeks tahun: hanya di kontainer lebar ---- */
+.index {
+  display: none;
+}
+@container ch (min-width: 62rem) {
+  .index {
+    position: fixed;
+    z-index: 10;
+    top: 27vh;
+    right: clamp(1.5rem, 2.3vw, 2.75rem);
+    display: grid;
+    justify-items: end;
+    gap: 0.15rem;
+    padding: 0.4rem 0;
+    transition: opacity 0.3s;
+  }
+  .indexOff {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .indexButton {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.7rem;
+    height: 1.55rem;
+    padding: 0 0.1rem;
+    border: 0;
+    background: none;
+    color: var(--ch-muted);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .indexButton span {
+    flex: 0 0 auto;
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(8px);
+    transition: opacity 0.3s, transform 0.45s var(--ch-ease);
+  }
+  .indexButton::after {
+    content: "";
+    width: 12px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.45;
+    transition: width 0.45s var(--ch-ease), opacity 0.3s, background-color 0.3s;
+  }
+  .index:hover .indexButton span,
+  .index:focus-within .indexButton span,
+  .indexButton[aria-current] span {
+    opacity: 1;
+    transform: none;
+  }
+  .indexButton:hover {
+    color: var(--ch-ink);
+  }
+  .indexButton:hover::after {
+    width: 22px;
+    opacity: 1;
+  }
+  .indexButton[aria-current] {
+    color: var(--ch-ink);
+  }
+  .indexButton[aria-current] span {
+    font-weight: 700;
+  }
+  .indexButton[aria-current]::after {
+    width: 32px;
+    opacity: 1;
+    background: var(--ch-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bigYear,
+  .shape {
+    transform: none;
+  }
+  .index,
+  .indexButton span,
+  .indexButton::after {
+    transition: none;
+  }
+}

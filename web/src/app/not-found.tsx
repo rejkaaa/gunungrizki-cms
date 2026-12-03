@@ -4,7 +4,7 @@ import { FileQuestion } from "lucide-react";
 export default function NotFound() {
   return (
     <div className="editorial-shell max-w-2xl py-28 text-center">
-      <FileQuestion size={34} strokeWidth={1.4} className="mx-auto mb-6 text-oranye-tombol" />
+      <FileQuestion size={34} strokeWidth={1.8} className="mx-auto mb-6 text-oranye-tombol" />
 
       <h1 className="font-serif text-4xl font-medium tracking-[-0.04em] text-basalt sm:text-5xl">
         Halaman tidak ditemukan

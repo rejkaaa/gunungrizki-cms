@@ -11,8 +11,8 @@ import {
 } from 'class-validator';
 
 export class ReorderMenuItemDto {
-  @IsIn(['PAGE', 'STATIC_LINK'])
-  kind!: 'PAGE' | 'STATIC_LINK';
+  @IsIn(['PAGE', 'STATIC_LINK', 'EXTERNAL_LINK'])
+  kind!: 'PAGE' | 'STATIC_LINK' | 'EXTERNAL_LINK';
 
   @IsUUID()
   id!: string;
