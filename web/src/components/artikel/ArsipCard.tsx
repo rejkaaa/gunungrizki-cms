@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ArticleArt from "../illustrations/ArticleArt";
 import { mediaUrl, type Post } from "../../lib/api";
+import { categoriesOfPost } from "../../lib/article-data";
 import s from "./Arsip.module.css";
 
 export type CardVariant = "f" | "s" | "w" | "g";
@@ -41,6 +42,7 @@ export default function ArsipCard({ post, variant, index }: { post: Post; varian
 
   const go = (d: number) => setI((v) => (v + d + media.length) % media.length);
   const showText = variant === "f" || variant === "w";
+  const categories = categoriesOfPost(post);
 
   return (
     <article
@@ -82,7 +84,7 @@ export default function ArsipCard({ post, variant, index }: { post: Post; varian
       </div>
       <div className={s.body}>
         <div className={s.meta}>
-          {post.category ? <b>{post.category.name}</b> : null}
+          {categories.map((category) => <b key={category.id}>{category.name}</b>)}
           {post.publishedAt ? <time dateTime={post.publishedAt}>{fmtDate(post.publishedAt)}</time> : null}
         </div>
         <h3>

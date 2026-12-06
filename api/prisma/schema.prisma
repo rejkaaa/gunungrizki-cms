@@ -39,6 +39,26 @@ enum ProductType {
   KREDIT
 }
 
+// Metode hitung kalkulator per produk. Kosong = tanpa kalkulator.
+enum ProductCalcMethod {
+  TABUNGAN_MAJEMUK
+  DEPOSITO_SEDERHANA
+  KREDIT_FLAT
+  KREDIT_ANUITAS
+  KREDIT_FLAT_ANUITAS // nasabah boleh memilih salah satu
+}
+
+enum ProductRateUnit {
+  PER_TAHUN
+  PER_BULAN
+}
+
+// Isi tabel tingkat bunga: per tenor (fromValue = bulan) atau per saldo (fromValue..toValue = rupiah).
+enum ProductRateKind {
+  TENOR
+  SALDO
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -81,7 +101,7 @@ model Post {
   excerpt      String?
   content      String     @db.Text
   status       PostStatus @default(DRAFT)
-  publishedAt  DateTime?
+  publishedAt  DateTime? // Tanggal terbit pertama; jangan diganti saat artikel diterbitkan ulang.
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   previewToken String?    @unique
@@ -106,8 +126,7 @@ model Post {
   revisions PostRevision[]
   workingDraft PostWorkingDraft?
 
-  categoryId String?
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categories Category[] @relation("PostCategories")
 
   @@index([status, publishedAt, deletedAt])
   @@map("posts")
@@ -176,8 +195,7 @@ model PostWorkingDraft {
   updatedBy   User? @relation("PostDraftUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   post        Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
 
-  categoryId String?
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categories Category[] @relation("PostWorkingDraftCategories")
 
   featuredImageId String?
   featuredImage   Media? @relation("PostDraftFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
@@ -319,8 +337,24 @@ model Product {
   tenorMonthsMin  Int?
   tenorMonthsMax  Int?
 
+  // Kalkulator per produk (semua opsional; kalkulator aktif hanya bila calcMethod terisi dan lolos validasi)
+  calcMethod      ProductCalcMethod?
+  rateUnit        ProductRateUnit?
+  rateKind        ProductRateKind?
+  amountMax       Decimal? @db.Decimal(15, 2)
+  amountStep      Decimal? @db.Decimal(15, 2)
+  amountDefault   Decimal? @db.Decimal(15, 2)
+  monthlyMin      Decimal? @db.Decimal(15, 2)
+  monthlyStep     Decimal? @db.Decimal(15, 2)
+  taxRate         Decimal? @db.Decimal(5, 2)
+  taxThreshold    Decimal? @db.Decimal(15, 2)
+  provisionRate   Decimal? @db.Decimal(5, 2)
+  insuranceRate   Decimal? @db.Decimal(5, 2)
+
   requirements ProductRequirement[]
   benefits     ProductBenefit[]
+  specs        ProductSpec[]
+  rates        ProductRate[]
 
   @@index([categoryId, order])
   @@map("products")
@@ -367,6 +401,33 @@ model ProductBenefit {
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("product_benefits")
+}
+
+model ProductSpec {
+  id    String @id @default(uuid())
+  label String
+  value String
+  order Int    @default(0)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, order])
+  @@map("product_specs")
+}
+
+model ProductRate {
+  id        String   @id @default(uuid())
+  fromValue Decimal  @db.Decimal(15, 2)
+  toValue   Decimal? @db.Decimal(15, 2)
+  rate      Decimal  @db.Decimal(5, 2)
+  order     Int      @default(0)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, order])
+  @@map("product_rates")
 }
 
 model Document {
@@ -471,8 +532,8 @@ model Category {
 
   createdAt DateTime @default(now())
 
-  posts Post[]
-  postWorkingDrafts PostWorkingDraft[]
+  posts Post[] @relation("PostCategories")
+  postWorkingDrafts PostWorkingDraft[] @relation("PostWorkingDraftCategories")
 
   @@map("categories")
 }

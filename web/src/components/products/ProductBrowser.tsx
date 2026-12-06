@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import ContourArt from "@/components/illustrations/ContourArt";
 import ProductCalc from "./ProductCalc";
 import { waLink } from "@/lib/kontak";
+import { angkaBesar, barisSpesifikasi, type BarisBunga, type SatuanBunga } from "@/lib/produk-tampil";
 import s from "./Produk.module.css";
 
 export type ProductView = {
@@ -21,21 +22,19 @@ export type ProductView = {
   adminFee: string | null;
   tenorMin: number | null;
   tenorMax: number | null;
+  amountMax?: string | null;
+  rateUnit?: SatuanBunga;
+  rateKind?: "TENOR" | "SALDO" | null;
+  rates?: BarisBunga[];
+  specs?: { label: string; value: string }[];
   benefits: string[];
   requirements: string[];
 };
 
 type Props = { products: ProductView[]; type: "TABUNGAN" | "DEPOSITO" | "KREDIT"; phase: number };
 
-const formatRate = (rate: string) => {
-  const value = rate.trim();
-  return /^\d+(?:[.,]\d+)?$/.test(value) ? `${value}%` : value;
-};
-
-const shortRate = (p: ProductView) => {
-  const rate = p.interestRate?.trim();
-  return rate && rate.length <= 12 ? formatRate(rate) : null;
-};
+const angkaProduk = (p: ProductView, type: Props["type"]) =>
+  angkaBesar({ tipe: type, interestRate: p.interestRate, rateUnit: p.rateUnit, rates: p.rates });
 
 /** Daftar produk (pemilih) di kiri dan panel produk terpilih di kanan. */
 export default function ProductBrowser({ products, type, phase }: Props) {
@@ -72,17 +71,21 @@ export default function ProductBrowser({ products, type, phase }: Props) {
   };
 
   const p = products[at];
-  const specs: [string, string][] = [];
-  if (p.interestRate) specs.push(["Suku bunga", formatRate(p.interestRate)]);
-  if (p.interestNote) specs.push(["Catatan bunga", p.interestNote]);
-  if (p.minimumAmount) specs.push([type === "KREDIT" ? "Plafon minimum" : "Setoran minimum", p.minimumAmount]);
-  if (p.adminFee) specs.push(["Biaya administrasi", p.adminFee]);
-  if (p.tenorMin != null || p.tenorMax != null) {
-    const t = p.tenorMin != null && p.tenorMax != null && p.tenorMin !== p.tenorMax ? `${p.tenorMin}–${p.tenorMax} bulan` : `${p.tenorMin ?? p.tenorMax} bulan`;
-    specs.push(["Jangka waktu", t]);
-  }
+  const specs = barisSpesifikasi({
+    tipe: type,
+    interestNote: p.interestNote,
+    minimumAmount: p.minimumAmount,
+    amountMax: p.amountMax,
+    adminFee: p.adminFee,
+    tenorMin: p.tenorMin,
+    tenorMax: p.tenorMax,
+    rateUnit: p.rateUnit,
+    rateKind: p.rateKind,
+    rates: p.rates,
+    specs: p.specs,
+  });
   const tags = p.benefits.filter((b) => b.length <= 40).slice(0, 3);
-  const fig = shortRate(p);
+  const fig = angkaProduk(p, type);
 
   return (
     <div className={`${s.cb} ${s["c-top"]}`} id="daftar-produk">
@@ -110,7 +113,7 @@ export default function ProductBrowser({ products, type, phase }: Props) {
             <span>
               <span className={s["cb-in"]}>{x.name}</span>
             </span>
-            {shortRate(x) ? <span className={s["cb-if"]}>{shortRate(x)}</span> : null}
+            {angkaProduk(x, type) ? <span className={s["cb-if"]}>{angkaProduk(x, type)!.nilai}</span> : null}
           </button>
         ))}
       </div>
@@ -139,8 +142,8 @@ export default function ProductBrowser({ products, type, phase }: Props) {
             </div>
             {fig ? (
               <div className={s["cb-fig"]}>
-                <b>{fig}</b>
-                <small>suku bunga</small>
+                <b>{fig.nilai}</b>
+                <small>{fig.label}</small>
               </div>
             ) : null}
           </div>

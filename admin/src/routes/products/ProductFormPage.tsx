@@ -34,6 +34,13 @@ import {
   type DraftTersimpan,
 } from "@/hooks/useAutosave";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
+import {
+  extraDariProduk,
+  extraKePayload,
+  extraKosong,
+  type ProductExtraForm,
+} from "@/features/products/productExtra";
+import { ProductCalculatorPanel, ProductSpecsPanel } from "./ProductExtraPanels";
 import s from "./ProductFormPage.module.css";
 
 function formatRupiah(nilai: string) {
@@ -59,6 +66,8 @@ type ProductFormDraft = {
   tenorMonthsMax: string;
   requirements: string[];
   benefits: string[];
+  /** Spesifikasi bebas dan pengaturan kalkulator. Draf lama tidak memilikinya. */
+  extra?: ProductExtraForm;
   /** Used to restore drafts saved before product categories became dynamic. */
   type?: ProductCategorySpecialType;
 };
@@ -101,6 +110,7 @@ export function ProductFormPage() {
   const [tenorMonthsMax, setTenorMonthsMax] = useState("");
   const [requirements, setRequirements] = useState<string[]>([]);
   const [benefits, setBenefits] = useState<string[]>([]);
+  const [extra, setExtra] = useState<ProductExtraForm>(extraKosong);
   const sudahDisimpan = useRef(false);
   const snapshotAwalForm = useRef<string | null>(null);
   const [adaPerubahan, setAdaPerubahan] = useState(false);
@@ -137,6 +147,7 @@ export function ProductFormPage() {
       tenorMonthsMax: product.tenorMonthsMax?.toString() ?? "",
       requirements: product.requirements?.map((item) => item.text) ?? [],
       benefits: product.benefits?.map((item) => item.text) ?? [],
+      extra: extraDariProduk(product),
     });
 
     setCategoryId(product.categoryId);
@@ -155,8 +166,12 @@ export function ProductFormPage() {
     setTenorMonthsMax(product.tenorMonthsMax?.toString() ?? "");
     setRequirements(product.requirements?.map((item) => item.text) ?? []);
     setBenefits(product.benefits?.map((item) => item.text) ?? []);
+    setExtra(extraDariProduk(product));
     setFormReady(true);
   }, [product]);
+
+  const categoryType: ProductCategorySpecialType | null =
+    categories?.find((category) => category.id === categoryIdForForm)?.specialType ?? null;
 
   async function save(status: "DRAFT" | "PUBLISHED") {
     if (!categoryIdForForm) {
@@ -181,6 +196,7 @@ export function ProductFormPage() {
       tenorMonthsMax: tenorMonthsMax ? Number(tenorMonthsMax) : null,
       requirements,
       benefits,
+      ...extraKePayload(extra, categoryType),
     };
 
     try {
@@ -220,6 +236,7 @@ export function ProductFormPage() {
       tenorMonthsMax,
       requirements,
       benefits,
+      extra,
     }),
     [
       categoryIdForForm,
@@ -238,6 +255,7 @@ export function ProductFormPage() {
       tenorMonthsMax,
       requirements,
       benefits,
+      extra,
     ],
   );
 
@@ -297,6 +315,7 @@ export function ProductFormPage() {
     setTenorMonthsMax(d.tenorMonthsMax ?? "");
     setRequirements(d.requirements ?? []);
     setBenefits(d.benefits ?? []);
+    setExtra(d.extra ?? extraKosong());
     setTawaranDraft(null);
     toast.info("Draf dipulihkan");
   }
@@ -581,11 +600,28 @@ export function ProductFormPage() {
               </div>
             </section>
 
+            <ProductSpecsPanel
+              specs={extra.specs}
+              onChange={(specs) => setExtra((prev) => ({ ...prev, specs }))}
+            />
+
+            <ProductCalculatorPanel
+              extra={extra}
+              onChange={(bagian) => setExtra((prev) => ({ ...prev, ...bagian }))}
+              categoryType={categoryType}
+              interestRate={interestRate}
+              minimumAmount={minimumAmount}
+              tenorMonthsMin={tenorMonthsMin}
+              tenorMonthsMax={tenorMonthsMax}
+            />
+
             <section className={s.panel} aria-labelledby="product-description-heading">
               <header className={s.panelHeader}>
                 <div>
-                  <h2 id="product-description-heading" className={s.panelTitle}>Deskripsi lengkap</h2>
-                  <p className={s.panelDescription}>Susun penjelasan detail yang tampil di halaman produk.</p>
+                  <h2 id="product-description-heading" className={s.panelTitle}>Keterangan tambahan (opsional)</h2>
+                  <p className={s.panelDescription}>
+                    Penjelasan panjang yang tampil sebagai bagian &quot;Keterangan&quot; di halaman produk. Boleh dikosongkan.
+                  </p>
                 </div>
               </header>
               <div className={s.editorBody}>

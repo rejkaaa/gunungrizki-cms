@@ -6,18 +6,62 @@ import ArtikelCard from "@/components/artikel/ArtikelCard";
 import { ReadProgress, TocNav } from "@/components/artikel/ArtikelReader";
 import s from "@/components/artikel/ArtikelDetail.module.css";
 import { withHeadingIds } from "@/lib/artikel-toc";
-import { AWARDS_CATEGORY_SLUG } from "@/lib/article-data";
-import { mediaUrl, type Post } from "@/lib/api";
+import { AWARDS_CATEGORY_SLUG, categoriesOfPost } from "@/lib/article-data";
+import { mediaUrl, pagePdfAssetUrl, type Post } from "@/lib/api";
 
 type Props = {
   post: Post;
   relatedPosts?: Post[] | null;
   preview?: boolean;
   shareUrl?: string;
+  backHref?: string;
+  backLabel?: string;
 };
 
-export default function ArtikelDetailView({ post, relatedPosts, preview = false, shareUrl }: Props) {
-  const { html, headings } = withHeadingIds(post.content);
+function escapeHtmlAttribute(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;");
+}
+
+function renderArticlePdfEmbeds(html: string) {
+  const pdfParagraph = /<p>\s*(<a\b[^>]*>[\s\S]*?<\/a>)\s*<\/p>/gi;
+
+  return html.replace(pdfParagraph, (paragraph, anchor: string) => {
+    const match = /\bhref\s*=\s*(["'])\/page-assets\/pdf\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/preview\1/i.exec(anchor);
+    if (!match) return paragraph;
+
+    const assetId = match[2];
+    const previewUrl = escapeHtmlAttribute(pagePdfAssetUrl(assetId, "preview"));
+
+    return [
+      '<figure class="article-pdf-embed">',
+      `<iframe class="article-pdf-frame" src="${previewUrl}" title="Pratinjau dokumen PDF" loading="lazy"></iframe>`,
+      '</figure>',
+    ].join("");
+  });
+}
+
+export default function ArtikelDetailView({
+  post,
+  relatedPosts,
+  preview = false,
+  shareUrl,
+  backHref = "/artikel",
+  backLabel = "Semua artikel",
+}: Props) {
+  const { html: contentHtml, headings } = withHeadingIds(post.content);
+  const embeddedPdfHtml = renderArticlePdfEmbeds(contentHtml);
+  const html = embeddedPdfHtml.replace(
+    /href=(["'])\/page-assets\/pdf\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/(preview|download)\1/gi,
+    (_match, _quote: string, assetId: string, action: "preview" | "download") => {
+      const url = pagePdfAssetUrl(assetId, action).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      return `href="${url}"`;
+    },
+  );
+  const categories = categoriesOfPost(post);
+  const isSpecialAward = categories.some((category) => category.slug === AWARDS_CATEGORY_SLUG);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
   const url = shareUrl ?? `${siteUrl}/artikel/${post.slug}`;
 
@@ -34,8 +78,8 @@ export default function ArtikelDetailView({ post, relatedPosts, preview = false,
 
         <header className={`${s.band} ${post.featuredImage ? "" : s.noCover}`}>
           <div className={s.bi}>
-            <Link href="/artikel" className={s.back}>
-              ← Semua artikel
+            <Link href={backHref} className={s.back}>
+              ← {backLabel}
             </Link>
             <h1>{post.title}</h1>
           </div>
@@ -62,18 +106,16 @@ export default function ArtikelDetailView({ post, relatedPosts, preview = false,
             <div className={s.grid}>
               <aside className={s.side}>
                 <div className={s.meta}>
-                  {post.category ? (
-                    <Link
-                      href={
-                        post.category.slug === AWARDS_CATEGORY_SLUG
-                          ? "/penghargaan"
-                          : `/artikel/kategori/${post.category.slug}`
-                      }
-                      className={s.pill}
-                    >
-                      {post.category.name}
-                    </Link>
-                  ) : null}
+                  {categories.map((category) => {
+                    const href = category.slug === AWARDS_CATEGORY_SLUG
+                      ? "/penghargaan"
+                      : `/artikel/kategori/${category.slug}`;
+                    return isSpecialAward && category.slug !== AWARDS_CATEGORY_SLUG ? (
+                      <span key={category.id} className={s.pill}>{category.name}</span>
+                    ) : (
+                      <Link key={category.id} href={href} className={s.pill}>{category.name}</Link>
+                    );
+                  })}
                   {post.publishedAt && (
                     <time dateTime={post.publishedAt}>
                       {new Date(post.publishedAt).toLocaleDateString("id-ID", {

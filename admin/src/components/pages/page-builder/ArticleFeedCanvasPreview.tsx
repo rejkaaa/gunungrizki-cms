@@ -126,7 +126,7 @@ export function ArticleFeedCanvasPreview({
               <li key={post.id}>
                 <strong>{post.title}</strong>
                 <span>
-                  {[post.category?.name, formatDate(post.publishedAt)]
+                  {[post.categories?.map((category) => category.name).join(", ") || post.category?.name, formatDate(post.publishedAt)]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

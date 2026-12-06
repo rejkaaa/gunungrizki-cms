@@ -24,19 +24,22 @@ export function GalleryPicker({ value, onChange }: Props) {
   return (
     <>
       {value.length > 0 && (
-        <ul className="mb-3 space-y-2">
+        <ul className="mb-3 w-full min-w-0 max-w-full space-y-2">
           {value.map((media, i) => (
             <li
               key={media.id}
-              className="flex items-center gap-2 rounded-md border border-slate-200 p-2"
+              className="flex w-full min-w-0 items-center gap-1.5 rounded-md border border-slate-200 p-2"
             >
               <img
                 src={mediaUrl(media, "thumb")}
                 alt={media.alt ?? ""}
-                className="h-10 w-10 rounded object-cover"
+                className="h-10 w-10 shrink-0 rounded object-cover"
               />
 
-              <p className="min-w-0 flex-1 truncate text-xs text-slate-600">
+              <p
+                title={media.title || media.filename}
+                className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-600"
+              >
                 {media.title || media.filename}
               </p>
 
@@ -44,7 +47,7 @@ export function GalleryPicker({ value, onChange }: Props) {
                 type="button"
                 onClick={() => geser(i, -1)}
                 disabled={i === 0}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
                 aria-label="Naikkan urutan"
               >
                 <ChevronLeft size={14} className="rotate-90" />
@@ -53,7 +56,7 @@ export function GalleryPicker({ value, onChange }: Props) {
                 type="button"
                 onClick={() => geser(i, 1)}
                 disabled={i === value.length - 1}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
                 aria-label="Turunkan urutan"
               >
                 <ChevronRight size={14} className="rotate-90" />
@@ -61,7 +64,7 @@ export function GalleryPicker({ value, onChange }: Props) {
               <button
                 type="button"
                 onClick={() => onChange(value.filter((m) => m.id !== media.id))}
-                className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                 aria-label="Hapus dari galeri"
               >
                 <X size={14} />

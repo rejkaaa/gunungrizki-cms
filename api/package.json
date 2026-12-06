@@ -23,10 +23,12 @@
     "db:studio": "prisma studio",
     "db:seed": "prisma db seed",
     "migrasi:baca-wxr": "ts-node scripts/migrasi/1-baca-wxr.ts",
-    "migrasi:unduh-media": "ts-node scripts/migrasi/2-unduh-media.ts",
-    "migrasi:impor-media": "ts-node scripts/migrasi/3-impor-media.ts",
-    "migrasi:impor-konten": "ts-node scripts/migrasi/4-impor-konten.ts",
-    "migrasi:verifikasi": "ts-node scripts/migrasi/5-verifikasi.ts"
+    "migrasi:baca-rest": "ts-node -r tsconfig-paths/register scripts/migrasi/1-baca-rest.ts",
+    "migrasi:unduh-media": "ts-node -r tsconfig-paths/register scripts/migrasi/2-unduh-media.ts",
+    "migrasi:impor-media": "ts-node -r tsconfig-paths/register scripts/migrasi/3-impor-media.ts",
+    "migrasi:impor-konten": "ts-node -r tsconfig-paths/register scripts/migrasi/4-impor-konten.ts",
+    "migrasi:verifikasi": "ts-node -r tsconfig-paths/register scripts/migrasi/5-verifikasi.ts",
+    "migrasi:impor-pdf": "ts-node -r tsconfig-paths/register scripts/migrasi/3b-impor-pdf.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

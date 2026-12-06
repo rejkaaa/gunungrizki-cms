@@ -5,7 +5,7 @@ import {
   Heading2, Heading3, Heading4,
   List, ListOrdered, Quote, Minus,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
-  Link as LinkIcon, Unlink, ImagePlus, Table as TableIcon,
+  Link as LinkIcon, Unlink, ImagePlus, FileText, Table as TableIcon,
   Palette, Highlighter, Undo, Redo, Eraser,
 } from 'lucide-react';
 import { WARNA_TEKS, WARNA_SOROT } from './extensions';
@@ -13,6 +13,8 @@ import { WARNA_TEKS, WARNA_SOROT } from './extensions';
 type Props = {
   editor: Editor;
   onSisipGambar: () => void;
+  onSisipPdf?: () => void;
+  enablePdf?: boolean;
   enableImageAlignment?: boolean;
 };
 
@@ -46,7 +48,13 @@ function Pemisah() {
   return <div className="mx-1 my-1 w-px bg-slate-300" />;
 }
 
-export function EditorToolbar({ editor, onSisipGambar, enableImageAlignment = false }: Props) {
+export function EditorToolbar({
+  editor,
+  onSisipGambar,
+  onSisipPdf,
+  enablePdf = false,
+  enableImageAlignment = false,
+}: Props) {
   const [bukaWarna, setBukaWarna] = useState<'teks' | 'sorot' | null>(null);
   const selectedImage = enableImageAlignment && editor.isActive('image');
   const currentImageAlignment = selectedImage
@@ -315,6 +323,11 @@ export function EditorToolbar({ editor, onSisipGambar, enableImageAlignment = fa
       <Tombol onClick={onSisipGambar} title="Sisipkan gambar">
         <ImagePlus size={16} />
       </Tombol>
+      {enablePdf && onSisipPdf && (
+        <Tombol onClick={onSisipPdf} title="Sisipkan dokumen PDF">
+          <FileText size={16} />
+        </Tombol>
+      )}
       <Tombol
         onClick={() =>
           editor

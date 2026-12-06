@@ -140,10 +140,11 @@ export function ArticleFeed({
                   key={post.id}
                   title={post.title}
                   slug={post.slug}
-                  categoryName={post.category?.name}
+                  categoryName={post.categories?.map((category) => category.name).join(", ") || post.category?.name}
                   publishedAt={post.publishedAt}
                   images={images}
                   index={index}
+                  hrefBasePath={basePath}
                   preview={preview}
                 />
               );

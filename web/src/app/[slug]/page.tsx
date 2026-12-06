@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
   getPageBySlug,
+  getPostBySlug,
   getPublishedPages,
   mediaUrl,
   pagePdfAssetUrl,
@@ -83,7 +84,13 @@ export default async function HalamanStatis({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const page = await getPageBySlug(slug);
 
-  if (!page) notFound();
+  if (!page) {
+    // Alamat artikel lama WordPress ada di akar domain (/slug-artikel/). Bila slug itu
+    // adalah artikel, alihkan permanen ke alamat baru agar tautan lama tetap bekerja.
+    const artikel = await getPostBySlug(slug);
+    if (artikel) permanentRedirect(`/artikel/${artikel.slug}`);
+    notFound();
+  }
 
   const children = page.children ?? [];
   const articleFeedPage = toPage(query.page);

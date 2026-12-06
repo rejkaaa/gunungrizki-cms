@@ -22,6 +22,9 @@ export type CategoryConfig = {
 
 const g = (k: "tabungan" | "deposito" | "kredit") => SERVICE_GROUPS.find((x) => x.key === k)!;
 
+/** Fase pola kontur tiap kategori khusus. SERVICE_GROUPS tidak membawa nilai ini. */
+const PHASE_KATEGORI = { tabungan: 0.9, deposito: 2.6, kredit: 4.3 } as const;
+
 export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConfig> = {
   tabungan: {
     label: "Tabungan",
@@ -30,7 +33,7 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
     tagline: "Menabung dengan tenang.",
     description: g("tabungan").description,
     palette: g("tabungan").palette,
-    phase: g("tabungan").phase,
+    phase: PHASE_KATEGORI.tabungan,
     next: "deposito",
     nextSpecialType: "DEPOSITO",
     open: {
@@ -49,7 +52,7 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
     tagline: "Simpanan yang tumbuh dengan sabar.",
     description: g("deposito").description,
     palette: g("deposito").palette,
-    phase: g("deposito").phase,
+    phase: PHASE_KATEGORI.deposito,
     next: "kredit",
     nextSpecialType: "KREDIT",
     open: {
@@ -68,7 +71,7 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
     tagline: "Tumbuh bersama usaha dan keluarga.",
     description: g("kredit").description,
     palette: g("kredit").palette,
-    phase: g("kredit").phase,
+    phase: PHASE_KATEGORI.kredit,
     next: "tabungan",
     nextSpecialType: "TABUNGAN",
     open: {

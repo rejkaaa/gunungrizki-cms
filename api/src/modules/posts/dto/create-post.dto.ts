@@ -5,6 +5,7 @@ import {
   MaxLength,
   MinLength,
   IsArray,
+  ArrayUnique,
   IsUUID,
 } from 'class-validator';
 import { PostStatus } from '@prisma/client';
@@ -55,6 +56,13 @@ export class CreatePostDto {
   @IsUUID('4', { each: true })
   galleryIds?: string[];
 
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  categoryIds?: string[];
+
+  /** Kompatibilitas untuk klien lama; kategori ini menjadi satu-satunya pilihan. */
   @IsOptional()
   @IsUUID()
   categoryId?: string | null;

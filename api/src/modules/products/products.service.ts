@@ -10,6 +10,35 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { slugify } from '../../common/utils/slug.util';
 import { cleanHtml } from '../../common/utils/sanitize.util';
+import { periksaKalkulator } from './product-calc.rules';
+
+/** Kolom desimal/enum kalkulator yang disalin apa adanya dari DTO ke database. */
+const KOLOM_KALKULATOR = [
+  'calcMethod',
+  'rateUnit',
+  'rateKind',
+  'amountMax',
+  'amountStep',
+  'amountDefault',
+  'monthlyMin',
+  'monthlyStep',
+  'taxRate',
+  'taxThreshold',
+  'provisionRate',
+  'insuranceRate',
+] as const;
+
+const KOLOM_DESIMAL_BARU = [
+  'amountMax',
+  'amountStep',
+  'amountDefault',
+  'monthlyMin',
+  'monthlyStep',
+  'taxRate',
+  'taxThreshold',
+  'provisionRate',
+  'insuranceRate',
+] as const;
 
 @Injectable()
 export class ProductsService {
@@ -23,6 +52,8 @@ export class ProductsService {
     featuredImage: true,
     requirements: { orderBy: { order: 'asc' as const } },
     benefits: { orderBy: { order: 'asc' as const } },
+    specs: { orderBy: { order: 'asc' as const } },
+    rates: { orderBy: { order: 'asc' as const } },
   };
 
   private serialisasi(product: any) {
@@ -34,7 +65,49 @@ export class ProductsService {
       interestRate: product.interestRate?.toString() ?? null,
       minimumAmount: product.minimumAmount?.toString() ?? null,
       adminFee: product.adminFee?.toString() ?? null,
+      ...Object.fromEntries(
+        KOLOM_DESIMAL_BARU.map((k) => [k, product[k]?.toString() ?? null]),
+      ),
+      specs: product.specs ?? [],
+      rates: (product.rates ?? []).map((r: any) => ({
+        ...r,
+        fromValue: r.fromValue.toString(),
+        toValue: r.toValue?.toString() ?? null,
+        rate: r.rate.toString(),
+      })),
     };
+  }
+
+  private daftarSpesifikasi(items?: { label: string; value: string }[]) {
+    return items
+      ?.map((i) => ({ label: i.label.trim(), value: i.value.trim() }))
+      .filter((i) => i.label && i.value)
+      .map((i, order) => ({ ...i, order }));
+  }
+
+  private daftarBunga(
+    items?: { fromValue: string; toValue?: string | null; rate: string }[],
+  ) {
+    return items?.map((i, order) => ({
+      fromValue: i.fromValue,
+      toValue: i.toValue || null,
+      rate: i.rate,
+      order,
+    }));
+  }
+
+  /** Menolak penyimpanan bila kalkulator diaktifkan tetapi datanya belum lengkap. */
+  private pastikanKalkulatorLengkap(
+    input: Parameters<typeof periksaKalkulator>[0],
+  ) {
+    const galat = periksaKalkulator(input);
+    if (galat.length > 0) {
+      throw new BadRequestException({
+        message: galat,
+        error: 'Kalkulator belum lengkap',
+        statusCode: 400,
+      });
+    }
   }
 
   private validasiStruktur(dto: CreateProductDto | UpdateProductDto) {
@@ -91,11 +164,16 @@ export class ProductsService {
     this.validasiStruktur(dto);
     const category = await this.prisma.productCategory.findUnique({
       where: { id: dto.categoryId },
-      select: { id: true, name: true },
+      select: { id: true, name: true, specialType: true },
     });
     if (!category) {
       throw new NotFoundException('Kategori produk tidak ditemukan');
     }
+    this.pastikanKalkulatorLengkap({
+      ...dto,
+      categoryType: category.specialType,
+      rates: dto.rates,
+    });
     const slug = await this.generateUniqueSlug(dto.slug || dto.name);
 
     const product = await this.prisma.product.create({
@@ -104,7 +182,7 @@ export class ProductsService {
         name: dto.name,
         slug,
         summary: dto.summary,
-        content: cleanHtml(dto.content),
+        content: cleanHtml(dto.content ?? ''),
         status: dto.status ?? PostStatus.DRAFT,
         order: dto.order ?? 0,
         featuredImageId: dto.featuredImageId ?? null,
@@ -120,6 +198,11 @@ export class ProductsService {
         benefits: dto.benefits
           ? { create: this.daftarTerurut(dto.benefits) }
           : undefined,
+        specs: dto.specs
+          ? { create: this.daftarSpesifikasi(dto.specs) }
+          : undefined,
+        rates: dto.rates ? { create: this.daftarBunga(dto.rates) } : undefined,
+        ...Object.fromEntries(KOLOM_KALKULATOR.map((k) => [k, dto[k] ?? null])),
       },
       include: this.includeTerstruktur,
     });
@@ -204,24 +287,43 @@ export class ProductsService {
 
   async update(id: string, dto: UpdateProductDto, userId: string) {
     this.validasiStruktur(dto);
-    const product = await this.prisma.product.findUnique({ where: { id } });
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: { category: true, rates: { orderBy: { order: 'asc' } } },
+    });
 
     if (!product || product.deletedAt) {
       throw new NotFoundException('Produk tidak ditemukan');
     }
 
     const data: any = {};
+    let categoryType = product.category.specialType;
 
     if (dto.categoryId !== undefined && dto.categoryId !== product.categoryId) {
       const category = await this.prisma.productCategory.findUnique({
         where: { id: dto.categoryId },
-        select: { id: true },
+        select: { id: true, specialType: true },
       });
       if (!category) {
         throw new NotFoundException('Kategori produk tidak ditemukan');
       }
       data.categoryId = category.id;
+      categoryType = category.specialType;
     }
+
+    // Gabungkan data tersimpan dengan perubahan, lalu periksa kalkulator sebagai satu kesatuan.
+    const gabungan: Record<string, any> = { ...product, ...dto };
+    this.pastikanKalkulatorLengkap({
+      ...gabungan,
+      categoryType,
+      rates:
+        dto.rates ??
+        product.rates.map((r) => ({
+          fromValue: r.fromValue.toString(),
+          toValue: r.toValue?.toString() ?? null,
+          rate: r.rate.toString(),
+        })),
+    });
     if (dto.name) data.name = dto.name;
 
     const slugSource = dto.slug || dto.name;
@@ -231,7 +333,7 @@ export class ProductsService {
     }
 
     if (dto.summary !== undefined) data.summary = dto.summary;
-    if (dto.content) data.content = cleanHtml(dto.content);
+    if (dto.content !== undefined) data.content = cleanHtml(dto.content);
     if (dto.status) data.status = dto.status;
     if (dto.order !== undefined) data.order = dto.order;
     if (dto.featuredImageId !== undefined) {
@@ -247,7 +349,17 @@ export class ProductsService {
     if (dto.tenorMonthsMax !== undefined)
       data.tenorMonthsMax = dto.tenorMonthsMax;
 
+    for (const k of KOLOM_KALKULATOR) {
+      if (dto[k] !== undefined) data[k] = dto[k];
+    }
+
     const hasil = await this.prisma.$transaction(async (tx) => {
+      if (dto.specs !== undefined) {
+        await tx.productSpec.deleteMany({ where: { productId: id } });
+      }
+      if (dto.rates !== undefined) {
+        await tx.productRate.deleteMany({ where: { productId: id } });
+      }
       if (dto.requirements !== undefined) {
         await tx.productRequirement.deleteMany({ where: { productId: id } });
       }
@@ -260,6 +372,22 @@ export class ProductsService {
         data,
       });
 
+      if (dto.specs !== undefined) {
+        const items = this.daftarSpesifikasi(dto.specs) ?? [];
+        if (items.length > 0) {
+          await tx.productSpec.createMany({
+            data: items.map((item) => ({ ...item, productId: id })),
+          });
+        }
+      }
+      if (dto.rates !== undefined) {
+        const items = this.daftarBunga(dto.rates) ?? [];
+        if (items.length > 0) {
+          await tx.productRate.createMany({
+            data: items.map((item) => ({ ...item, productId: id })),
+          });
+        }
+      }
       if (dto.requirements !== undefined) {
         const items = this.daftarTerurut(dto.requirements) ?? [];
         if (items.length > 0) {

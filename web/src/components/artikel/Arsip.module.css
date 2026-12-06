@@ -47,7 +47,7 @@
 .nav button { pointer-events: auto; display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; transition: background-color 0.25s; }
 .nav button:hover, .nav button:focus-visible { background: #f48121; color: #111; }
 .body { padding-inline: 0.75rem; }
-.meta { display: flex; gap: 0.6rem; font-size: 0.85rem; color: var(--rz-ink2); }
+.meta { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; font-size: 0.85rem; color: var(--rz-ink2); }
 .meta b { font-weight: 600; color: var(--rz-ink); }
 .meta time::before { content: "\00b7"; margin-right: 0.6rem; }
 .body h3 { margin: 0.5rem 0 0; font-size: 1.2rem; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }

@@ -1,4 +1,3 @@
-import { SelectControl } from "@/components/ui/SelectControl";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Copy, ExternalLink, Eye, GripVertical, LoaderCircle, Save, Send, X } from "lucide-react";
@@ -79,7 +78,7 @@ export function PostFormPage() {
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
   const [excerpt, setExcerpt] = useState("");
   const [content, setContent] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
   const [featuredImageFocalX, setFeaturedImageFocalX] = useState(50);
   const [featuredImageFocalY, setFeaturedImageFocalY] = useState(50);
@@ -125,7 +124,7 @@ export function PostFormPage() {
     content,
     metaTitle: metaTitle || null,
     metaDescription: metaDescription || null,
-    categoryId: categoryId || null,
+    categoryIds,
     featuredImageId: featuredImage?.id ?? null,
     featuredImageFocalX,
     featuredImageFocalY,
@@ -232,7 +231,10 @@ export function PostFormPage() {
     setContent(source.content ?? "");
     setMetaTitle(source.metaTitle ?? "");
     setMetaDescription(source.metaDescription ?? "");
-    setCategoryId(("categoryId" in source ? source.categoryId : null) ?? source.category?.id ?? "");
+    setCategoryIds(
+      source.categories?.map((category) => category.id)
+        ?? ("categoryId" in source && source.categoryId ? [source.categoryId] : []),
+    );
     setFeaturedImage(source.featuredImage ?? null);
     setFeaturedImageFocalX(source.featuredImageFocalX ?? 50);
     setFeaturedImageFocalY(source.featuredImageFocalY ?? 50);
@@ -270,7 +272,7 @@ export function PostFormPage() {
     slug,
     excerpt,
     content,
-    categoryId,
+    categoryIds,
     featuredImage,
     ogImage,
     gallery,
@@ -395,7 +397,8 @@ export function PostFormPage() {
     setContent(draft.content);
     setMetaTitle(draft.metaTitle ?? "");
     setMetaDescription(draft.metaDescription ?? "");
-    setCategoryId(draft.category?.id ?? "");
+    setCategoryIds(draft.categories?.map((category) => category.id)
+      ?? (draft.categoryId ? [draft.categoryId] : []));
     setFeaturedImage(draft.featuredImage);
     setFeaturedImageFocalX(draft.featuredImageFocalX ?? 50);
     setFeaturedImageFocalY(draft.featuredImageFocalY ?? 50);
@@ -631,13 +634,28 @@ export function PostFormPage() {
             <section className={s.panel}>
               <header className={s.panelHeader}><h2 className={s.panelTitle}>Kategori</h2></header>
               <div className={s.panelBody}>
-                <label className={s.field}>
-                  <span className={s.label}>Pilih kategori</span>
-                  <SelectControl className={s.select} value={categoryId} onChange={(event) => { setCategoryId(event.target.value); markDirty(); }}>
-                    <option value="">Tanpa kategori</option>
-                    {categories?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                  </SelectControl>
-                </label>
+                <fieldset className={s.categoryList}>
+                  <legend className={s.label}>Pilih satu atau beberapa kategori</legend>
+                  {categories?.map((category) => (
+                    <label className={s.categoryChoice} key={category.id}>
+                      <input
+                        type="checkbox"
+                        checked={categoryIds.includes(category.id)}
+                        onChange={(event) => {
+                          setCategoryIds((current) => event.target.checked
+                            ? [...new Set([...current, category.id])]
+                            : current.filter((id) => id !== category.id));
+                          markDirty();
+                        }}
+                      />
+                      <span>{category.name}</span>
+                    </label>
+                  ))}
+                  {categories?.length === 0 && <p className={s.helper}>Artikel belum memiliki kategori.</p>}
+                </fieldset>
+                <p className={s.helper}>
+                  {categoryIds.length ? `${categoryIds.length} kategori dipilih.` : "Artikel dapat diterbitkan tanpa kategori."}
+                </p>
                 {categories?.length === 0 && <Link className={s.helper} to="/kategori">Buat kategori</Link>}
               </div>
             </section>

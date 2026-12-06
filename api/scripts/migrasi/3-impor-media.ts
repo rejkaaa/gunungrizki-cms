@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../../src/app.module';
+import { PrismaService } from '../../src/prisma/prisma.service';
 import { MediaService } from '../../src/modules/media/media.service';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -31,10 +32,26 @@ async function main() {
     logger: false,
   });
   const mediaService = app.get(MediaService);
+  const prisma = app.get(PrismaService);
+
+  // peta-media.json bisa tertinggal dari database yang sudah direset atau berbeda:
+  // entri hanya dianggap selesai bila barisnya masih ada di tabel media.
+  const mediaAda = new Set(
+    (await prisma.media.findMany({ select: { id: true } })).map((m) => m.id),
+  );
+  const basi = Object.values(peta).filter(
+    (m) => !mediaAda.has(m.mediaId),
+  ).length;
+  if (basi > 0) {
+    console.log(
+      `${basi} entri peta-media.json menunjuk ke media yang tidak ada di database; diimpor ulang.`,
+    );
+  }
 
   try {
     for (const [urlLama, info] of Object.entries(unduhan)) {
-      if (info.status !== 'ok' || peta[urlLama]) continue;
+      if (info.status !== 'ok') continue;
+      if (peta[urlLama] && mediaAda.has(peta[urlLama].mediaId)) continue;
 
       const filePath = path.join(DOWNLOAD_DIR, info.file);
       const buffer = await fs.readFile(filePath);

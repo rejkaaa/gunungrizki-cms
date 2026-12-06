@@ -31,7 +31,11 @@ export type Post = {
   featuredImageFocalY?: number;
   ogImage: Media | null;
   gallery?: { order: number; media: Media }[];
-  category: { id: string; name: string; slug: string } | null;
+  categories?: { id: string; name: string; slug: string }[];
+  categoryIds?: string[];
+  /** Kompatibilitas untuk respons API versi lama. */
+  category?: { id: string; name: string; slug: string } | null;
+  categoryId?: string | null;
 };
 
 export type Category = {
@@ -145,8 +149,26 @@ export type Product = {
   tenorMonthsMax: number | null;
   requirements: { id: string; text: string; order: number }[];
   benefits: { id: string; text: string; order: number }[];
+  /** Baris spesifikasi bebas (label dan nilai teks). */
+  specs?: { id: string; label: string; value: string; order: number }[];
+  /** Tabel bunga: menurut tenor (bulan) atau menurut saldo (rupiah). Kosong bila bunga tunggal. */
+  rates?: { id: string; fromValue: string; toValue: string | null; rate: string; order: number }[];
+  rateUnit?: ProductRateUnit | null;
+  rateKind?: ProductRateKind | null;
+  amountMax?: string | null;
+  /** Metode kalkulator per produk. null = tanpa kalkulator. */
+  calcMethod?: ProductCalcMethod | null;
   featuredImage: Media | null;
 };
+
+export type ProductRateUnit = "PER_TAHUN" | "PER_BULAN";
+export type ProductRateKind = "TENOR" | "SALDO";
+export type ProductCalcMethod =
+  | "TABUNGAN_MAJEMUK"
+  | "DEPOSITO_SEDERHANA"
+  | "KREDIT_FLAT"
+  | "KREDIT_ANUITAS"
+  | "KREDIT_FLAT_ANUITAS";
 
 export type ProductCategorySpecialType = "TABUNGAN" | "DEPOSITO" | "KREDIT";
 

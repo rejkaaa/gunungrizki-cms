@@ -35,6 +35,39 @@
 .body :is(p, li, h2, h3, h4, blockquote, td, th, strong, em) { color: var(--rz-ink); }
 .body h2 { scroll-margin-top: 6rem; }
 .body img { max-width: 100%; height: auto; }
+.body :global(a[href*="/page-assets/pdf/"]) {
+  display: inline-flex;
+  align-items: center;
+  margin-block: 0.35rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--rz-hair);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rz-bg) 88%, var(--rz-ink));
+  color: var(--rz-ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+.body :global(a[href*="/page-assets/pdf/"]:hover),
+.body :global(a[href*="/page-assets/pdf/"]:focus-visible) {
+  border-color: var(--gr-brand-orange, #f48121);
+  color: var(--gr-brand-orange, #f48121);
+}
+.body :global(.article-pdf-embed) {
+  max-width: 100%;
+  margin: 2rem 0;
+  overflow: hidden;
+  border: 1px solid var(--rz-hair);
+  border-radius: 16px;
+  background: var(--rz-bg);
+}
+.body :global(.article-pdf-frame) {
+  display: block;
+  width: 100%;
+  height: clamp(24rem, 72vh, 54rem);
+  border: 0;
+  background: color-mix(in srgb, var(--rz-bg) 88%, var(--rz-ink));
+}
 
 /* ---------- artikel lainnya ---------- */
 .rel { margin-top: 6rem; }
@@ -52,7 +85,7 @@
 .nav { position: absolute; inset-inline: 0.6rem; top: 50%; translate: 0 -50%; display: flex; justify-content: space-between; pointer-events: none; }
 .nav button { pointer-events: auto; display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer; transition: background-color 0.25s; }
 .nav button:hover, .nav button:focus-visible { background: #f48121; color: #111; }
-.cmeta { display: flex; gap: 0.6rem; margin-top: 1rem; font-size: 0.85rem; color: var(--rz-ink2); }
+.cmeta { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; margin-top: 1rem; font-size: 0.85rem; color: var(--rz-ink2); }
 .cmeta b { font-weight: 600; color: var(--rz-ink); }
 .cmeta time::before { content: "\00b7"; margin-right: 0.6rem; }
 

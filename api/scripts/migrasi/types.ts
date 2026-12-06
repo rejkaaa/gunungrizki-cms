@@ -9,6 +9,8 @@ export type ItemWp = {
   categories: string[];
   attachmentUrl?: string;
   thumbnailId?: string;
+  /** id lampiran WordPress yang menjadi galeri artikel, berurutan. */
+  galeriIds?: string[];
   wpId: string;
 };
 

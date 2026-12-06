@@ -20,11 +20,11 @@ import {
 } from './dto/save-post-draft.dto';
 
 const AWARDS_CATEGORY_SLUG = 'penghargaan';
-const POST_EDITOR_INCLUDE: Prisma.PostInclude = {
+const POST_EDITOR_INCLUDE = {
   author: { select: { id: true, name: true } },
   featuredImage: true,
   ogImage: true,
-  category: { select: { id: true, name: true, slug: true } },
+  categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
   gallery: {
     orderBy: { order: 'asc' },
     include: { media: true },
@@ -34,18 +34,45 @@ const POST_EDITOR_INCLUDE: Prisma.PostInclude = {
       updatedBy: { select: { id: true, name: true } },
       featuredImage: true,
       ogImage: true,
-      category: { select: { id: true, name: true, slug: true } },
+      categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
       gallery: {
         orderBy: { order: 'asc' },
         include: { media: true },
       },
     },
   },
-};
+} satisfies Prisma.PostInclude;
 
 function withoutPreviewToken<T extends { previewToken: string | null }>(post: T) {
   const { previewToken: _previewToken, ...publicPost } = post;
   return publicPost;
+}
+
+type PostCategory = { id: string; name: string; slug: string };
+
+function withCategoryResponse<T extends { categories: PostCategory[] }>(record: T) {
+  const primary = record.categories[0] ?? null;
+  return {
+    ...record,
+    categoryIds: record.categories.map((category) => category.id),
+    // Single-category response fields remain as compatibility aliases.
+    categoryId: primary?.id ?? null,
+    category: primary,
+  };
+}
+
+function withPostCategoryResponse<
+  T extends {
+    categories: PostCategory[];
+    workingDraft?: ({ categories: PostCategory[] } & object) | null;
+  },
+>(post: T) {
+  return {
+    ...withCategoryResponse(post),
+    ...(post.workingDraft
+      ? { workingDraft: withCategoryResponse(post.workingDraft) }
+      : {}),
+  };
 }
 
 @Injectable()
@@ -55,6 +82,26 @@ export class PostsService {
     private revisions: RevisionsService,
     private audit: AuditService,
   ) {}
+
+  private resolveCategoryIds(
+    dto: { categoryIds?: string[]; categoryId?: string | null },
+    fallback: string[],
+  ) {
+    if (dto.categoryIds !== undefined) return [...new Set(dto.categoryIds)].sort();
+    if (dto.categoryId !== undefined) return dto.categoryId ? [dto.categoryId] : [];
+    return fallback;
+  }
+
+  private async assertCategoriesExist(categoryIds: string[]) {
+    if (!categoryIds.length) return;
+    const found = await this.prisma.category.findMany({
+      where: { id: { in: categoryIds } },
+      select: { id: true },
+    });
+    if (found.length !== categoryIds.length) {
+      throw new BadRequestException('Satu atau beberapa kategori artikel tidak ditemukan');
+    }
+  }
 
   async findAll(
     page = 1,
@@ -69,8 +116,8 @@ export class PostsService {
     if (categoryId) {
       baseConditions.push({
         OR: [
-          { workingDraft: { is: { categoryId } } },
-          { AND: [{ categoryId }, { workingDraft: { is: null } }] },
+          { workingDraft: { is: { categories: { some: { id: categoryId } } } } },
+          { AND: [{ categories: { some: { id: categoryId } } }, { workingDraft: { is: null } }] },
         ],
       });
     }
@@ -128,16 +175,13 @@ export class PostsService {
         where,
         skip,
         take: limit,
-        orderBy: [
-          { workingDraft: { updatedAt: 'desc' } },
-          { updatedAt: 'desc' },
-        ],
+        orderBy: { updatedAt: 'desc' },
         include: POST_EDITOR_INCLUDE,
       }),
       this.prisma.post.count({ where }),
     ]);
     return {
-      data,
+      data: data.map(withPostCategoryResponse),
       meta: {
         page,
         limit,
@@ -154,12 +198,20 @@ export class PostsService {
   }
 
   async findPublished(categorySlug?: string) {
+    const where: Prisma.PostWhereInput = {
+      status: PostStatus.PUBLISHED,
+      deletedAt: null,
+      ...(categorySlug
+        ? {
+            categories: { some: { slug: categorySlug } },
+            ...(categorySlug === AWARDS_CATEGORY_SLUG
+              ? {}
+              : { NOT: { categories: { some: { slug: AWARDS_CATEGORY_SLUG } } } }),
+          }
+        : {}),
+    };
     const posts = await this.prisma.post.findMany({
-      where: {
-        status: PostStatus.PUBLISHED,
-        deletedAt: null,
-        ...(categorySlug ? { category: { slug: categorySlug } } : {}),
-      },
+      where,
       orderBy: { publishedAt: 'desc' },
       include: {
         author: { select: { id: true, name: true } },
@@ -169,10 +221,10 @@ export class PostsService {
           orderBy: { order: 'asc' },
           include: { media: true },
         },
-        category: { select: { id: true, name: true, slug: true } },
+        categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
       },
     });
-    return posts.map(withoutPreviewToken);
+    return posts.map((post) => withCategoryResponse(withoutPreviewToken(post)));
   }
 
   async findBySlug(slug: string) {
@@ -186,7 +238,7 @@ export class PostsService {
           orderBy: { order: 'asc' },
           include: { media: true },
         },
-        category: { select: { id: true, name: true, slug: true } },
+        categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
       },
     });
 
@@ -194,7 +246,7 @@ export class PostsService {
       throw new NotFoundException('Artikel tidak ditemukan');
     }
 
-    return withoutPreviewToken(post);
+    return withCategoryResponse(withoutPreviewToken(post));
   }
 
   async findOne(id: string) {
@@ -205,7 +257,7 @@ export class PostsService {
     if (!post || post.deletedAt) {
       throw new NotFoundException('Artikel tidak ditemukan');
     }
-    return post;
+    return withPostCategoryResponse(post);
   }
 
   private async snapshotState(
@@ -217,7 +269,7 @@ export class PostsService {
       content: string;
       metaTitle: string | null;
       metaDescription: string | null;
-      categoryId: string | null;
+      categoryIds: string[];
       featuredImageId: string | null;
       featuredImageFocalX: number;
       featuredImageFocalY: number;
@@ -305,14 +357,21 @@ export class PostsService {
       where: { id },
       include: {
         workingDraft: {
-          include: { gallery: { orderBy: { order: 'asc' } } },
+          include: {
+            categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
+            gallery: { orderBy: { order: 'asc' } },
+          },
         },
+        categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
         gallery: { orderBy: { order: 'asc' } },
       },
     });
     if (!post || post.deletedAt) throw new NotFoundException('Artikel tidak ditemukan');
 
     const current = post.workingDraft;
+    const currentCategoryIds = (current?.categories ?? post.categories).map((category) => category.id).sort();
+    const categoryIds = this.resolveCategoryIds(dto, currentCategoryIds);
+    await this.assertCategoriesExist(categoryIds);
     const currentFeaturedImageId = current ? current.featuredImageId : post.featuredImageId;
     const currentFeaturedImageFocalX = current ? current.featuredImageFocalX : post.featuredImageFocalX;
     const currentFeaturedImageFocalY = current ? current.featuredImageFocalY : post.featuredImageFocalY;
@@ -337,7 +396,7 @@ export class PostsService {
         content: current.content,
         metaTitle: current.metaTitle,
         metaDescription: current.metaDescription,
-        categoryId: current.categoryId,
+        categoryIds: currentCategoryIds,
         featuredImageId: current.featuredImageId,
         featuredImageFocalX: current.featuredImageFocalX,
         featuredImageFocalY: current.featuredImageFocalY,
@@ -352,7 +411,7 @@ export class PostsService {
         metaTitle: dto.metaTitle === undefined ? current.metaTitle : dto.metaTitle || null,
         metaDescription:
           dto.metaDescription === undefined ? current.metaDescription : dto.metaDescription || null,
-        categoryId: dto.categoryId === undefined ? current.categoryId : dto.categoryId || null,
+        categoryIds,
         featuredImageId: nextFeaturedImageId,
         featuredImageFocalX: nextFeaturedImageFocalX,
         featuredImageFocalY: nextFeaturedImageFocalY,
@@ -374,7 +433,6 @@ export class PostsService {
         dto.metaDescription === undefined
           ? current?.metaDescription ?? post.metaDescription
           : dto.metaDescription || null,
-      categoryId: dto.categoryId === undefined ? current?.categoryId ?? post.categoryId : dto.categoryId || null,
       featuredImageId: nextFeaturedImageId,
       featuredImageFocalX: nextFeaturedImageFocalX,
       featuredImageFocalY: nextFeaturedImageFocalY,
@@ -388,6 +446,10 @@ export class PostsService {
         create: { postId: id, ...state, updatedById: userId },
         update: { ...state, updatedById: userId },
       });
+      await tx.postWorkingDraft.update({
+        where: { id: draft.id },
+        data: { categories: { set: categoryIds.map((id) => ({ id })) } },
+      });
       if (dto.galleryIds !== undefined) {
         await tx.postWorkingDraftMedia.deleteMany({ where: { draftId: draft.id } });
         if (dto.galleryIds.length) {
@@ -400,17 +462,23 @@ export class PostsService {
           });
         }
       }
+      // Tanggal perubahan CMS mengikuti draf kerja agar artikel yang sedang
+      // diperbarui ikut naik di daftar, tanpa mengubah versi publiknya.
+      await tx.post.update({ where: { id }, data: { updatedAt: draft.updatedAt } });
     });
 
     return this.findOne(id);
   }
 
-  async publishWorkingDraft(id: string, userId: string, scheduledRelease = false) {
+  async publishWorkingDraft(id: string, userId: string) {
     const [post, draft] = await Promise.all([
       this.prisma.post.findUnique({ where: { id } }),
       this.prisma.postWorkingDraft.findUnique({
         where: { postId: id },
-        include: { gallery: { orderBy: { order: 'asc' } } },
+        include: {
+          categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
+          gallery: { orderBy: { order: 'asc' } },
+        },
       }),
     ]);
     if (!post || post.deletedAt) throw new NotFoundException('Artikel tidak ditemukan');
@@ -439,16 +507,15 @@ export class PostsService {
           content: cleanHtml(draft.content),
           metaTitle: draft.metaTitle,
           metaDescription: draft.metaDescription,
-          categoryId: draft.categoryId,
+          categories: { set: draft.categories.map(({ id: categoryId }) => ({ id: categoryId })) },
           featuredImageId: draft.featuredImageId,
           featuredImageFocalX: draft.featuredImageFocalX,
           featuredImageFocalY: draft.featuredImageFocalY,
           ogImageId: draft.ogImageId,
           status: PostStatus.PUBLISHED,
-          publishedAt:
-            post.status === PostStatus.DRAFT || scheduledRelease
-              ? new Date()
-              : post.publishedAt,
+          // publishedAt adalah tanggal terbit pertama dan dipertahankan saat
+          // artikel yang pernah terbit dipublikasikan ulang.
+          publishedAt: post.publishedAt ?? new Date(),
         },
       });
       await tx.postMedia.deleteMany({ where: { postId: id } });
@@ -486,10 +553,11 @@ export class PostsService {
     if (draft.title.trim().length < 5 || draft.content.trim().length < 10) {
       throw new BadRequestException('Lengkapi judul dan isi artikel sebelum menjadwalkan');
     }
-    await this.prisma.postWorkingDraft.update({
+    const updatedDraft = await this.prisma.postWorkingDraft.update({
       where: { postId: id },
       data: { scheduledAt: date, updatedById: userId },
     });
+    await this.prisma.post.update({ where: { id }, data: { updatedAt: updatedDraft.updatedAt } });
     await this.audit.catat({
       action: AuditAction.UPDATE,
       entity: 'Post',
@@ -503,10 +571,11 @@ export class PostsService {
   async cancelWorkingDraftSchedule(id: string, userId: string) {
     const draft = await this.prisma.postWorkingDraft.findUnique({ where: { postId: id } });
     if (!draft) throw new NotFoundException('Draf kerja artikel tidak ditemukan');
-    await this.prisma.postWorkingDraft.update({
+    const updatedDraft = await this.prisma.postWorkingDraft.update({
       where: { postId: id },
       data: { scheduledAt: null, updatedById: userId },
     });
+    await this.prisma.post.update({ where: { id: draft.postId }, data: { updatedAt: updatedDraft.updatedAt } });
     return this.findOne(id);
   }
 
@@ -520,7 +589,7 @@ export class PostsService {
     });
     for (const item of due) {
       try {
-        await this.publishWorkingDraft(item.postId, item.post.authorId, true);
+        await this.publishWorkingDraft(item.postId, item.post.authorId);
       } catch (error) {
         // Satu artikel yang gagal tidak boleh menghentikan penerbitan jadwal lain.
         console.error(`Gagal menerbitkan artikel terjadwal ${item.postId}`, error);
@@ -578,6 +647,8 @@ export class PostsService {
   async create(dto: CreatePostDto, userId: string) {
     const slug = await this.generateUniqueSlug(dto.slug || dto.title);
     const status = dto.status ?? PostStatus.DRAFT;
+    const categoryIds = this.resolveCategoryIds(dto, []);
+    await this.assertCategoriesExist(categoryIds);
 
     const post = await this.prisma.post.create({
       data: {
@@ -593,7 +664,9 @@ export class PostsService {
 
         featuredImageId: dto.featuredImageId ?? null,
         ogImageId: dto.ogImageId ?? null,
-        categoryId: dto.categoryId ?? null,
+        categories: categoryIds.length
+          ? { connect: categoryIds.map((id) => ({ id })) }
+          : undefined,
 
         gallery: dto.galleryIds?.length
           ? {
@@ -612,7 +685,7 @@ export class PostsService {
           orderBy: { order: 'asc' },
           include: { media: true },
         },
-        category: { select: { id: true, name: true, slug: true } },
+        categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
       },
     });
     await this.audit.catat({
@@ -625,7 +698,7 @@ export class PostsService {
           : `Membuat draf artikel: ${post.title}`,
       userId,
     });
-    return post;
+    return withCategoryResponse(post);
   }
 
   async update(id: string, dto: UpdatePostDto, userId: string, userRole: Role) {
@@ -708,7 +781,7 @@ export class PostsService {
         author: { select: { id: true, name: true } },
         featuredImage: true,
         ogImage: true,
-        category: { select: { id: true, name: true, slug: true } },
+        categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
         gallery: {
           orderBy: { order: 'asc' },
           include: { media: true },
@@ -717,7 +790,7 @@ export class PostsService {
           include: {
             featuredImage: true,
             ogImage: true,
-            category: { select: { id: true, name: true, slug: true } },
+            categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
             gallery: {
               orderBy: { order: 'asc' },
               include: { media: true },
@@ -731,9 +804,9 @@ export class PostsService {
       throw new NotFoundException('Tautan pratinjau tidak berlaku');
     }
 
-    if (!post.workingDraft) return withoutPreviewToken(post);
+    if (!post.workingDraft) return withPostCategoryResponse(withoutPreviewToken(post));
     const { previewToken: _previewToken, ...publicPost } = post;
-    return {
+    return withPostCategoryResponse({
       ...publicPost,
       ...post.workingDraft,
       id: post.id,
@@ -743,7 +816,7 @@ export class PostsService {
       createdAt: post.createdAt,
       updatedAt: post.workingDraft.updatedAt,
       workingDraft: post.workingDraft,
-    };
+    });
   }
 
   // search artikel web
@@ -774,17 +847,13 @@ export class PostsService {
       status: PostStatus.PUBLISHED,
       deletedAt: null,
       ...(params.categorySlug
-        ? { category: { slug: params.categorySlug } }
-        : {
-            AND: [
-              {
-                OR: [
-                  { category: null },
-                  { category: { isNot: { slug: AWARDS_CATEGORY_SLUG } } },
-                ],
-              },
-            ],
-          }),
+        ? {
+            categories: { some: { slug: params.categorySlug } },
+            ...(params.categorySlug === AWARDS_CATEGORY_SLUG
+              ? {}
+              : { NOT: { categories: { some: { slug: AWARDS_CATEGORY_SLUG } } } }),
+          }
+        : { NOT: { categories: { some: { slug: AWARDS_CATEGORY_SLUG } } } }),
       ...(q
         ? {
             OR: [
@@ -810,7 +879,7 @@ export class PostsService {
             orderBy: { order: 'asc' },
             include: { media: true },
           },
-          category: { select: { id: true, name: true, slug: true } },
+          categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
         },
       }),
       this.prisma.post.count({ where }),
@@ -824,7 +893,7 @@ export class PostsService {
     }
 
     return {
-      data: data.map(withoutPreviewToken),
+      data: data.map((post) => withCategoryResponse(withoutPreviewToken(post))),
       meta: {
         page,
         limit: pageLimit,
@@ -838,9 +907,8 @@ export class PostsService {
     const post = await this.prisma.post.findUnique({
       where: { id: postId },
       select: {
-        categoryId: true,
         deletedAt: true,
-        category: { select: { slug: true } },
+        categories: { select: { id: true, slug: true } },
       },
     });
 
@@ -854,15 +922,23 @@ export class PostsService {
         include: { media: true },
       },
       author: { select: { id: true, name: true } },
-      category: { select: { id: true, name: true, slug: true } },
+      categories: { orderBy: { order: 'asc' as const }, select: { id: true, name: true, slug: true } },
     };
 
-    const sekategori = post.categoryId
+    const isAwardPost = post.categories.some((category) => category.slug === AWARDS_CATEGORY_SLUG);
+    const categoryIds = (isAwardPost
+      ? post.categories.filter((category) => category.slug === AWARDS_CATEGORY_SLUG)
+      : post.categories
+    ).map((category) => category.id);
+    const sekategori = categoryIds.length
       ? await this.prisma.post.findMany({
           where: {
             status: PostStatus.PUBLISHED,
             deletedAt: null,
-            categoryId: post.categoryId,
+            categories: { some: { id: { in: categoryIds } } },
+            ...(!isAwardPost
+              ? { NOT: { categories: { some: { slug: AWARDS_CATEGORY_SLUG } } } }
+              : {}),
             id: { not: postId },
           },
           orderBy: { publishedAt: 'desc' },
@@ -871,7 +947,7 @@ export class PostsService {
         })
       : [];
 
-    if (sekategori.length >= limit) return sekategori.map(withoutPreviewToken);
+    if (sekategori.length >= limit) return sekategori.map((post) => withCategoryResponse(withoutPreviewToken(post)));
 
     const pelengkapWhere: Prisma.PostWhereInput = {
       status: PostStatus.PUBLISHED,
@@ -881,11 +957,8 @@ export class PostsService {
         notIn: sekategori.map((item) => item.id),
       },
     };
-    if (post.category?.slug !== AWARDS_CATEGORY_SLUG) {
-      pelengkapWhere.OR = [
-        { category: null },
-        { category: { isNot: { slug: AWARDS_CATEGORY_SLUG } } },
-      ];
+    if (!isAwardPost) {
+      pelengkapWhere.NOT = { categories: { some: { slug: AWARDS_CATEGORY_SLUG } } };
     }
 
     const pelengkap = await this.prisma.post.findMany({
@@ -894,7 +967,7 @@ export class PostsService {
       take: limit - sekategori.length,
       include,
     });
-    return [...sekategori, ...pelengkap].map(withoutPreviewToken);
+    return [...sekategori, ...pelengkap].map((post) => withCategoryResponse(withoutPreviewToken(post)));
   }
 
   async findTrash(page = 1, limit = 20, search?: string, categoryId?: string) {
@@ -902,8 +975,8 @@ export class PostsService {
     const categoryCondition: Prisma.PostWhereInput = categoryId
       ? {
           OR: [
-            { workingDraft: { is: { categoryId } } },
-            { AND: [{ categoryId }, { workingDraft: { is: null } }] },
+            { workingDraft: { is: { categories: { some: { id: categoryId } } } } },
+            { AND: [{ categories: { some: { id: categoryId } } }, { workingDraft: { is: null } }] },
           ],
         }
       : {};
@@ -930,7 +1003,7 @@ export class PostsService {
       this.prisma.post.count({ where }),
     ]);
     return {
-      data,
+      data: data.map(withPostCategoryResponse),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }

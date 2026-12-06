@@ -5,7 +5,37 @@ import type { ProductCategory } from "./useProductCategories";
 
 export type ProductSpecialType = "TABUNGAN" | "DEPOSITO" | "KREDIT";
 
-export type Product = {
+export type ProductCalcMethod =
+  | "TABUNGAN_MAJEMUK"
+  | "DEPOSITO_SEDERHANA"
+  | "KREDIT_FLAT"
+  | "KREDIT_ANUITAS"
+  | "KREDIT_FLAT_ANUITAS";
+export type ProductRateUnit = "PER_TAHUN" | "PER_BULAN";
+export type ProductRateKind = "TENOR" | "SALDO";
+
+export type ProductRateRow = { fromValue: string; toValue: string | null; rate: string };
+export type ProductSpecRow = { label: string; value: string };
+
+/** Pengaturan kalkulator per produk. Semua nominal berupa string angka dari API. */
+export type ProductCalcFields = {
+  calcMethod: ProductCalcMethod | null;
+  rateUnit: ProductRateUnit | null;
+  rateKind: ProductRateKind | null;
+  amountMax: string | null;
+  amountStep: string | null;
+  amountDefault: string | null;
+  monthlyMin: string | null;
+  monthlyStep: string | null;
+  taxRate: string | null;
+  taxThreshold: string | null;
+  provisionRate: string | null;
+  insuranceRate: string | null;
+};
+
+export type Product = ProductCalcFields & {
+  specs: ProductSpecRow[];
+  rates: ProductRateRow[];
   id: string;
   categoryId: string;
   category: ProductCategory;
@@ -27,10 +57,12 @@ export type Product = {
   benefits: { id: string; text: string; order: number }[];
 };
 
-export type ProductPayload = {
+export type ProductPayload = Partial<ProductCalcFields> & {
+  specs?: ProductSpecRow[];
+  rates?: ProductRateRow[];
   categoryId: string;
   name: string;
-  content: string;
+  content?: string;
   summary?: string;
   slug?: string;
   status?: "DRAFT" | "PUBLISHED";

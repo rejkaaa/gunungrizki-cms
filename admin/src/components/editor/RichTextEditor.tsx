@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import { Code2, Eye } from 'lucide-react';
 import { toast } from 'sonner';
@@ -6,6 +6,8 @@ import { articleEditorExtensions, editorExtensions } from './extensions';
 import { EditorToolbar } from './EditorToolbar';
 import { MediaDialog } from '@/components/media/FeaturedImagePicker';
 import { mediaUrl } from '@/features/media/useMedia';
+import { PdfAssetDialog } from './PdfAssetDialog';
+import type { PagePdfAsset } from '@/features/pages/usePageAssets';
 
 type Props = {
   value: string;
@@ -17,6 +19,8 @@ export function RichTextEditor({ value, onChange, enableImageAlignment = false }
   const [modeHtml, setModeHtml] = useState(false);
   const [htmlMentah, setHtmlMentah] = useState('');
   const [bukaMedia, setBukaMedia] = useState(false);
+  const [bukaPdf, setBukaPdf] = useState(false);
+  const posisiSisipPdf = useRef<{ from: number; to: number } | null>(null);
 
   const editor = useEditor({
     extensions: enableImageAlignment ? articleEditorExtensions : editorExtensions,
@@ -91,6 +95,14 @@ export function RichTextEditor({ value, onChange, enableImageAlignment = false }
             editor={editor}
             enableImageAlignment={enableImageAlignment}
             onSisipGambar={() => setBukaMedia(true)}
+          enablePdf={enableImageAlignment}
+          onSisipPdf={() => {
+            posisiSisipPdf.current = {
+              from: editor.state.selection.from,
+              to: editor.state.selection.to,
+            };
+            setBukaPdf(true);
+          }}
           />
           <EditorContent editor={editor} />
         </>
@@ -126,6 +138,36 @@ export function RichTextEditor({ value, onChange, enableImageAlignment = false }
               })
               .run();
             setBukaMedia(false);
+          }}
+        />
+      )}
+      {bukaPdf && enableImageAlignment && (
+        <PdfAssetDialog
+          onClose={() => {
+            setBukaPdf(false);
+            posisiSisipPdf.current = null;
+          }}
+          onSelect={(asset: PagePdfAsset) => {
+            const href = `/page-assets/pdf/${asset.id}/preview`;
+            const content = {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'text',
+                  text: `PDF · ${asset.filename}`,
+                  marks: [
+                    {
+                      type: 'link',
+                      attrs: { href, target: '_blank', rel: 'noopener noreferrer' },
+                    },
+                  ],
+                },
+              ],
+            };
+            const position = posisiSisipPdf.current ?? editor.state.selection;
+            editor.chain().focus().insertContentAt(position, content).run();
+            posisiSisipPdf.current = null;
+            setBukaPdf(false);
           }}
         />
       )}

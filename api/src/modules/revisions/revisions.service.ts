@@ -15,7 +15,10 @@ export class RevisionsService {
   async snapshot(postId: string, editedById: string) {
     const post = await this.prisma.post.findUnique({
       where: { id: postId },
-      include: { gallery: { orderBy: { order: 'asc' } } },
+      include: {
+        categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
+        gallery: { orderBy: { order: 'asc' } },
+      },
     });
 
     if (!post) return;
@@ -33,7 +36,7 @@ export class RevisionsService {
       content: post.content,
       metaTitle: post.metaTitle,
       metaDescription: post.metaDescription,
-      categoryId: post.categoryId,
+      categoryIds: post.categories.map((category) => category.id).sort(),
       featuredImageId: post.featuredImageId,
       featuredImageFocalX: post.featuredImageFocalX,
       featuredImageFocalY: post.featuredImageFocalY,
@@ -117,7 +120,14 @@ export class RevisionsService {
   async restore(revisionId: string, userId: string, userRole: Role) {
     const revision = await this.prisma.postRevision.findUnique({
       where: { id: revisionId },
-      include: { post: { include: { gallery: { orderBy: { order: 'asc' } } } } },
+      include: {
+        post: {
+          include: {
+            categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
+            gallery: { orderBy: { order: 'asc' } },
+          },
+        },
+      },
     });
 
     if (!revision) {
@@ -128,7 +138,10 @@ export class RevisionsService {
     // editor menekan Terbitkan.
     const activeDraft = await this.prisma.postWorkingDraft.findUnique({
       where: { postId: revision.postId },
-      include: { gallery: { orderBy: { order: 'asc' } } },
+      include: {
+        categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
+        gallery: { orderBy: { order: 'asc' } },
+      },
     });
     if (activeDraft) {
       const state = {
@@ -138,7 +151,7 @@ export class RevisionsService {
         content: activeDraft.content,
         metaTitle: activeDraft.metaTitle,
         metaDescription: activeDraft.metaDescription,
-        categoryId: activeDraft.categoryId,
+        categoryIds: activeDraft.categories.map((category) => category.id).sort(),
         featuredImageId: activeDraft.featuredImageId,
         featuredImageFocalX: activeDraft.featuredImageFocalX,
         featuredImageFocalY: activeDraft.featuredImageFocalY,
@@ -167,6 +180,7 @@ export class RevisionsService {
       content?: string;
       metaTitle?: string | null;
       metaDescription?: string | null;
+      categoryIds?: string[];
       categoryId?: string | null;
       featuredImageId?: string | null;
       featuredImageFocalX?: number;
@@ -182,7 +196,6 @@ export class RevisionsService {
       content: data.content ?? revision.content,
       metaTitle: hasFullSnapshot ? data.metaTitle ?? null : revision.post.metaTitle,
       metaDescription: hasFullSnapshot ? data.metaDescription ?? null : revision.post.metaDescription,
-      categoryId: hasFullSnapshot ? data.categoryId ?? null : revision.post.categoryId,
       featuredImageId: hasFullSnapshot ? data.featuredImageId ?? null : revision.post.featuredImageId,
       featuredImageFocalX: hasFullSnapshot ? data.featuredImageFocalX ?? 50 : 50,
       featuredImageFocalY: hasFullSnapshot ? data.featuredImageFocalY ?? 50 : 50,
@@ -194,6 +207,21 @@ export class RevisionsService {
       where: { postId: revision.postId },
       create: { postId: revision.postId, ...draftData },
       update: draftData,
+    });
+    const requestedCategoryIds = data.categoryIds
+      ?? (Object.prototype.hasOwnProperty.call(data, 'categoryId')
+        ? (data.categoryId ? [data.categoryId] : [])
+        : revision.post.categories.map((category) => category.id));
+    const existingCategories = requestedCategoryIds.length
+      ? await this.prisma.category.findMany({
+          where: { id: { in: [...new Set(requestedCategoryIds)] } },
+          select: { id: true },
+        })
+      : [];
+    const categoryIds = existingCategories.map((category) => category.id);
+    await this.prisma.postWorkingDraft.update({
+      where: { id: draft.id },
+      data: { categories: { set: [...new Set(categoryIds)].map((id) => ({ id })) } },
     });
     await this.prisma.postWorkingDraftMedia.deleteMany({
       where: { draftId: draft.id },
@@ -217,14 +245,14 @@ export class RevisionsService {
         author: { select: { id: true, name: true } },
         featuredImage: true,
         ogImage: true,
-        category: { select: { id: true, name: true, slug: true } },
+        categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
         gallery: { orderBy: { order: 'asc' }, include: { media: true } },
         workingDraft: {
           include: {
             updatedBy: { select: { id: true, name: true } },
             featuredImage: true,
             ogImage: true,
-            category: { select: { id: true, name: true, slug: true } },
+            categories: { orderBy: { order: 'asc' }, select: { id: true, name: true, slug: true } },
             gallery: { orderBy: { order: 'asc' }, include: { media: true } },
           },
         },

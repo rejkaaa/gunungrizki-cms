@@ -1,5 +1,6 @@
 import {
   IsArray,
+  ArrayUnique,
   IsDateString,
   IsIn,
   IsNumber,
@@ -41,6 +42,13 @@ export class SavePostDraftDto {
   @MaxLength(160)
   metaDescription?: string | null;
 
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  categoryIds?: string[];
+
+  /** Kompatibilitas untuk klien lama; kategori ini menjadi satu-satunya pilihan. */
   @IsOptional()
   @IsUUID()
   categoryId?: string | null;

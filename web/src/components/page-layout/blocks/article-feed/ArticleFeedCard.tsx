@@ -21,6 +21,7 @@ export function ArticleFeedCard({
   publishedAt,
   images,
   index,
+  hrefBasePath,
   preview = false,
 }: {
   title: string;
@@ -29,6 +30,7 @@ export function ArticleFeedCard({
   publishedAt: string | null;
   images: ArticleFeedCardImage[];
   index: number;
+  hrefBasePath: string;
   preview?: boolean;
 }) {
   const [activeImage, setActiveImage] = useState(0);
@@ -54,6 +56,8 @@ export function ArticleFeedCard({
     setActiveImage((current) => (current + direction + images.length) % images.length);
   };
   const uid = slug.replace(/[^a-z0-9]/gi, "");
+  const normalizedHrefBasePath = `/${hrefBasePath.replace(/^\/+|\/+$/g, "")}`;
+  const articleHref = `${normalizedHrefBasePath}/${encodeURIComponent(slug)}`;
 
   return (
     <article
@@ -99,7 +103,7 @@ export function ArticleFeedCard({
           {preview ? (
             <span>{title}</span>
           ) : (
-            <a className={card.stretch} href={`/artikel/${slug}`}>{title}</a>
+            <a className={card.stretch} href={articleHref}>{title}</a>
           )}
         </h3>
       </div>

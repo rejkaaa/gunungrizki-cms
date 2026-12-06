@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ArticleArt from "@/components/illustrations/ArticleArt";
 import { mediaUrl, type Post } from "@/lib/api";
+import { categoriesOfPost } from "@/lib/article-data";
 import s from "./ArtikelDetail.module.css";
 
 const INTERVAL = 2000;
@@ -32,6 +33,7 @@ export default function ArtikelCard({ post, index = 0 }: { post: Post; index?: n
   }, [media.length]);
 
   const go = (d: number) => setI((v) => (v + d + media.length) % media.length);
+  const categories = categoriesOfPost(post);
 
   return (
     <article className={s.card}>
@@ -66,7 +68,7 @@ export default function ArtikelCard({ post, index = 0 }: { post: Post; index?: n
         ) : null}
       </div>
       <div className={s.cmeta}>
-        {post.category ? <b>{post.category.name}</b> : null}
+        {categories.map((category) => <b key={category.id}>{category.name}</b>)}
         {post.publishedAt ? <time dateTime={post.publishedAt}>{fmtDate(post.publishedAt)}</time> : null}
       </div>
       <h3>

@@ -9,7 +9,8 @@ export type Post = {
   metaTitle: string | null;
   metaDescription: string | null;
   content: string;
-  categoryId: string | null;
+  categoryIds?: string[];
+  categoryId?: string | null;
   featuredImageId: string | null;
   featuredImageFocalX: number;
   featuredImageFocalY: number;
@@ -20,7 +21,8 @@ export type Post = {
   author: { id: string; name: string };
   featuredImage: Media | null;
   ogImage: Media | null;
-  category: { id: string; name: string; slug: string } | null;
+  categories?: { id: string; name: string; slug: string }[];
+  category?: { id: string; name: string; slug: string } | null;
   updatedAt: string;
   gallery?: { order: number; media: Media }[];
   workingDraft?: PostWorkingDraft | null;
@@ -33,7 +35,8 @@ export type PostWorkingDraft = {
   metaTitle: string | null;
   metaDescription: string | null;
   content: string;
-  categoryId: string | null;
+  categoryIds?: string[];
+  categoryId?: string | null;
   featuredImageId: string | null;
   featuredImageFocalX: number;
   featuredImageFocalY: number;
@@ -45,7 +48,8 @@ export type PostWorkingDraft = {
   updatedBy: { id: string; name: string } | null;
   featuredImage: Media | null;
   ogImage: Media | null;
-  category: { id: string; name: string; slug: string } | null;
+  categories?: { id: string; name: string; slug: string }[];
+  category?: { id: string; name: string; slug: string } | null;
   gallery: { order: number; media: Media }[];
 };
 
@@ -170,7 +174,7 @@ export type WorkingDraftPayload = {
   excerpt: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
-  categoryId: string | null;
+  categoryIds: string[];
   featuredImageId: string | null;
   featuredImageFocalX: number;
   featuredImageFocalY: number;
@@ -195,9 +199,9 @@ export function useSavePostDraft(id: string) {
 export function useSavePostCategory() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { id: string; categoryId: string | null }) => {
+    mutationFn: async (input: { id: string; categoryIds: string[] }) => {
       const res = await api.put(`/posts/${input.id}/draft`, {
-        categoryId: input.categoryId,
+        categoryIds: input.categoryIds,
       });
       return res.data as Post;
     },

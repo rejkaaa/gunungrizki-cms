@@ -39,11 +39,16 @@ const toView = (product: Product): ProductView => ({
   adminFee: product.adminFee,
   tenorMin: product.tenorMonthsMin,
   tenorMax: product.tenorMonthsMax,
+  amountMax: product.amountMax ?? null,
+  rateUnit: product.rateUnit ?? null,
+  rateKind: product.rateKind ?? null,
+  rates: (product.rates ?? []).map((r) => ({ fromValue: r.fromValue, toValue: r.toValue, rate: r.rate })),
+  specs: (product.specs ?? []).map((item) => ({ label: item.label, value: item.value })),
   benefits: [...(product.benefits ?? [])].sort((a, b) => a.order - b.order).map((item) => item.text),
   requirements: [...(product.requirements ?? [])].sort((a, b) => a.order - b.order).map((item) => item.text),
 });
 
-function categoryTheme(category: ProductCategory) {
+export function categoryTheme(category: ProductCategory) {
   if (category.specialType) {
     const config = CATEGORY_BY_SPECIAL_TYPE[category.specialType];
     return { palette: config.palette, phase: config.phase };

@@ -14,6 +14,14 @@ function ekstensi(url: string) {
     : '.bin';
 }
 
+async function sudahAda(file: string) {
+  try {
+    return (await fs.stat(file)).size > 0;
+  } catch {
+    return false;
+  }
+}
+
 function jeda(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -27,19 +35,30 @@ async function main() {
     ...new Set(
       sumber
         .map((item) => item.attachmentUrl)
-        .filter((url): url is string => Boolean(url && /^https?:\/\//i.test(url))),
+        .filter((url): url is string =>
+          Boolean(url && /^https?:\/\//i.test(url)),
+        ),
     ),
   ];
 
   await fs.mkdir(DOWNLOAD_DIR, { recursive: true });
 
-  const hasil: Record<string, { file: string; status: 'ok' | 'gagal'; error?: string }> = {};
+  const hasil: Record<
+    string,
+    { file: string; status: 'ok' | 'gagal'; error?: string }
+  > = {};
 
   for (const [index, url] of urls.entries()) {
     const nama = `${createHash('sha1').update(url).digest('hex')}${ekstensi(url)}`;
     const tujuan = path.join(DOWNLOAD_DIR, nama);
 
     try {
+      if (await sudahAda(tujuan)) {
+        hasil[url] = { file: nama, status: 'ok' };
+        if ((index + 1) % 100 === 0)
+          console.log(`[${index + 1}/${urls.length}] dilewati (sudah diunduh)`);
+        continue;
+      }
       const response = await fetch(url);
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);

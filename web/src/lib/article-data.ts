@@ -20,6 +20,10 @@ export type ArticleCard = {
 /** Kategori CMS yang dianggap event (tidak peka huruf besar/kecil). */
 export const EVENT_CATEGORY = "event";
 
+export function categoriesOfPost(post: Pick<Post, "categories" | "category">) {
+  return post.categories?.length ? post.categories : post.category ? [post.category] : [];
+}
+
 const fmt = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "long",
@@ -29,8 +33,9 @@ const fmt = new Intl.DateTimeFormat("id-ID", {
 
 export function toArticleCards(posts: readonly Post[] | null | undefined): ArticleCard[] {
   return (posts ?? []).map((p) => {
-    const cat = p.category?.name ?? "";
-    const catSlug = p.category?.slug ?? cat;
+    const categories = categoriesOfPost(p);
+    const categoryNames = categories.map((category) => category.name);
+    const categorySlugs = categories.map((category) => category.slug.toLowerCase());
     const d = p.publishedAt ? new Date(p.publishedAt) : null;
     const iso = d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : undefined;
     const galleryImages = (p.gallery ?? [])
@@ -47,7 +52,7 @@ export function toArticleCards(posts: readonly Post[] | null | undefined): Artic
       slug: p.slug,
       title: p.title,
       excerpt: p.excerpt ?? undefined,
-      category: cat,
+      category: categoryNames.join(" · "),
       date: iso ? fmt.format(new Date(`${iso}T00:00:00Z`)) : undefined,
       iso,
       images,
@@ -55,8 +60,8 @@ export function toArticleCards(posts: readonly Post[] | null | undefined): Artic
         galleryImages.length === 0 && p.featuredImage
           ? `${p.featuredImageFocalX ?? 50}% ${p.featuredImageFocalY ?? 50}%`
           : undefined,
-      isEvent: catSlug.toLowerCase().includes(EVENT_CATEGORY),
-      isAward: catSlug.toLowerCase() === AWARDS_CATEGORY_SLUG,
+      isEvent: categorySlugs.some((slug) => slug.includes(EVENT_CATEGORY)),
+      isAward: categorySlugs.includes(AWARDS_CATEGORY_SLUG),
     };
   });
 }
@@ -64,6 +69,6 @@ export function toArticleCards(posts: readonly Post[] | null | undefined): Artic
 /** Artikel Event/Penghargaan terbaru sebagai utama, lalu hingga empat artikel info. */
 export function pickHomeArticles(cards: ArticleCard[]) {
   const event = cards.find((c) => c.isEvent || c.isAward) ?? cards[0];
-  const info = cards.filter((c) => c !== event).slice(0, 4);
+  const info = cards.filter((c) => c !== event && !c.isEvent && !c.isAward).slice(0, 4);
   return { event, info };
 }
