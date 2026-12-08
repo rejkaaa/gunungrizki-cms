@@ -42,9 +42,11 @@ type SelectControlProps = Omit<
   children?: ReactNode;
   defaultValue?: string | number;
   form?: string;
+  iconOnly?: boolean;
   name?: string;
   onChange?: (event: SelectControlChangeEvent) => void;
   required?: boolean;
+  triggerIcon?: ReactNode;
   value?: string | number;
 };
 
@@ -87,12 +89,14 @@ export function SelectControl({
   defaultValue,
   disabled = false,
   form,
+  iconOnly = false,
   id,
   name,
   onChange,
   onClick,
   onKeyDown,
   required = false,
+  triggerIcon,
   value,
   ...buttonProps
 }: SelectControlProps) {
@@ -295,13 +299,14 @@ export function SelectControl({
         id={triggerId}
         type="button"
         role="combobox"
-        className={[styles.trigger, className].filter(Boolean).join(" ")}
+        className={[styles.trigger, iconOnly && styles.iconOnly, className].filter(Boolean).join(" ")}
         data-select-control=""
         data-open={open || undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-activedescendant={open && activeIndex >= 0 ? `${menuId}-option-${activeIndex}` : undefined}
+        aria-valuetext={optionText(selectedOption?.label ?? "")}
         aria-disabled={disabled || undefined}
         aria-required={required || undefined}
         disabled={disabled}
@@ -313,7 +318,8 @@ export function SelectControl({
         }}
         onKeyDown={handleTriggerKeyDown}
       >
-        <span className={styles.value}>{selectedOption?.label ?? "Pilih opsi"}</span>
+        {triggerIcon && <span className={styles.triggerIcon} aria-hidden="true">{triggerIcon}</span>}
+        {!iconOnly && <span className={styles.value}>{selectedOption?.label ?? "Pilih opsi"}</span>}
       </button>
       <select
         className={styles.nativeSelect}

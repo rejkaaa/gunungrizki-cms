@@ -9,6 +9,7 @@ import {
 } from "@/features/pages/usePageAssets";
 
 const MAX_PDF_SIZE = 25 * 1024 * 1024;
+export type PdfOrientation = "portrait" | "landscape";
 
 function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.ceil(bytes / 1024)} KB`;
@@ -20,11 +21,12 @@ export function PdfAssetDialog({
   onSelect,
 }: {
   onClose: () => void;
-  onSelect: (asset: PagePdfAsset) => void;
+  onSelect: (asset: PagePdfAsset, orientation: PdfOrientation) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [fileError, setFileError] = useState("");
+  const [orientation, setOrientation] = useState<PdfOrientation>("portrait");
   const assets = usePagePdfAssets();
   const upload = useUploadPagePdfAsset();
   const filteredAssets = useMemo(() => {
@@ -48,7 +50,7 @@ export function PdfAssetDialog({
     setFileError("");
     try {
       const asset = await upload.mutateAsync(file);
-      onSelect(asset);
+      onSelect(asset, orientation);
     } catch (error) {
       setFileError(getApiErrorMessage(error));
     }
@@ -126,6 +128,27 @@ export function PdfAssetDialog({
           </button>
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-2.5">
+          <span className="text-xs font-medium text-slate-600">Orientasi tampilan</span>
+          <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Orientasi PDF">
+            {(["portrait", "landscape"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={orientation === value}
+                onClick={() => setOrientation(value)}
+                className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                  orientation === value
+                    ? "bg-white text-brand-700 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {value === "portrait" ? "Potret · A4" : "Lanskap · A4"}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {fileError && (
           <p className="border-b border-red-100 bg-red-50 px-5 py-2 text-sm text-red-700" role="alert">
             {fileError}
@@ -171,7 +194,7 @@ export function PdfAssetDialog({
                   </a>
                   <button
                     type="button"
-                    onClick={() => onSelect(asset)}
+                    onClick={() => onSelect(asset, orientation)}
                     className="shrink-0 rounded-md border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100"
                   >
                     Sisipkan
@@ -183,7 +206,7 @@ export function PdfAssetDialog({
         </div>
 
         <footer className="border-t border-slate-200 px-5 py-3 text-xs text-slate-500">
-          PDF maksimal 25 MB. Dokumen dibuka di tab baru pada halaman publik.
+          PDF maksimal 25 MB. Pilih orientasi sesuai bentuk halaman PDF; ukuran tidak dideteksi otomatis.
         </footer>
       </section>
     </div>

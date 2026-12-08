@@ -74,7 +74,6 @@ export default function ArtikelCard({ post, index = 0 }: { post: Post; index?: n
       <h3>
         <Link href={href}>{post.title}</Link>
       </h3>
-      {post.excerpt ? <p>{post.excerpt}</p> : null}
     </article>
   );
 }

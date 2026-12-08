@@ -10,8 +10,6 @@
 }
 .bi { position: relative; max-width: 78rem; margin-inline: auto; padding: calc(var(--gr-header-h, 4rem) + 2.5rem) var(--rz-gutter) 9.5rem; }
 .noCover .bi { padding-bottom: 4rem; }
-.back { display: inline-block; color: var(--rz-ink2); text-decoration: none; font-size: 0.95rem; transition: color 0.25s; }
-.back:hover, .back:focus-visible { color: #f48121; }
 .bi h1 { margin: 1.5rem 0 0; max-width: 24ch; font-size: clamp(2.4rem, 6.5vw, 5rem); font-weight: 700; font-stretch: 108%; line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance; }
 
 /* ---------- isi ---------- */
@@ -64,9 +62,14 @@
 .body :global(.article-pdf-frame) {
   display: block;
   width: 100%;
-  height: clamp(24rem, 72vh, 54rem);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 210 / 330;
   border: 0;
   background: color-mix(in srgb, var(--rz-bg) 88%, var(--rz-ink));
+}
+.body :global(.article-pdf-embed--landscape .article-pdf-frame) {
+  aspect-ratio: 297 / 240;
 }
 
 /* ---------- artikel lainnya ---------- */
@@ -89,6 +92,12 @@
 .cmeta b { font-weight: 600; color: var(--rz-ink); }
 .cmeta time::before { content: "\00b7"; margin-right: 0.6rem; }
 
+/* gambar utama portrait: poster utuh di kolom kiri, di atas meta dan daftar isi */
+.grid.gridPortrait { grid-template-columns: 18rem minmax(0, 42rem); }
+.sidePortrait { position: static; align-self: stretch; }
+.sidePortrait .toc { position: sticky; top: 6rem; }
+.posterImg { position: relative; z-index: 2; display: block; width: 100%; height: auto; margin: -9.5rem 0 1.75rem; border-radius: 18px; background: #dce1de; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.55); }
+
 @media (max-width: 860px) {
   .grid { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
   .toc { display: none; }
@@ -96,5 +105,7 @@
   .rg { grid-template-columns: 1fr; }
   .bi { padding-bottom: 7.5rem; }
   .cover { margin-top: -4.5rem; aspect-ratio: 4 / 3; }
+  .grid.gridPortrait { grid-template-columns: minmax(0, 1fr); }
+  .posterImg { width: auto; max-width: 100%; max-height: 70svh; margin: -7.5rem auto 1.5rem; }
   .rel { margin-top: 4.5rem; }
 }

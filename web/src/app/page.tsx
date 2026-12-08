@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import HomeArticles from "@/components/home/HomeArticles";
 import HomeLanding from "@/components/home/HomeLanding";
 import { pickHomeArticles, toArticleCards } from "@/lib/article-data";
 import { PALETTES, SERVICE_GROUPS, toHeroSlides } from "@/lib/home-data";
 import { getActiveSliders, getProductCategories, getPublishedPosts, mediaUrl } from "@/lib/api";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const [posts, banners, categories] = await Promise.all([

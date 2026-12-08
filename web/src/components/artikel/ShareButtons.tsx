@@ -1,48 +1,71 @@
 'use client';
 
 import { useState } from 'react';
-import { Link2, Check } from 'lucide-react';
+import { FaCheck, FaFacebookF, FaLink, FaWhatsapp } from 'react-icons/fa6';
+import styles from './ShareButtons.module.css';
 
-export function ShareButtons({ judul, url }: { judul: string; url: string }) {
-  const [tersalin, setTersalin] = useState(false);
+type ShareButtonsProps = {
+  judul: string;
+  url: string;
+};
 
-  const teks = encodeURIComponent(`${judul}: ${url}`);
+export function ShareButtons({ judul, url }: ShareButtonsProps) {
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const shareText = encodeURIComponent(`${judul}: ${url}`);
 
-  async function salin() {
-    await navigator.clipboard.writeText(url);
-    setTersalin(true);
-    setTimeout(() => setTersalin(false), 2000);
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('error');
+    }
+
+    window.setTimeout(() => setCopyStatus('idle'), 2200);
   }
 
   return (
-    <div className="mt-10 flex flex-wrap items-center gap-2 border-t border-[#d6dcd8] pt-6">
-      <span className="mr-2 text-xs text-kabut">Bagikan</span>
+    <section className={styles.share} aria-label="Bagikan artikel">
+      <h2 className={styles.heading}>Bagikan artikel</h2>
 
-      <a
-        href={`https://wa.me/?text=${teks}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="border border-[#c8d0cb] px-3 py-2 text-xs text-kabut transition-colors hover:border-oranye-tombol hover:text-oranye-tombol"
-      >
-        WhatsApp
-      </a>
+      <div className={styles.actions}>
+        <a
+          href={`https://wa.me/?text=${shareText}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${styles.action} ${styles.whatsapp}`}
+        >
+          <FaWhatsapp aria-hidden="true" />
+          <span>WhatsApp</span>
+        </a>
 
-      <a
-        href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="border border-[#c8d0cb] px-3 py-2 text-xs text-kabut transition-colors hover:border-oranye-tombol hover:text-oranye-tombol"
-      >
-        Facebook
-      </a>
+        <a
+          href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${styles.action} ${styles.facebook}`}
+        >
+          <FaFacebookF aria-hidden="true" />
+          <span>Facebook</span>
+        </a>
 
-      <button
-        onClick={salin}
-        className="flex items-center gap-1.5 border border-[#c8d0cb] px-3 py-2 text-xs text-kabut transition-colors hover:border-oranye-tombol hover:text-oranye-tombol"
-      >
-        {tersalin ? <Check size={14} /> : <Link2 size={14} />}
-        {tersalin ? 'Tersalin' : 'Salin tautan'}
-      </button>
-    </div>
+        <button
+          type="button"
+          onClick={copyLink}
+          className={`${styles.action} ${styles.copy}`}
+          data-state={copyStatus}
+          aria-live="polite"
+        >
+          {copyStatus === 'copied' ? <FaCheck aria-hidden="true" /> : <FaLink aria-hidden="true" />}
+          <span>
+            {copyStatus === 'copied'
+              ? 'Tautan tersalin'
+              : copyStatus === 'error'
+                ? 'Gagal menyalin'
+                : 'Salin tautan'}
+          </span>
+        </button>
+      </div>
+    </section>
   );
 }

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
+export type PostListSort = "UPDATED_DESC" | "PUBLISHED_DESC" | "PUBLISHED_ASC";
+
 export type Post = {
   id: string;
   title: string;
@@ -87,9 +89,11 @@ export function usePosts(
   search = "",
   view = "ALL",
   enabled = true,
+  year?: number,
+  sort: PostListSort = "UPDATED_DESC",
 ) {
   return useQuery({
-    queryKey: ["posts", "admin", page, categoryId, search, view],
+    queryKey: ["posts", "admin", page, categoryId, search, view, year, sort],
     queryFn: async () => {
       const res = await api.get("/posts/admin", {
         params: {
@@ -98,6 +102,8 @@ export function usePosts(
           categoryId: categoryId || undefined,
           q: search || undefined,
           view,
+          year: year || undefined,
+          sort,
         },
       });
       return res.data as {
@@ -106,6 +112,7 @@ export function usePosts(
           page: number;
           total: number;
           totalPages: number;
+          years: number[];
           counts: { all: number; published: number; draft: number; scheduled: number };
         };
       };

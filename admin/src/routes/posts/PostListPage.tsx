@@ -8,6 +8,8 @@ import {
 } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
   FileText,
   Image as ImageIcon,
   LoaderCircle,
@@ -23,6 +25,7 @@ import {
   usePosts,
   useSavePostCategory,
   useTrashPosts,
+  type PostListSort,
   type Post,
 } from "@/features/posts/usePosts";
 import { mediaUrl } from "@/features/media/useMedia";
@@ -224,16 +227,22 @@ export function PostListPage() {
   const [view, setView] = useState<View>("ALL");
   const [page, setPage] = useState(1);
   const [categoryId, setCategoryId] = useState("");
+  const [publishedYear, setPublishedYear] = useState("");
+  const [sortBy, setSortBy] = useState<PostListSort>("UPDATED_DESC");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const { data: categories } = useCategories();
+  const effectiveSort: PostListSort =
+    view === "ALL" || view === "PUBLISHED" ? sortBy : "UPDATED_DESC";
   const postsQuery = usePosts(
     page,
     categoryId,
     query,
     view === "TRASH" ? "ALL" : view,
     section === "ARTICLES" && view !== "TRASH",
+    view === "PUBLISHED" && publishedYear ? Number(publishedYear) : undefined,
+    effectiveSort,
   );
   const trashQuery = useTrashPosts(
     page,
@@ -263,6 +272,11 @@ export function PostListPage() {
   const hasPublishable = selectedRows.some(
     (post) => post.status === "DRAFT" || Boolean(post.workingDraft),
   );
+  const sortLabel = effectiveSort === "UPDATED_DESC"
+    ? "Terakhir diubah"
+    : effectiveSort === "PUBLISHED_DESC"
+      ? "Terbit terbaru"
+      : "Terbit terlama";
 
   function switchSection(next: "ARTICLES" | "CATEGORIES") {
     const nextParams = new URLSearchParams(searchParams);
@@ -273,7 +287,7 @@ export function PostListPage() {
 
   useEffect(() => {
     setSelected([]);
-  }, [view, page, categoryId, query]);
+  }, [view, page, categoryId, query, publishedYear, effectiveSort]);
 
   function switchView(next: View) {
     setView(next);
@@ -423,11 +437,51 @@ export function PostListPage() {
                       <option key={category.id} value={category.id}>{category.name}</option>
                     ))}
                   </SelectControl>
+                  {(view === "ALL" || view === "PUBLISHED") && (
+                    <SelectControl
+                      className={s.sortControl}
+                      value={sortBy}
+                      onChange={(event) => {
+                        setSortBy(event.target.value as PostListSort);
+                        setPage(1);
+                      }}
+                      iconOnly
+                      triggerIcon={sortBy === "PUBLISHED_ASC"
+                        ? <ArrowUpNarrowWide size={17} />
+                        : <ArrowDownWideNarrow size={17} />}
+                      aria-label={`Urutkan artikel. Urutan saat ini: ${sortLabel}`}
+                      title={`Urutkan artikel: ${sortLabel}`}
+                    >
+                      <option value="UPDATED_DESC">Terakhir diubah</option>
+                      <option value="PUBLISHED_DESC">Terbit terbaru</option>
+                      <option value="PUBLISHED_ASC">Terbit terlama</option>
+                    </SelectControl>
+                  )}
+                  {view === "PUBLISHED" && (
+                    <SelectControl
+                      className={s.filter}
+                      value={publishedYear}
+                      onChange={(event) => {
+                        setPublishedYear(event.target.value);
+                        setPage(1);
+                      }}
+                      aria-label="Filter tahun terbit"
+                    >
+                      <option value="">Semua tahun terbit</option>
+                      {postsQuery.data?.meta.years.map((year) => (
+                        <option key={year} value={year}>{year}</option>
+                      ))}
+                    </SelectControl>
+                  )}
                 </div>
                 <div className={s.toolbarMeta}>
                   <span className={s.count}>{total} artikel</span>
                   <span aria-hidden="true">·</span>
-                  <span>Urutan: pembaruan terbaru</span>
+                  <span>
+                    Urutan: {view === "TRASH"
+                      ? "terbaru dipindahkan"
+                      : sortLabel.toLocaleLowerCase("id-ID")}
+                  </span>
                 </div>
               </div>
 

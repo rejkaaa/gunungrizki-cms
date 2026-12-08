@@ -20,6 +20,7 @@ import {
 } from './dto/save-post-draft.dto';
 
 const AWARDS_CATEGORY_SLUG = 'penghargaan';
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 const POST_EDITOR_INCLUDE = {
   author: { select: { id: true, name: true } },
   featuredImage: true,
@@ -109,6 +110,8 @@ export class PostsService {
     categoryId?: string,
     search?: string,
     view = 'ALL',
+    publishedYear?: number,
+    sort = 'UPDATED_DESC',
   ) {
     const skip = (page - 1) * limit;
     const q = search?.trim();
@@ -143,9 +146,29 @@ export class PostsService {
     if (view === 'SCHEDULED') {
       statusCondition.push({ workingDraft: { is: { scheduledAt: { not: null } } } });
     }
+    if (view === 'PUBLISHED' && publishedYear !== undefined) {
+      const startOfYear = new Date(Date.UTC(publishedYear, 0, 1) - WIB_OFFSET_MS);
+      const startOfNextYear = new Date(Date.UTC(publishedYear + 1, 0, 1) - WIB_OFFSET_MS);
+      statusCondition.push({
+        publishedAt: { gte: startOfYear, lt: startOfNextYear },
+      });
+    }
     const where: Prisma.PostWhereInput = {
       AND: [...baseConditions, ...statusCondition],
     };
+
+    const orderBy: Prisma.PostOrderByWithRelationInput[] =
+      sort === 'PUBLISHED_ASC'
+        ? [
+            { publishedAt: { sort: 'asc', nulls: 'last' } },
+            { updatedAt: 'desc' },
+          ]
+        : sort === 'PUBLISHED_DESC'
+          ? [
+              { publishedAt: { sort: 'desc', nulls: 'last' } },
+              { updatedAt: 'desc' },
+            ]
+          : [{ updatedAt: 'desc' }];
 
     const countsWhere: Prisma.PostWhereInput = { AND: baseConditions };
     const [counts, publishedCount, draftCount, scheduledCount] = await Promise.all([
@@ -170,16 +193,34 @@ export class PostsService {
       }),
     ]);
 
-    const [data, total] = await Promise.all([
+    const publishedDatesQuery = view === 'PUBLISHED'
+      ? this.prisma.post.findMany({
+          where: {
+            deletedAt: null,
+            status: PostStatus.PUBLISHED,
+            publishedAt: { not: null },
+          },
+          select: { publishedAt: true },
+        })
+      : Promise.resolve([]);
+    const [data, total, publishedDates] = await Promise.all([
       this.prisma.post.findMany({
         where,
         skip,
         take: limit,
-        orderBy: { updatedAt: 'desc' },
+        orderBy,
         include: POST_EDITOR_INCLUDE,
       }),
       this.prisma.post.count({ where }),
+      publishedDatesQuery,
     ]);
+    const years = [...new Set(
+      publishedDates.flatMap(({ publishedAt }) =>
+        publishedAt
+          ? [new Date(publishedAt.getTime() + WIB_OFFSET_MS).getUTCFullYear()]
+          : [],
+      ),
+    )].sort((a, b) => b - a);
     return {
       data: data.map(withPostCategoryResponse),
       meta: {
@@ -187,6 +228,7 @@ export class PostsService {
         limit,
         total,
         totalPages: Math.ceil(total / limit),
+        years,
         counts: {
           all: counts,
           published: publishedCount,

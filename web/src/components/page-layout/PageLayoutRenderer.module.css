@@ -650,9 +650,11 @@
 .pdfViewer {
   display: flex;
   width: 100%;
-  height: 100%;
-  min-height: 34rem;
+  max-width: 47rem;
+  height: auto;
+  min-height: 0;
   flex-direction: column;
+  margin-inline: auto;
   background: var(--page-surface-raised, #eceef3);
   color: var(--page-ink, #0c142d);
 }
@@ -748,8 +750,10 @@
 .pdfFrame {
   display: block;
   width: 100%;
-  min-height: 28rem;
-  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+  aspect-ratio: 210 / 330;
   border: 0;
   background: var(--page-surface-raised, #eceef3);
 }
@@ -1215,7 +1219,7 @@
   }
 
   .pdfViewer {
-    min-height: 32rem;
+    min-height: 0;
   }
 
   .pdfToolbar {
@@ -1237,7 +1241,7 @@
   }
 
   .pdfFrame {
-    min-height: 24rem;
+    min-height: 0;
   }
 
   .pdfFallback {

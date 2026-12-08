@@ -31,7 +31,6 @@ export default function ProductDetail({ product }: { product: Product }) {
   } as CSSProperties;
 
   const benefits = urutkan(product.benefits).map((item) => item.text);
-  const requirements = urutkan(product.requirements).map((item) => item.text);
   const tags = benefits.filter((b) => b.length <= 40).slice(0, 3);
   const figure = angkaBesar({
     tipe,
@@ -121,23 +120,6 @@ export default function ProductDetail({ product }: { product: Product }) {
                 <div key={`${k}-${i}`}><dt>{k}</dt><dd>{v}</dd></div>
               ))}
             </dl>
-          ) : null}
-
-          {benefits.length > 0 || requirements.length > 0 ? (
-            <div className={p.lists}>
-              {benefits.length > 0 ? (
-                <div>
-                  <h2 className={s.sub}>Keunggulan</h2>
-                  <ul>{benefits.map((b, i) => <li key={`${b}-${i}`}>{b}</li>)}</ul>
-                </div>
-              ) : null}
-              {requirements.length > 0 ? (
-                <div>
-                  <h2 className={s.sub}>Persyaratan</h2>
-                  <ul>{requirements.map((r, i) => <li key={`${r}-${i}`}>{r}</li>)}</ul>
-                </div>
-              ) : null}
-            </div>
           ) : null}
 
           {adaIsi(product.content) ? (

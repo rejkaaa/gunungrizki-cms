@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import type { Media } from "@/features/posts/usePosts";
 import {
-  useMediaList,
+  useInfiniteMediaList,
   useUploadMedia,
   mediaUrl,
 } from "@/features/media/useMedia";
@@ -92,7 +92,22 @@ export function MediaDialog({
 }) {
   const [terpilih, setTerpilih] = useState<Media[]>([]);
   const [search, setSearch] = useState("");
-  const { data, isLoading } = useMediaList(1, search);
+  const {
+    data,
+    isLoading,
+    isError,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    refetch,
+  } = useInfiniteMediaList(search);
+  const mediaItems = data?.pages.flatMap((page) => page.data) ?? [];
+  const seenMediaIds = new Set<string>();
+  const uniqueMediaItems = mediaItems.filter((media) => {
+    if (seenMediaIds.has(media.id)) return false;
+    seenMediaIds.add(media.id);
+    return true;
+  });
   const upload = useUploadMedia();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -169,14 +184,29 @@ export function MediaDialog({
             <p className="text-sm text-slate-500">Memuat media...</p>
           )}
 
-          {data && data.data.length === 0 && (
+          {isError && (
+            <div className="py-8 text-center">
+              <p className="text-sm text-red-600">Gambar gagal dimuat.</p>
+              <button
+                type="button"
+                onClick={() => void refetch()}
+                className="mt-2 text-sm font-medium text-brand-600 hover:underline"
+              >
+                Coba lagi
+              </button>
+            </div>
+          )}
+
+          {data && uniqueMediaItems.length === 0 && !isLoading && !isError && (
             <p className="py-12 text-center text-sm text-slate-500">
-              Belum ada gambar. Unggah gambar pertama lewat tombol di atas.
+              {search
+                ? "Tidak ada gambar yang cocok dengan pencarian."
+                : "Belum ada gambar. Unggah gambar pertama lewat tombol di atas."}
             </p>
           )}
 
           <div className="grid grid-cols-4 gap-3">
-            {data?.data.map((media) => {
+            {uniqueMediaItems.map((media) => {
               const urutan = terpilih.findIndex((m) => m.id === media.id);
 
               return (
@@ -210,6 +240,25 @@ export function MediaDialog({
               );
             })}
           </div>
+
+          {uniqueMediaItems.length > 0 && (
+            <div className="mt-4 flex flex-col items-center gap-2">
+              <p className="text-xs text-slate-500">
+                Menampilkan {uniqueMediaItems.length} dari{" "}
+                {data?.pages[0]?.meta.total ?? uniqueMediaItems.length} gambar
+              </p>
+              {hasNextPage && (
+                <button
+                  type="button"
+                  onClick={() => void fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {isFetchingNextPage ? "Memuat gambar..." : "Muat gambar lainnya"}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {multi && (

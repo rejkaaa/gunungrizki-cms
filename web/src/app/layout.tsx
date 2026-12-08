@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import type { ReactNode } from "react";
 import "@/styles/base.css";
 import "@/styles/public.css";
@@ -8,6 +7,8 @@ import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
 import PublicRouteMotion from "@/components/layout/PublicRouteMotion";
 import WhatsAppFab from "@/components/layout/WhatsAppFab";
+import JsonLd from "@/components/seo/JsonLd";
+import { organizationJsonLd } from "@/lib/seo";
 
 const SITE_TITLE = "BPR Gunung Rizki — Tabungan, Deposito, dan Kredit";
 const SITE_DESCRIPTION =
@@ -45,9 +46,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <Script id="theme-preference" strategy="beforeInteractive">
-          {`try { const theme = localStorage.getItem("rz-theme"); if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme; } catch {}`}
-        </Script>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -60,6 +58,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="gr-site">
+        <JsonLd data={organizationJsonLd()} />
         <a className="gr-skip" href="#main">
           Lewati ke konten utama
         </a>

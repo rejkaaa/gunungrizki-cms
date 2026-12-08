@@ -255,6 +255,7 @@
 }
 
 .filters {
+  flex-wrap: wrap;
   min-width: 0;
   flex: 1;
   gap: 10px;
@@ -303,6 +304,15 @@
   padding: 0 11px;
   color: #283553;
   font-size: 15px;
+}
+
+.sortControl {
+  width: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+  padding: 0;
 }
 
 .toolbarMeta {

@@ -53,7 +53,6 @@ export default function ServicePanels({ groups }: { groups: readonly ServiceGrou
             />
           )}
           <span className={`${s.panelTint} ${g.image ? s.imageTint : ""}`} aria-hidden="true" />
-          <p className={s.pd}>{g.description}</p>
           <div className={s.pt}>
             <h3>{g.name}</h3>
             <span className={s.ar}><Arrow /></span>

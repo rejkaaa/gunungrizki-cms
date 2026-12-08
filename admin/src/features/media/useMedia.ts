@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Media } from "@/features/posts/usePosts";
 
@@ -24,6 +29,26 @@ export function useMediaList(page: number, search: string) {
         meta: { page: number; limit: number; total: number; totalPages: number };
       };
     },
+  });
+}
+
+export function useInfiniteMediaList(search: string) {
+  return useInfiniteQuery({
+    queryKey: ["media", "picker", search],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const res = await api.get("/media", {
+        params: { page: pageParam, limit: 24, search: search || undefined },
+      });
+      return res.data as {
+        data: Media[];
+        meta: { page: number; limit: number; total: number; totalPages: number };
+      };
+    },
+    getNextPageParam: (lastPage) =>
+      lastPage.meta.page < lastPage.meta.totalPages
+        ? lastPage.meta.page + 1
+        : undefined,
   });
 }
 

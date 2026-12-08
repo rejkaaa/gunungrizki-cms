@@ -1,9 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { ArrowUpRight } from "lucide-react";
 import ContourArt from "@/components/illustrations/ContourArt";
 import ProductCalc from "./ProductCalc";
 import { waLink } from "@/lib/kontak";
@@ -28,7 +26,6 @@ export type ProductView = {
   rates?: BarisBunga[];
   specs?: { label: string; value: string }[];
   benefits: string[];
-  requirements: string[];
 };
 
 type Props = { products: ProductView[]; type: "TABUNGAN" | "DEPOSITO" | "KREDIT"; phase: number };
@@ -156,32 +153,21 @@ export default function ProductBrowser({ products, type, phase }: Props) {
             </dl>
           ) : null}
 
-          {p.benefits.length > 0 || p.requirements.length > 0 ? (
-            <div className={s.lists}>
-              {p.benefits.length > 0 ? (
-                <div>
-                  <h3>Keunggulan</h3>
-                  <ul>{p.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
-                </div>
-              ) : null}
-              {p.requirements.length > 0 ? (
-                <div>
-                  <h3>Persyaratan</h3>
-                  <ul>{p.requirements.map((r) => <li key={r}>{r}</li>)}</ul>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
         </div>
 
         <ProductCalc
+          key={p.id}
           type={type}
+          interestRate={p.interestRate}
+          rateUnit={p.rateUnit}
+          rates={p.rates}
+          minimumAmount={p.minimumAmount}
+          amountMax={p.amountMax}
+          tenorMin={p.tenorMin}
+          tenorMax={p.tenorMax}
         />
 
         <div className={s["c-act"]}>
-          <Link className={`${s["c-bt"]} ${s.s}`} href={`/produk/${p.slug}`}>
-            Lihat detail <ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true" />
-          </Link>
           <a className={`${s["c-bt"]} ${s.o}`} href={waLink(`Halo BPR Gunung Rizki, saya ingin bertanya tentang ${p.name}.`)} target="_blank" rel="noopener noreferrer">
             Tanya produk ini
           </a>

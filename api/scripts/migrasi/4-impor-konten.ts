@@ -125,6 +125,48 @@ function gantiUrlGambar(html: string, peta: Record<string, PetaMedia>) {
   return hasil;
 }
 
+/**
+ * WordPress sering menyimpan ukuran piksel lama pada gambar dan caption.
+ * Hapus dimensi tetap agar editor dapat membatasi gambar ke lebar kolomnya.
+ */
+function normalisasiUkuranGambarWp(html: string) {
+  return html.replace(/<(img|figure|div)\b[^>]*>/gi, (tag) => {
+    const tagGambar = /^<img\b/i.test(tag);
+    const tagFigure = /^<figure\b/i.test(tag);
+    const wrapperGambarWp =
+      /^<div\b/i.test(tag) &&
+      /\b(?:class|id)\s*=\s*(["'])[^"']*(?:wp-caption|attachment_|wp-block-image)[^"']*\1/i.test(
+        tag,
+      );
+
+    if (!tagGambar && !tagFigure && !wrapperGambarWp) return tag;
+
+    let hasil = tag.replace(
+      /\s(?:width|height)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+      '',
+    );
+
+    hasil = hasil.replace(
+      /\sstyle\s*=\s*(["'])(.*?)\1/i,
+      (_atribut: string, kutip: string, style: string) => {
+        const styleResponsif = style
+          .split(';')
+          .filter((aturan) => {
+            const properti = aturan.split(':', 1)[0]?.trim().toLowerCase();
+            return properti !== 'width' && properti !== 'height';
+          })
+          .join(';')
+          .trim();
+        return styleResponsif
+          ? ` style=${kutip}${styleResponsif}${kutip}`
+          : '';
+      },
+    );
+
+    return hasil;
+  });
+}
+
 async function main() {
   const userId = process.env.MIGRASI_USER_ID;
   if (!userId) {
@@ -176,11 +218,13 @@ async function main() {
         const content = buangSisaPageBuilder(
           cleanHtml(
             ubahParagraf(
-              gantiUrlGambar(
-                bersihkanShortcode(
-                  ubahIframeKeTautan(gantiPdf(item.content, petaPdf)),
+              normalisasiUkuranGambarWp(
+                gantiUrlGambar(
+                  bersihkanShortcode(
+                    ubahIframeKeTautan(gantiPdf(item.content, petaPdf)),
+                  ),
+                  peta,
                 ),
-                peta,
               ),
             ),
           ),
@@ -232,8 +276,9 @@ async function main() {
               mediaAda.has(id as string) &&
               id !== featuredImageId,
           );
-        await prisma.postMedia.deleteMany({ where: { postId: post.id } });
+        // Galeri yang diisi manual di CMS dibiarkan bila data tidak memuat foto galeri.
         if (mediaGaleri.length > 0) {
+          await prisma.postMedia.deleteMany({ where: { postId: post.id } });
           await prisma.postMedia.createMany({
             data: [...new Set(mediaGaleri)].map((mediaId, order) => ({
               postId: post.id,

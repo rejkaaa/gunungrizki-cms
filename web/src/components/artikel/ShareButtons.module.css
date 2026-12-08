@@ -1,0 +1,124 @@
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem 1.25rem;
+  margin-top: 2.75rem;
+  border-top: 1px solid var(--rz-hair);
+  padding-top: 1.5rem;
+}
+
+.heading {
+  margin: 0;
+  color: var(--rz-ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.action {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 1px solid var(--rz-hair);
+  border-radius: 999px;
+  background: var(--rz-bg);
+  padding: 0.55rem 0.9rem;
+  color: var(--rz-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.action svg {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+}
+
+.action:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgb(12 20 45 / 9%);
+}
+
+.action:focus-visible {
+  outline: 3px solid rgb(244 129 33 / 35%);
+  outline-offset: 2px;
+}
+
+.whatsapp:hover {
+  border-color: #1b9a63;
+  background: #eef9f3;
+  color: #117147;
+}
+
+.facebook svg {
+  color: #1877f2;
+}
+
+.facebook:hover {
+  border-color: #9bbcf0;
+  background: #f0f6ff;
+  color: #174ea6;
+}
+
+.copy:hover {
+  border-color: var(--gr-brand-orange, #f48121);
+  background: color-mix(in srgb, var(--rz-bg) 92%, #f48121);
+  color: var(--rz-ink);
+}
+
+.copy[data-state="copied"] {
+  border-color: #8fc7aa;
+  background: #eef9f3;
+  color: #117147;
+}
+
+.copy[data-state="error"] {
+  border-color: #dfa5a5;
+  background: #fff3f3;
+  color: #8f3333;
+}
+
+@media (max-width: 560px) {
+  .share {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .actions {
+    width: 100%;
+  }
+
+  .action {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    transition: none;
+  }
+
+  .action:hover {
+    transform: none;
+  }
+}

@@ -18,7 +18,6 @@ export type HeroSlide = {
 export type ServiceGroup = {
   key: string;
   name: string;
-  description: string;
   href: string;
   palette: Palette;
   image?: string;
@@ -36,21 +35,18 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   {
     key: "tabungan",
     name: "Tabungan",
-    description: "Simpan dana harian maupun berencana, setor dan tarik langsung di kantor.",
     href: "/produk/tabungan",
     palette: PALETTES[0],
   },
   {
     key: "deposito",
     name: "Deposito",
-    description: "Simpanan berjangka dengan tenor pilihan, dijamin LPS sesuai ketentuan.",
     href: "/produk/deposito",
     palette: PALETTES[1],
   },
   {
     key: "kredit",
     name: "Kredit",
-    description: "Modal usaha, kebutuhan keluarga, hingga pertanian, dengan survei langsung.",
     href: "/produk/kredit",
     palette: PALETTES[2],
   },

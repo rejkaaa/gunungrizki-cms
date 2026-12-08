@@ -81,8 +81,6 @@ export default async function PageArticleDetail({ params }: Props) {
     <ArtikelDetailView
       post={post}
       relatedPosts={relatedPosts}
-      backHref={`/${page.slug}`}
-      backLabel={`Kembali ke ${page.title}`}
       shareUrl={`${siteUrl}/${page.slug}/${post.slug}`}
     />
   );

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -95,13 +96,29 @@ export class PostsController {
     @Query('categoryId') categoryId?: string,
     @Query('q') search?: string,
     @Query('view') view?: string,
+    @Query('year') year?: string,
+    @Query('sort') sort?: string,
   ) {
+    const parsedYear = year === undefined || year === '' ? undefined : Number(year);
+    if (
+      parsedYear !== undefined &&
+      (!/^\d{4}$/.test(year ?? '') || !Number.isInteger(parsedYear) || parsedYear < 1900 || parsedYear > 9999)
+    ) {
+      throw new BadRequestException('Tahun terbit tidak valid');
+    }
+    const parsedSort = sort ?? 'UPDATED_DESC';
+    if (!['UPDATED_DESC', 'PUBLISHED_DESC', 'PUBLISHED_ASC'].includes(parsedSort)) {
+      throw new BadRequestException('Urutan artikel tidak valid');
+    }
+
     return this.postsService.findAll(
       page ? Number.parseInt(page, 10) : 1,
       limit ? Number.parseInt(limit, 10) : 20,
       categoryId,
       search,
       view,
+      parsedYear,
+      parsedSort,
     );
   }
 

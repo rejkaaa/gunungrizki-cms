@@ -1,12 +1,9 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
-import ContourArt from "@/components/illustrations/ContourArt";
 import TopographicLines from "@/components/illustrations/TopographicLines";
 import {
-  getProductCategories,
   getProductCategoryBySlug,
   getPublishedProducts,
   mediaUrl,
@@ -45,7 +42,6 @@ const toView = (product: Product): ProductView => ({
   rates: (product.rates ?? []).map((r) => ({ fromValue: r.fromValue, toValue: r.toValue, rate: r.rate })),
   specs: (product.specs ?? []).map((item) => ({ label: item.label, value: item.value })),
   benefits: [...(product.benefits ?? [])].sort((a, b) => a.order - b.order).map((item) => item.text),
-  requirements: [...(product.requirements ?? [])].sort((a, b) => a.order - b.order).map((item) => item.text),
 });
 
 export function categoryTheme(category: ProductCategory) {
@@ -57,49 +53,13 @@ export function categoryTheme(category: ProductCategory) {
   return { palette: PALETTES[index], phase: 0.9 + index * 1.7 };
 }
 
-function CategoryLinks({
-  category,
-  links,
-}: {
-  category: ProductCategoryWithCount;
-  links: { slug: string; name: string }[] | ProductCategory[];
-}) {
-  return (
-    <nav className={productStyles["c-pills"]} aria-label="Kategori produk">
-      {links.map((item) => (
-        <Link
-          key={item.slug}
-          className={productStyles["c-pill"]}
-          href={"/produk/" + item.slug}
-          aria-current={item.slug === category.slug ? "page" : undefined}
-        >
-          {item.name}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-function Breadcrumb({ name }: { name: string }) {
-  return (
-    <nav className={productStyles.bcrumb} aria-label="Breadcrumb">
-      <Link href="/">Beranda</Link>
-      <span aria-hidden="true">/</span>
-      <span>Produk</span>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">{name}</span>
-    </nav>
-  );
-}
-
 export default async function DynamicProductCategoryPage({ slug, categoryData }: Props) {
   const categoryRequest = categoryData === undefined
     ? getProductCategoryBySlug(slug)
     : Promise.resolve(categoryData);
-  const [category, groupedProducts, categories] = await Promise.all([
+  const [category, groupedProducts] = await Promise.all([
     categoryRequest,
     getPublishedProducts(),
-    getProductCategories(),
   ]);
   if (!category) notFound();
 
@@ -112,40 +72,12 @@ export default async function DynamicProductCategoryPage({ slug, categoryData }:
     "--rz-hl": theme.palette.hl,
     "--cc": theme.palette.hl,
   } as CSSProperties;
-  const links = categories?.length
-    ? categories
-    : [{ slug: category.slug, name: category.name }];
-
   if (!special) {
     return (
       <div className={`${productStyles.page} ${s.genericPage}`} style={vars}>
-        <section className={`${productStyles["c-hero"]} ${productStyles.sm} ${s.genericHero}`} aria-labelledby="product-category-heading">
-          <ContourArt
-            className={productStyles.art}
-            viewBox="0 0 1600 900"
-            align="xMaxYMid slice"
-            cx={1300}
-            cy={430}
-            count={28}
-            step={34}
-            r0={40}
-            phase={theme.phase}
-            sx={1.25}
-            highlight={[9, 17]}
-          />
-          <div className={`${productStyles.in} ${productStyles["c-ht"]}`}>
-            <Breadcrumb name={category.name} />
-            <h1 id="product-category-heading">{category.name}</h1>
-            <p className={productStyles.ds}>
-              {category.description || "Lihat produk yang tersedia dalam kategori ini."}
-            </p>
-            {groupedProducts !== null ? <p className={productStyles.count}>{products.length} produk tersedia</p> : null}
-            <CategoryLinks category={category} links={links} />
-          </div>
-        </section>
-
-        <div className={`${productStyles.sheet} ${productStyles.cs}`}>
+        <div className={`${productStyles.sheet} ${s.flatSheet}`}>
           <div className={productStyles.in}>
+            <h1 className={s.vh}>{category.name}</h1>
             <section className={s.catalog} id="daftar-produk" aria-labelledby="catalog-heading">
               <header className={s.catalogHeader}>
                 <div>
@@ -164,7 +96,7 @@ export default async function DynamicProductCategoryPage({ slug, categoryData }:
               ) : (
                 <div className={s.catalogGrid}>
                   {products.map((product, index) => (
-                    <Link className={s.productCard} key={product.id} href={"/produk/" + product.slug}>
+                    <article className={s.productCard} key={product.id}>
                       <span className={s.productVisual}>
                         {product.featuredImage ? (
                           <Image
@@ -182,9 +114,8 @@ export default async function DynamicProductCategoryPage({ slug, categoryData }:
                       <span className={s.productCopy}>
                         <span className={s.productTitle}>{product.name}</span>
                         {product.summary ? <span className={s.productSummary}>{product.summary}</span> : null}
-                        <span className={s.productLink}>Lihat detail <ArrowUpRight size={16} aria-hidden="true" /></span>
                       </span>
-                    </Link>
+                    </article>
                   ))}
                 </div>
               )}
@@ -195,35 +126,11 @@ export default async function DynamicProductCategoryPage({ slug, categoryData }:
     );
   }
 
-  const nextCategory = categories?.find((item) => item.specialType === special.nextSpecialType) ?? null;
-  const nextTheme = nextCategory ? categoryTheme(nextCategory) : null;
-  const nextVars = nextTheme
-    ? { "--rz-bg1": nextTheme.palette.bg, "--rz-ln": nextTheme.palette.line, "--rz-hl": nextTheme.palette.hl } as CSSProperties
-    : undefined;
-
   return (
     <div className={`${productStyles.page} ${productStyles["t-" + category.slug] ?? ""}`} style={vars}>
-      <section className={`${productStyles["c-hero"]} ${productStyles.sm}`} aria-labelledby="product-category-heading">
-        <ContourArt className={productStyles.art} viewBox="0 0 1600 900" align="xMaxYMid slice" cx={1300} cy={430} count={28} step={34} r0={40} phase={theme.phase} sx={1.25} highlight={[9, 17]} />
-        <div className={`${productStyles.in} ${productStyles["c-ht"]}`}>
-          <Breadcrumb name={category.name} />
-          <h1 id="product-category-heading">{category.name}</h1>
-          <p className={productStyles.tg}>{special.tagline}</p>
-          <p className={productStyles.ds}>{category.description || special.description}</p>
-          {groupedProducts !== null ? <p className={productStyles.count}>{products.length} produk tersedia</p> : null}
-          {products.length > 0 ? (
-            <div className={productStyles["c-act"]}>
-              <a className={`${productStyles["c-bt"]} ${productStyles.p}`} href="#daftar-produk">
-                Lihat produk <ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true" />
-              </a>
-            </div>
-          ) : null}
-          <CategoryLinks category={category} links={links} />
-        </div>
-      </section>
-
-      <div className={`${productStyles.sheet} ${productStyles.cs}`}>
+      <div className={`${productStyles.sheet} ${s.flatSheet}`}>
         <div className={productStyles.in}>
+          <h1 className={s.vh}>{category.name}</h1>
           {groupedProducts === null ? (
             <div className={productStyles.state} role="alert">
               <p>Daftar produk sedang tidak dapat dimuat.</p>
@@ -263,16 +170,6 @@ export default async function DynamicProductCategoryPage({ slug, categoryData }:
             )}
           </section>
 
-          {nextCategory && nextTheme && nextVars ? (
-            <Link className={productStyles["c-next"]} href={"/produk/" + nextCategory.slug} style={nextVars}>
-              <ContourArt className={productStyles.pa} viewBox="0 0 600 600" align="xMaxYMax slice" cx={470} cy={470} count={26} step={26} r0={20} phase={nextTheme.phase} highlight={[8, 16]} />
-              <span className={productStyles["c-nt"]}>
-                <span className={productStyles["c-nn"]}>Lanjut ke {nextCategory.name}</span>
-                <span className={productStyles["c-nd"]}>{CATEGORY_BY_SPECIAL_TYPE[special.nextSpecialType].tagline}</span>
-              </span>
-              <span className={productStyles.ar}><ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true" /></span>
-            </Link>
-          ) : null}
         </div>
       </div>
     </div>

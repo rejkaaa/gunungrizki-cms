@@ -78,3 +78,20 @@ export function simProjection(
   }
   return points;
 }
+
+/**
+ * Bunga awal kalkulator (persen per tahun) dari data produk. Satuan per bulan dikali 12.
+ * Tabel bunga: nilai tertinggi untuk tabungan/deposito, terendah untuk kredit, sama seperti angka besar di kartu.
+ * Mengembalikan null bila produk tidak punya angka bunga yang bisa dibaca.
+ */
+export function asumsiBungaTahunan(
+  type: ProductCalcType,
+  p: { interestRate?: string | null; rateUnit?: "PER_TAHUN" | "PER_BULAN" | null; rates?: { rate: string }[] },
+): number | null {
+  const tabel = (p.rates ?? []).map((r) => parseRate(r.rate)).filter((n): n is number => n != null);
+  const nilai = tabel.length > 0
+    ? (type === "KREDIT" ? Math.min(...tabel) : Math.max(...tabel))
+    : parseRate(p.interestRate);
+  if (nilai == null) return null;
+  return p.rateUnit === "PER_BULAN" ? Number((nilai * 12).toFixed(2)) : nilai;
+}

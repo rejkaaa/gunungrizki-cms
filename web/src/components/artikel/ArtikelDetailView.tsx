@@ -14,9 +14,12 @@ type Props = {
   relatedPosts?: Post[] | null;
   preview?: boolean;
   shareUrl?: string;
-  backHref?: string;
-  backLabel?: string;
 };
+
+/** Gambar utama dianggap portrait bila tingginya lebih dari 5% di atas lebarnya. */
+function isPortrait(media: Post["featuredImage"]) {
+  return Boolean(media?.width && media.height && media.height > media.width * 1.05);
+}
 
 function escapeHtmlAttribute(value: string) {
   return value
@@ -29,14 +32,15 @@ function renderArticlePdfEmbeds(html: string) {
   const pdfParagraph = /<p>\s*(<a\b[^>]*>[\s\S]*?<\/a>)\s*<\/p>/gi;
 
   return html.replace(pdfParagraph, (paragraph, anchor: string) => {
-    const match = /\bhref\s*=\s*(["'])\/page-assets\/pdf\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/preview\1/i.exec(anchor);
+    const match = /\bhref\s*=\s*(["'])\/page-assets\/pdf\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/preview(?:\?orientation=(portrait|landscape))?\1/i.exec(anchor);
     if (!match) return paragraph;
 
     const assetId = match[2];
+    const orientation = match[3] === "landscape" ? "landscape" : "portrait";
     const previewUrl = escapeHtmlAttribute(pagePdfAssetUrl(assetId, "preview"));
 
     return [
-      '<figure class="article-pdf-embed">',
+      `<figure class="article-pdf-embed article-pdf-embed--${orientation}">`,
       `<iframe class="article-pdf-frame" src="${previewUrl}" title="Pratinjau dokumen PDF" loading="lazy"></iframe>`,
       '</figure>',
     ].join("");
@@ -48,13 +52,11 @@ export default function ArtikelDetailView({
   relatedPosts,
   preview = false,
   shareUrl,
-  backHref = "/artikel",
-  backLabel = "Semua artikel",
 }: Props) {
   const { html: contentHtml, headings } = withHeadingIds(post.content);
   const embeddedPdfHtml = renderArticlePdfEmbeds(contentHtml);
   const html = embeddedPdfHtml.replace(
-    /href=(["'])\/page-assets\/pdf\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/(preview|download)\1/gi,
+    /href=(["'])\/page-assets\/pdf\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/(preview|download)(?:\?orientation=(?:portrait|landscape))?\1/gi,
     (_match, _quote: string, assetId: string, action: "preview" | "download") => {
       const url = pagePdfAssetUrl(assetId, action).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
       return `href="${url}"`;
@@ -62,6 +64,7 @@ export default function ArtikelDetailView({
   );
   const categories = categoriesOfPost(post);
   const isSpecialAward = categories.some((category) => category.slug === AWARDS_CATEGORY_SLUG);
+  const portrait = isPortrait(post.featuredImage);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
   const url = shareUrl ?? `${siteUrl}/artikel/${post.slug}`;
 
@@ -78,16 +81,13 @@ export default function ArtikelDetailView({
 
         <header className={`${s.band} ${post.featuredImage ? "" : s.noCover}`}>
           <div className={s.bi}>
-            <Link href={backHref} className={s.back}>
-              ← {backLabel}
-            </Link>
             <h1>{post.title}</h1>
           </div>
         </header>
 
         <div className={s.rest}>
           <div className={s.in}>
-            {post.featuredImage && (
+            {post.featuredImage && !portrait && (
               <div className={s.cover}>
                 <Image
                   src={mediaUrl(post.featuredImage, "large")}
@@ -103,8 +103,19 @@ export default function ArtikelDetailView({
               </div>
             )}
 
-            <div className={s.grid}>
-              <aside className={s.side}>
+            <div className={portrait ? `${s.grid} ${s.gridPortrait}` : s.grid}>
+              <aside className={portrait ? `${s.side} ${s.sidePortrait}` : s.side}>
+                {portrait && post.featuredImage && (
+                  <Image
+                    src={mediaUrl(post.featuredImage, "large")}
+                    alt={post.featuredImage.alt ?? post.title}
+                    width={post.featuredImage.width ?? 0}
+                    height={post.featuredImage.height ?? 0}
+                    sizes="(max-width: 860px) 90vw, 18rem"
+                    priority
+                    className={s.posterImg}
+                  />
+                )}
                 <div className={s.meta}>
                   {categories.map((category) => {
                     const href = category.slug === AWARDS_CATEGORY_SLUG

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPostBySlug, getRelatedPosts, mediaUrl } from "@/lib/api";
 import ArtikelDetailView from "@/components/artikel/ArtikelDetailView";
+import JsonLd from "@/components/seo/JsonLd";
+import { articleJsonLd, breadcrumbJsonLd } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -33,6 +35,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       publishedTime: post.publishedAt ?? undefined,
       images: gambar ? [{ url: mediaUrl(gambar, "large") }] : [],
     },
+    twitter: {
+      card: gambar ? "summary_large_image" : "summary",
+      title: judul,
+      description,
+      images: gambar ? [mediaUrl(gambar, "large")] : [],
+    },
   };
 }
 
@@ -42,5 +50,19 @@ export default async function ArtikelDetailPage({ params }: Props) {
 
   if (!post) notFound();
   const terkait = await getRelatedPosts(post.id);
-  return <ArtikelDetailView post={post} relatedPosts={terkait} />;
+  return (
+    <>
+      <JsonLd
+        data={[
+          articleJsonLd(post),
+          breadcrumbJsonLd([
+            { name: "Beranda", path: "/" },
+            { name: "Artikel", path: "/artikel" },
+            { name: post.title, path: `/artikel/${post.slug}` },
+          ]),
+        ]}
+      />
+      <ArtikelDetailView post={post} relatedPosts={terkait} />
+    </>
+  );
 }

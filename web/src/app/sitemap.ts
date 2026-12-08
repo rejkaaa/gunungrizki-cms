@@ -2,7 +2,6 @@ import type { MetadataRoute } from "next";
 import {
   getPublishedPosts,
   getCategories,
-  getPublishedProducts,
   getProductCategories,
 } from "@/lib/api";
 import { AWARDS_CATEGORY_SLUG } from "@/lib/article-data";
@@ -10,10 +9,9 @@ import { AWARDS_CATEGORY_SLUG } from "@/lib/article-data";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
 
-  const [posts, categories, groupedProducts, productCategories] = await Promise.all([
+  const [posts, categories, productCategories] = await Promise.all([
     getPublishedPosts(),
     getCategories(),
-    getPublishedProducts(),
     getProductCategories(),
   ]);
 
@@ -55,20 +53,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const products = Object.values(groupedProducts ?? {}).flat();
-
-  const halamanProduk = products.map((product) => ({
-    url: `${base}/produk/${product.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "monthly" as const,
-    priority: 0.6,
-  }));
-
   return [
     ...halamanTetap,
     ...halamanKategori,
     ...halamanKategoriProduk,
-    ...halamanProduk,
     ...halamanArtikel,
   ];
 }

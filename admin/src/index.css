@@ -80,9 +80,21 @@ body {
   color: var(--color-brand-700);
 }
 .prose-editor img {
+  box-sizing: border-box;
   max-width: 100%;
   border-radius: 0.375rem;
   margin: 0.8rem 0;
+}
+.prose-editor {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.prose-editor figure,
+.prose-editor .wp-caption {
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
 /* Placeholder */
@@ -442,8 +454,9 @@ body {
 }
 
 .prose-editor .editor-image {
-  max-width: 100%;
-  height: auto;
+  box-sizing: border-box;
+  max-width: 100% !important;
+  height: auto !important;
   border-radius: 0.375rem;
 }
 

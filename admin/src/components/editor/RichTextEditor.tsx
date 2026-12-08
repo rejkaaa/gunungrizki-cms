@@ -28,7 +28,7 @@ export function RichTextEditor({ value, onChange, enableImageAlignment = false }
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
       attributes: {
-        class: `prose-editor min-h-[360px] px-4 py-3 outline-none${enableImageAlignment ? ' article-content-editor' : ''}`,
+        class: `prose-editor box-border w-full min-w-0 max-w-full min-h-[360px] px-4 py-3 outline-none${enableImageAlignment ? ' article-content-editor' : ''}`,
       },
     },
   });
@@ -147,8 +147,9 @@ export function RichTextEditor({ value, onChange, enableImageAlignment = false }
             setBukaPdf(false);
             posisiSisipPdf.current = null;
           }}
-          onSelect={(asset: PagePdfAsset) => {
-            const href = `/page-assets/pdf/${asset.id}/preview`;
+          onSelect={(asset: PagePdfAsset, orientation) => {
+            const orientationQuery = orientation === 'landscape' ? '?orientation=landscape' : '';
+            const href = `/page-assets/pdf/${asset.id}/preview${orientationQuery}`;
             const content = {
               type: 'paragraph',
               content: [

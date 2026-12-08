@@ -91,9 +91,9 @@
 .heading { margin: 0; color: #17212a; font-size: 25px; font-weight: 600; letter-spacing: -.02em; line-height: 30px; }
 .summary { margin: 5px 0 0; color: #596571; font-size: 15px; line-height: 19px; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) 310px; align-items: start; gap: 20px; }
-.mainColumn { display: grid; min-width: 0; gap: 14px; }
-.surface { border: 1px solid var(--line); border-radius: 9px; background: #fff; }
-.writing { padding: 26px clamp(18px, 3vw, 42px) 34px; }
+.mainColumn { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 14px; }
+.surface { min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+.writing { min-width: 0; padding: 26px clamp(18px, 3vw, 42px) 34px; }
 .titleInput {
   display: block;
   width: 100%;
@@ -165,8 +165,8 @@
 .textarea { min-height: 70px; resize: vertical; line-height: 19px; }
 .summaryField { margin: 0 0 22px; }
 .bodyLabel { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 9px; }
-.editorFrame { overflow: hidden; border: 1px solid #d7dde2; border-radius: 7px; background: #fff; }
-.sideColumn { display: grid; gap: 12px; }
+.editorFrame { min-width: 0; max-width: 100%; overflow: hidden; border: 1px solid #d7dde2; border-radius: 7px; background: #fff; }
+.sideColumn { display: grid; min-width: 0; gap: 12px; }
 .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .panelHeader { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #edf0f2; padding: 12px 14px; }
 .panelTitle { margin: 0; color: #202b35; font-size: 15px; font-weight: 600; }

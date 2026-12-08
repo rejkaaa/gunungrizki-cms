@@ -14,8 +14,6 @@ export type CategoryConfig = {
   description: string;
   palette: (typeof PALETTES)[number];
   phase: number;
-  next: "tabungan" | "deposito" | "kredit";
-  nextSpecialType: ProductCategorySpecialType;
   /** Teks statis umum (bukan dari CMS). */
   open: { title: string; steps?: Step[]; cols?: [string, string[]][]; note?: string };
 };
@@ -34,8 +32,6 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
     description: g("tabungan").description,
     palette: g("tabungan").palette,
     phase: PHASE_KATEGORI.tabungan,
-    next: "deposito",
-    nextSpecialType: "DEPOSITO",
     open: {
       title: "Cara membuka tabungan",
       steps: [
@@ -53,8 +49,6 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
     description: g("deposito").description,
     palette: g("deposito").palette,
     phase: PHASE_KATEGORI.deposito,
-    next: "kredit",
-    nextSpecialType: "KREDIT",
     open: {
       title: "Cara membuka deposito",
       steps: [
@@ -72,8 +66,6 @@ export const CATEGORIES: Record<"tabungan" | "deposito" | "kredit", CategoryConf
     description: g("kredit").description,
     palette: g("kredit").palette,
     phase: PHASE_KATEGORI.kredit,
-    next: "tabungan",
-    nextSpecialType: "TABUNGAN",
     open: {
       title: "Dokumen yang perlu disiapkan",
       cols: [

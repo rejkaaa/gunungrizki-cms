@@ -19,6 +19,19 @@
   border-color: #b5bfd8;
 }
 
+.iconOnly {
+  width: 40px;
+  min-width: 40px;
+  justify-content: center;
+  padding: 0;
+}
+
+.triggerIcon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+}
+
 .trigger:focus-visible,
 .trigger[data-open="true"] {
   border-color: #7785c2;
