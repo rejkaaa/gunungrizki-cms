@@ -22,6 +22,8 @@ import { UsersModule } from './modules/users/users.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TrashModule } from './modules/trash/trash.module';
+import { SiteSettingsModule } from './modules/site-settings/site-settings.module';
+import { RedirectsModule } from './modules/redirects/redirects.module';
 import { validateEnv } from './common/utils/validate-env';
 
 @Module({
@@ -63,6 +65,8 @@ import { validateEnv } from './common/utils/validate-env';
     UsersModule,
     DashboardModule,
     TrashModule,
+    SiteSettingsModule,
+    RedirectsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

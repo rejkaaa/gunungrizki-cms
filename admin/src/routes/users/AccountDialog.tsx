@@ -42,10 +42,10 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
 
   const title =
     mode.type === "create"
-      ? "Tambah akun"
+      ? "Add account"
       : mode.type === "edit"
-        ? "Ubah akun"
-        : "Reset kata sandi";
+        ? "Edit account"
+        : "Reset password";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,7 +101,7 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
                 : `Atur kata sandi baru untuk ${mode.user.name}.`}
           </p>
         </div>
-        <button type="button" className={s.closeButton} onClick={onClose} disabled={pending} aria-label="Tutup dialog">
+        <button type="button" className={s.closeButton} onClick={onClose} disabled={pending} aria-label="Close dialog">
           <X size={18} aria-hidden="true" />
         </button>
       </div>
@@ -120,7 +120,7 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
             idPrefix="reset"
           />
           {formError && <p className={s.formError} role="alert">{formError}</p>}
-          <FormActions pending={pending} onClose={onClose} submitLabel="Simpan kata sandi" />
+          <FormActions pending={pending} onClose={onClose} submitLabel="Save password" />
         </form>
       ) : (
         <form className={s.form} onSubmit={submit}>
@@ -144,7 +144,7 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
           </label>
           {mode.type === "edit" && (
             <div className={s.readOnlyEmail}>
-              <span>Email akun</span>
+              <span>Account email</span>
               <strong>{mode.user.email}</strong>
               <small>Email tidak dapat diubah dari halaman ini.</small>
             </div>
@@ -164,7 +164,7 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
             </label>
           )}
           <label className={s.field}>
-            <span>Nama lengkap</span>
+            <span>Full name</span>
             <input
               type="text"
               autoComplete="name"
@@ -173,11 +173,11 @@ export function AccountDialog({ mode, pending, onClose, onSubmit }: AccountDialo
               maxLength={100}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Nama anggota tim"
+              placeholder="Team member name"
             />
           </label>
           <label className={s.field}>
-            <span>Peran</span>
+            <span>Role</span>
             <SelectControl
               value={role}
               disabled={mode.type === "edit" && !mode.canChangeRole}
@@ -227,7 +227,7 @@ function PasswordFields({
   return (
     <>
       <label className={s.field}>
-        <span>Kata sandi baru</span>
+        <span>New password</span>
         <input
           id={`${idPrefix}-password`}
           type="password"
@@ -242,7 +242,7 @@ function PasswordFields({
         <small id={`${idPrefix}-password-help`}>Gunakan 8–72 karakter.</small>
       </label>
       <label className={s.field}>
-        <span>Konfirmasi kata sandi</span>
+        <span>Confirm password</span>
         <input
           type="password"
           autoComplete="new-password"
@@ -269,10 +269,10 @@ function FormActions({
   return (
     <div className={s.formActions}>
       <button type="button" className={s.secondaryButton} onClick={onClose} disabled={pending}>
-        Batal
+        Cancel
       </button>
       <button type="submit" className={s.primaryButton} disabled={pending}>
-        {pending ? "Menyimpan…" : submitLabel}
+        {pending ? "Saving…" : submitLabel}
       </button>
     </div>
   );

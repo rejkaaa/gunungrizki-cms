@@ -102,7 +102,7 @@ export function ActivityPage() {
       <div className={styles.workspace}>
         <header className={styles.header}>
           <div>
-            <h1>Aktivitas</h1>
+            <h1>Activity</h1>
             <p>Riwayat perubahan konten dan aktivitas masuk ke dalam sistem.</p>
           </div>
         </header>
@@ -112,14 +112,14 @@ export function ActivityPage() {
           aria-labelledby="activity-export-title"
         >
           <div className={styles.exportCopy}>
-            <h2 id="activity-export-title">Ekspor catatan</h2>
+            <h2 id="activity-export-title">Export activity log</h2>
             <p>
               Unduh riwayat aktivitas sebagai CSV berdasarkan rentang tanggal.
             </p>
           </div>
           <div className={styles.exportFields}>
             <div className={styles.field}>
-              <label htmlFor="activity-export-from">Dari tanggal</label>
+              <label htmlFor="activity-export-from">From date</label>
               <input
                 id="activity-export-from"
                 type="date"
@@ -128,10 +128,10 @@ export function ActivityPage() {
               />
             </div>
             <span className={styles.rangeSeparator} aria-hidden="true">
-              sampai
+              to
             </span>
             <div className={styles.field}>
-              <label htmlFor="activity-export-to">Sampai tanggal</label>
+              <label htmlFor="activity-export-to">To date</label>
               <input
                 id="activity-export-to"
                 type="date"
@@ -146,15 +146,15 @@ export function ActivityPage() {
               className={styles.exportButton}
             >
               <Download size={15} aria-hidden="true" />
-              {sedangEkspor ? "Menyiapkan…" : "Ekspor CSV"}
+              {sedangEkspor ? "Preparing…" : "Export CSV"}
             </button>
           </div>
         </section>
 
-        <section className={styles.directory} aria-label="Daftar aktivitas">
+        <section className={styles.directory} aria-label="Activity log">
           <div className={styles.toolbar}>
             <SelectControl
-              aria-label="Saring berdasarkan objek"
+              aria-label="Filter by item"
               value={entity}
               onChange={(event) => {
                 setEntity(event.target.value);
@@ -162,7 +162,7 @@ export function ActivityPage() {
               }}
               className={styles.filterSelect}
             >
-              <option value="">Semua objek</option>
+              <option value="">All items</option>
               {Object.entries(LABEL_ENTITAS).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -170,7 +170,7 @@ export function ActivityPage() {
               ))}
             </SelectControl>
             <SelectControl
-              aria-label="Saring berdasarkan aksi"
+              aria-label="Filter by action"
               value={action}
               onChange={(event) => {
                 setAction(event.target.value);
@@ -178,7 +178,7 @@ export function ActivityPage() {
               }}
               className={styles.filterSelect}
             >
-              <option value="">Semua aksi</option>
+              <option value="">All actions</option>
               {Object.entries(LABEL_AKSI).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -195,12 +195,12 @@ export function ActivityPage() {
                 }}
                 className={styles.clearFilters}
               >
-                Hapus penyaring
+                Clear filters
               </button>
             )}
             {data && (
               <span className={styles.resultCount}>
-                {data.meta.total} catatan
+                {data.meta.total} entries
               </span>
             )}
           </div>
@@ -208,13 +208,13 @@ export function ActivityPage() {
           {isLoading && (
             <div className={styles.loadingState} role="status">
               <span className={styles.spinner} aria-hidden="true" />
-              Memuat catatan aktivitas…
+              Loading activity log…
             </div>
           )}
           {isError && (
             <div className={styles.errorState} role="alert">
               <div>
-                <strong>Catatan aktivitas belum dapat dimuat</strong>
+                <strong>Unable to load activity log</strong>
                 <p>{getApiErrorMessage(error)}</p>
               </div>
               <button
@@ -222,13 +222,13 @@ export function ActivityPage() {
                 onClick={() => void refetch()}
                 className={styles.retryButton}
               >
-                Coba lagi
+                Retry
               </button>
             </div>
           )}
           {!isLoading && !isError && data?.data.length === 0 && (
             <div className={styles.emptyState}>
-              <strong>Tidak ada catatan yang cocok</strong>
+              <strong>No matching activity</strong>
               <p>Coba hapus penyaring atau pilih objek dan aksi yang lain.</p>
             </div>
           )}
@@ -239,9 +239,9 @@ export function ActivityPage() {
                 <table className={styles.table}>
                   <thead>
                     <tr>
-                      <th className={styles.timeHeading}>Waktu</th>
-                      <th className={styles.actionHeading}>Aksi</th>
-                      <th>Keterangan</th>
+                      <th className={styles.timeHeading}>Time</th>
+                      <th className={styles.actionHeading}>Action</th>
+                      <th>Details</th>
                       <th className={styles.actorHeading}>User</th>
                     </tr>
                   </thead>
@@ -262,7 +262,7 @@ export function ActivityPage() {
                         </td>
                         <td>
                           <div className={styles.summary}>
-                            {log.summary ?? "Tanpa keterangan"}
+                            {log.summary ?? "No details"}
                           </div>
                           <div className={styles.entityMeta}>
                             {keteranganEntitas(log)}
@@ -275,10 +275,10 @@ export function ActivityPage() {
                             </span>
                             <span className={styles.actorCopy}>
                               <strong>
-                                {log.user?.name ?? "Tidak dikenali"}
+                                {log.user?.name ?? "Unknown user"}
                               </strong>
                               <span>
-                                {log.user?.email ?? "Akun tidak tersedia"}
+                                {log.user?.email ?? "Account unavailable"}
                               </span>
                             </span>
                           </div>
@@ -306,7 +306,7 @@ export function ActivityPage() {
                     </div>
                     <div>
                       <div className={styles.summary}>
-                        {log.summary ?? "Tanpa keterangan"}
+                        {log.summary ?? "No details"}
                       </div>
                       <div className={styles.entityMeta}>
                         {keteranganEntitas(log)}
@@ -318,9 +318,9 @@ export function ActivityPage() {
                           {log.user ? inisial(log.user.name) : "?"}
                         </span>
                         <span className={styles.actorCopy}>
-                          <strong>{log.user?.name ?? "Tidak dikenali"}</strong>
+                          <strong>{log.user?.name ?? "Unknown user"}</strong>
                           <span>
-                            {log.user?.email ?? "Akun tidak tersedia"}
+                            {log.user?.email ?? "Account unavailable"}
                           </span>
                         </span>
                       </div>
@@ -335,10 +335,10 @@ export function ActivityPage() {
         {data && data.meta.totalPages > 1 && (
           <nav
             className={styles.pagination}
-            aria-label="Navigasi halaman aktivitas"
+            aria-label="Activity pagination"
           >
             <p>
-              Halaman {data.meta.page} dari {data.meta.totalPages}
+              Page {data.meta.page} of {data.meta.totalPages}
             </p>
             <div className={styles.paginationActions}>
               <button
@@ -347,7 +347,7 @@ export function ActivityPage() {
                 disabled={page === 1 || isLoading}
                 className={styles.pageButton}
               >
-                Sebelumnya
+                Previous
               </button>
               <button
                 type="button"
@@ -355,7 +355,7 @@ export function ActivityPage() {
                 disabled={page >= data.meta.totalPages || isLoading}
                 className={styles.pageButton}
               >
-                Berikutnya
+                Next
               </button>
             </div>
           </nav>

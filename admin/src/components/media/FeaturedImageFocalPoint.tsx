@@ -94,10 +94,10 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
       >
         <span className={s.launchIcon} aria-hidden="true"><Crosshair size={16} /></span>
         <span className={s.launchCopy}>
-          <strong>Atur titik fokus</strong>
-          <span>Posisi {Math.round(x)}% dari kiri · {Math.round(y)}% dari atas</span>
+          <strong>Set focal point</strong>
+          <span>{Math.round(x)}% from left · {Math.round(y)}% from top</span>
         </span>
-        <span className={s.launchAction}>Atur posisi</span>
+        <span className={s.launchAction}>Adjust</span>
       </button>
 
       <dialog
@@ -113,14 +113,14 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
       >
         <header className={s.dialogHeader}>
           <div className={s.dialogHeading}>
-            <h2 id={titleId}>{isCategory ? "Atur titik fokus gambar kategori" : "Atur titik fokus gambar"}</h2>
+            <h2 id={titleId}>{isCategory ? "Set category image focal point" : "Set image focal point"}</h2>
             <p id={helpId}>
               {isCategory
                 ? "Klik subjek utama pada pratinjau kartu untuk memusatkannya. Posisi ini dipakai pada kartu kategori homepage desktop dan mobile."
                 : "Klik subjek utama pada pratinjau lebar untuk memusatkannya. Gunakan tombol panah atau penggeser untuk penyesuaian halus."}
             </p>
           </div>
-          <button className={s.closeButton} type="button" aria-label="Tutup pengaturan titik fokus" onClick={closeDialog}>
+          <button className={s.closeButton} type="button" aria-label="Close focal point settings" onClick={closeDialog}>
             <X size={18} />
           </button>
         </header>
@@ -129,13 +129,13 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
           <div className={`${s.previewGrid} ${isCategory ? s.categoryPreviewGrid : ""}`}>
             <figure className={`${s.figure} ${s.primaryFigure}`}>
               <div className={s.previewLabel}>
-                <strong>{isCategory ? "Kartu kategori desktop" : "Artikel desktop"}</strong>
-                <span>Pratinjau interaktif · 2:1</span>
+                <strong>{isCategory ? "Desktop category card" : "Desktop article"}</strong>
+                <span>Interactive preview · 2:1</span>
               </div>
               <button
                 className={`${s.frame} ${isCategory ? s.categoryDesktopFrame : s.detailFrame}`}
                 type="button"
-                aria-label={`${isCategory ? "Pilih subjek gambar kategori" : "Pilih subjek untuk titik fokus"}. Posisi horizontal ${Math.round(x)} persen, vertikal ${Math.round(y)} persen. Gunakan tombol panah untuk penyesuaian.`}
+                aria-label={`${isCategory ? "Select the category image subject" : "Select the focal point subject"}. Horizontal position ${Math.round(x)} percent, vertical position ${Math.round(y)} percent. Use arrow keys to adjust.`}
                 aria-describedby={helpId}
                 onPointerDown={focusAtPointer}
                 onKeyDown={nudgeFocalPoint}
@@ -147,7 +147,7 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
 
             <figure className={s.figure}>
               <div className={s.previewLabel}>
-                <strong>{isCategory ? "Kartu kategori mobile" : "Kartu artikel"}</strong>
+                <strong>{isCategory ? "Mobile category card" : "Article card"}</strong>
                 <span>16:10</span>
               </div>
               <div className={`${s.frame} ${isCategory ? s.categoryMobileFrame : s.cardFrame}`}>
@@ -158,7 +158,7 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
 
             <figure className={s.figure}>
               <div className={s.previewLabel}>
-                <strong>{isCategory ? "Kartu kategori" : "Artikel seluler"}</strong>
+                <strong>{isCategory ? "Category card" : "Mobile article"}</strong>
                 <span>4:3</span>
               </div>
               <div className={`${s.frame} ${s.mobileFrame}`}>
@@ -181,8 +181,8 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
                 max={100}
                 step={0.1}
                 value={x}
-                aria-label="Posisi fokus horizontal"
-                aria-valuetext={`${x.toFixed(1)}% dari kiri`}
+                aria-label="Horizontal focal point position"
+                aria-valuetext={`${x.toFixed(1)}% from left`}
                 onChange={(event) => onChange(Number(event.currentTarget.value), y)}
               />
             </label>
@@ -199,8 +199,8 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
                 max={100}
                 step={0.1}
                 value={y}
-                aria-label="Posisi fokus vertikal"
-                aria-valuetext={`${y.toFixed(1)}% dari atas`}
+                aria-label="Vertical focal point position"
+                aria-valuetext={`${y.toFixed(1)}% from top`}
                 onChange={(event) => onChange(x, Number(event.currentTarget.value))}
               />
             </label>
@@ -210,9 +210,9 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
         <footer className={s.dialogFooter}>
           <button className={s.reset} type="button" onClick={() => onChange(50, 50)} disabled={x === 50 && y === 50}>
             <RotateCcw size={14} />
-            Kembalikan ke tengah
+            Reset to center
           </button>
-          <button className={s.done} type="button" onClick={closeDialog}>Selesai</button>
+          <button className={s.done} type="button" onClick={closeDialog}>Done</button>
         </footer>
       </dialog>
     </div>

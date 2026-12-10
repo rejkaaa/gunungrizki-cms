@@ -75,7 +75,7 @@ export function PdfAssetDialog({
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="article-pdf-dialog-title" className="font-semibold text-slate-900">
-              Sisipkan dokumen PDF
+              Insert PDF document
             </h2>
             <p className="text-xs text-slate-500">
               Pilih PDF yang sudah diunggah atau tambahkan dokumen baru.
@@ -84,7 +84,7 @@ export function PdfAssetDialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog"
+            aria-label="Close dialog"
             className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
           >
             <X size={18} aria-hidden="true" />
@@ -98,11 +98,11 @@ export function PdfAssetDialog({
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
-            <span className="sr-only">Cari dokumen PDF</span>
+            <span className="sr-only">Search PDF documents</span>
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari nama dokumen"
+              placeholder="Search document names"
               className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-500"
             />
           </label>
@@ -111,7 +111,7 @@ export function PdfAssetDialog({
             type="file"
             accept="application/pdf,.pdf"
             className="sr-only"
-            aria-label="Unggah dokumen PDF"
+            aria-label="Upload PDF document"
             onChange={(event) => {
               void handleUpload(event.currentTarget.files?.[0]);
               event.currentTarget.value = "";
@@ -124,13 +124,13 @@ export function PdfAssetDialog({
             className="inline-flex items-center gap-2 rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-wait disabled:opacity-60"
           >
             <Upload size={16} aria-hidden="true" />
-            {upload.isPending ? "Mengunggah…" : "Unggah PDF"}
+            {upload.isPending ? "Uploading…" : "Upload PDF"}
           </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-2.5">
-          <span className="text-xs font-medium text-slate-600">Orientasi tampilan</span>
-          <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Orientasi PDF">
+            <span className="text-xs font-medium text-slate-600">Display orientation</span>
+          <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="PDF orientation">
             {(["portrait", "landscape"] as const).map((value) => (
               <button
                 key={value}
@@ -143,7 +143,7 @@ export function PdfAssetDialog({
                     : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                {value === "portrait" ? "Potret · A4" : "Lanskap · A4"}
+                {value === "portrait" ? "Portrait · A4" : "Landscape · A4"}
               </button>
             ))}
           </div>
@@ -163,7 +163,7 @@ export function PdfAssetDialog({
         <div className="min-h-32 flex-1 overflow-y-auto p-4">
           {assets.isPending ? (
             <p className="py-10 text-center text-sm text-slate-500" role="status">
-              Memuat daftar PDF…
+              Loading PDFs…
             </p>
           ) : filteredAssets.length === 0 ? (
             <p className="py-10 text-center text-sm text-slate-500" role="status">

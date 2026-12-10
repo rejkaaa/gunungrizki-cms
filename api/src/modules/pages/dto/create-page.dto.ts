@@ -65,4 +65,12 @@ export class CreatePageDto {
   @IsString()
   @MaxLength(160)
   metaDescription?: string;
+
+  @IsOptional()
+  @IsUUID()
+  ogImageId?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  noindex?: boolean;
 }

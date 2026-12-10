@@ -111,8 +111,8 @@ function TombolBaris({
         className={s.reorderButton}
         disabled={index === 0}
         onClick={() => onMove(-1)}
-        title="Naikkan urutan"
-        aria-label={`Naikkan ${label} ${index + 1}`}
+              title="Move up"
+              aria-label={`Move ${label} ${index + 1} up`}
       >
         <ChevronUp size={16} />
       </button>
@@ -121,8 +121,8 @@ function TombolBaris({
         className={s.reorderButton}
         disabled={index === total - 1}
         onClick={() => onMove(1)}
-        title="Turunkan urutan"
-        aria-label={`Turunkan ${label} ${index + 1}`}
+              title="Move down"
+              aria-label={`Move ${label} ${index + 1} down`}
       >
         <ChevronDown size={16} />
       </button>
@@ -130,8 +130,8 @@ function TombolBaris({
         type="button"
         className={`${s.reorderButton} ${s.removeButton}`}
         onClick={onRemove}
-        title={`Hapus ${label}`}
-        aria-label={`Hapus ${label} ${index + 1}`}
+              title={`Remove ${label}`}
+              aria-label={`Remove ${label} ${index + 1}`}
       >
         <Trash2 size={15} />
       </button>
@@ -154,7 +154,7 @@ export function ProductSpecsPanel({
     <section className={s.panel} aria-labelledby="product-specs-heading">
       <header className={s.panelHeader}>
         <div>
-          <h2 id="product-specs-heading" className={s.panelTitle}>Spesifikasi tambahan</h2>
+          <h2 id="product-specs-heading" className={s.panelTitle}>Additional specifications</h2>
           <p className={s.panelDescription}>
             Baris bebas untuk hal yang tidak berupa angka, misalnya &quot;Dokumen: Fotokopi KTP&quot;
             atau &quot;Setoran lewat: Teller, transfer&quot;. Setoran minimum, biaya admin, dan jangka waktu
@@ -163,10 +163,10 @@ export function ProductSpecsPanel({
         </div>
       </header>
       <div className={s.panelBody}>
-        <section className={s.orderedList} aria-label="Spesifikasi tambahan">
+        <section className={s.orderedList} aria-label="Additional specifications">
           <div className={s.listHeader}>
             <div>
-              <h3 className={s.listTitle}>Baris spesifikasi</h3>
+              <h3 className={s.listTitle}>Specification rows</h3>
               <p className={s.listDescription}>Urutkan sesuai prioritas, maksimal 50 baris.</p>
             </div>
             <button
@@ -176,11 +176,11 @@ export function ProductSpecsPanel({
               onClick={() => onChange([...specs, { label: "", value: "" }])}
             >
               <Plus size={15} aria-hidden="true" />
-              Tambah
+              Add row
             </button>
           </div>
           <div className={s.listItems}>
-            {specs.length === 0 && <p className={s.listEmpty}>Belum ada spesifikasi tambahan.</p>}
+            {specs.length === 0 && <p className={s.listEmpty}>No specifications yet.</p>}
             {specs.map((item, i) => (
               <div key={i} className={x.specRow}>
                 <input
@@ -189,15 +189,15 @@ export function ProductSpecsPanel({
                   maxLength={80}
                   onChange={(e) => ubah(i, { label: e.target.value })}
                   placeholder="Label"
-                  aria-label={`Label spesifikasi ${i + 1}`}
+                  aria-label={`Specification label ${i + 1}`}
                 />
                 <input
                   className={s.listInput}
                   value={item.value}
                   maxLength={300}
                   onChange={(e) => ubah(i, { value: e.target.value })}
-                  placeholder="Isi"
-                  aria-label={`Isi spesifikasi ${i + 1}`}
+                  placeholder="Value"
+                  aria-label={`Specification value ${i + 1}`}
                 />
                 <TombolBaris
                   label="spesifikasi"
@@ -259,7 +259,7 @@ export function ProductCalculatorPanel({
     <section className={s.panel} aria-labelledby="product-calc-heading">
       <header className={s.panelHeader}>
         <div>
-          <h2 id="product-calc-heading" className={s.panelTitle}>Kalkulator simulasi</h2>
+          <h2 id="product-calc-heading" className={s.panelTitle}>Calculator</h2>
           <p className={s.panelDescription}>
             Kalkulator di halaman produk memakai data di bawah ini. Setoran minimum dan tenor diambil
             dari Informasi produk. Tanpa metode hitung, kalkulator tidak tampil.
@@ -269,18 +269,18 @@ export function ProductCalculatorPanel({
       <div className={s.panelBody}>
         {!categoryType ? (
           <p className={`${x.status} ${x.statusOff}`} role="status">
-            Kalkulator hanya tersedia untuk kategori Tabungan, Deposito, dan Kredit.
+              A calculator is available only for Savings, Deposits, and Loans categories.
           </p>
         ) : (
           <>
-            <Campo id={id("method")} label="Metode hitung">
+            <Campo id={id("method")} label="Calculation method">
               <SelectControl
                 id={id("method")}
                 className={s.select}
                 value={extra.calcMethod}
                 onChange={(e) => pilihMetode(e.target.value)}
               >
-                <option value="">Tanpa kalkulator</option>
+                <option value="">No calculator</option>
                 {metode.map((m) => (
                   <option key={m.value} value={m.value}>{m.label}</option>
                 ))}
@@ -290,29 +290,29 @@ export function ProductCalculatorPanel({
             {extra.calcMethod && (
               <>
                 {categoryType === "KREDIT" ? (
-                  <Campo id={id("unit")} label="Satuan bunga" hint="Bunga kredit pada Informasi produk dibaca per bulan atau per tahun.">
+                  <Campo id={id("unit")} label="Interest rate unit" hint="Bunga kredit pada Informasi produk dibaca per bulan atau per tahun.">
                     <SelectControl
                       id={id("unit")}
                       className={s.select}
                       value={extra.rateUnit}
                       onChange={(e) => onChange({ rateUnit: e.target.value as ProductExtraForm["rateUnit"] })}
                     >
-                      <option value="">Pilih satuan</option>
-                      <option value="PER_BULAN">Per bulan</option>
-                      <option value="PER_TAHUN">Per tahun</option>
+                      <option value="">Select a unit</option>
+                      <option value="PER_BULAN">Monthly</option>
+                      <option value="PER_TAHUN">Yearly</option>
                     </SelectControl>
                   </Campo>
                 ) : null}
 
                 {kind && (
                   <div className={s.field}>
-                    <span className={s.fieldLabel} id={id("mode")}>Bentuk bunga</span>
+                    <span className={s.fieldLabel} id={id("mode")}>Rate structure</span>
                     <div className={x.segment} role="group" aria-labelledby={id("mode")}>
                       <button type="button" aria-pressed={!tabelAktif} onClick={() => onChange({ rateMode: "SINGLE" })}>
-                        Satu bunga
+                        Single rate
                       </button>
                       <button type="button" aria-pressed={tabelAktif} onClick={() => onChange({ rateMode: "TABLE" })}>
-                        {kind === "SALDO" ? "Bertingkat menurut saldo" : "Berbeda tiap tenor"}
+                        {kind === "SALDO" ? "Tiered by balance" : "By term"}
                       </button>
                     </div>
                     <small className={s.fieldHint}>
@@ -324,10 +324,10 @@ export function ProductCalculatorPanel({
                 )}
 
                 {tabelAktif && kind && (
-                  <section className={s.orderedList} aria-label="Tabel bunga">
+                    <section className={s.orderedList} aria-label="Interest rate table">
                     <div className={s.listHeader}>
                       <div>
-                        <h3 className={s.listTitle}>{kind === "SALDO" ? "Bunga menurut saldo" : "Bunga menurut tenor"}</h3>
+                        <h3 className={s.listTitle}>{kind === "SALDO" ? "Rates by balance" : "Rates by term"}</h3>
                         <p className={s.listDescription}>
                           {kind === "SALDO"
                             ? "Isi rentang saldo berurutan tanpa tumpang tindih. Baris terakhir boleh tanpa batas atas."
@@ -341,33 +341,33 @@ export function ProductCalculatorPanel({
                         onClick={() => onChange({ rates: [...extra.rates, { fromValue: "", toValue: "", rate: "" }] })}
                       >
                         <Plus size={15} aria-hidden="true" />
-                        Tambah baris
+                        Add row
                       </button>
                     </div>
                     <div className={x.rateTable}>
-                      {extra.rates.length === 0 && <p className={s.listEmpty}>Belum ada baris bunga.</p>}
+                      {extra.rates.length === 0 && <p className={s.listEmpty}>No rate rows yet.</p>}
                       {extra.rates.map((r, i) => (
                         <div key={i} className={`${x.rateRow} ${kind === "TENOR" ? x.rateRowTenor : ""}`}>
                           {kind === "SALDO" ? (
                             <>
                               <div className={s.amountField}>
-                                <span>Dari Rp</span>
+                              <span>From Rp</span>
                                 <input
                                   value={rupiah(r.fromValue)}
                                   onChange={(e) => ubahBaris(i, { fromValue: hanyaDigit(e.target.value) })}
                                   inputMode="numeric"
-                                  aria-label={`Saldo mulai dari, baris ${i + 1}`}
+                                  aria-label={`Balance starts at, row ${i + 1}`}
                                   placeholder="0"
                                 />
                               </div>
                               <div className={s.amountField}>
-                                <span>Sampai Rp</span>
+                              <span>To Rp</span>
                                 <input
                                   value={rupiah(r.toValue)}
                                   onChange={(e) => ubahBaris(i, { toValue: hanyaDigit(e.target.value) })}
                                   inputMode="numeric"
-                                  aria-label={`Saldo sampai, baris ${i + 1}`}
-                                  placeholder="tanpa batas"
+                                  aria-label={`Balance ends at, row ${i + 1}`}
+                                  placeholder="No limit"
                                 />
                               </div>
                             </>
@@ -377,10 +377,10 @@ export function ProductCalculatorPanel({
                                 value={r.fromValue}
                                 onChange={(e) => ubahBaris(i, { fromValue: hanyaDigit(e.target.value) })}
                                 inputMode="numeric"
-                                aria-label={`Tenor, baris ${i + 1}`}
+                                aria-label={`Term, row ${i + 1}`}
                                 placeholder="12"
                               />
-                              <span aria-hidden="true">bulan</span>
+                              <span aria-hidden="true">months</span>
                             </div>
                           )}
                           <div className={x.suffix}>
@@ -388,14 +388,14 @@ export function ProductCalculatorPanel({
                               value={r.rate}
                               onChange={(e) => ubahBaris(i, { rate: hanyaDesimal(e.target.value) })}
                               inputMode="decimal"
-                              aria-label={`Bunga, baris ${i + 1}`}
+                              aria-label={`Interest rate, row ${i + 1}`}
                               placeholder="0.00"
                             />
                             <span aria-hidden="true">%</span>
                           </div>
                           {kind === "SALDO" ? (
                             <TombolBaris
-                              label="baris bunga"
+                              label="rate row"
                               index={i}
                               total={extra.rates.length}
                               onMove={(arah) => onChange({ rates: geser(extra.rates, i, arah) })}
@@ -406,8 +406,8 @@ export function ProductCalculatorPanel({
                               type="button"
                               className={`${s.reorderButton} ${s.removeButton}`}
                               onClick={() => onChange({ rates: extra.rates.filter((_, idx) => idx !== i) })}
-                              title="Hapus baris bunga"
-                              aria-label={`Hapus baris bunga ${i + 1}`}
+                              title="Remove rate row"
+                              aria-label={`Remove rate row ${i + 1}`}
                             >
                               <Trash2 size={15} />
                             </button>
@@ -418,38 +418,38 @@ export function ProductCalculatorPanel({
                   </section>
                 )}
 
-                <h3 className={x.subTitle}>Batas isian pengunjung</h3>
+                <h3 className={x.subTitle}>Visitor input limits</h3>
                 <div className={s.fieldGrid}>
                   <Campo
                     id={id("amount-default")}
-                    label={categoryType === "KREDIT" ? "Plafon awal di kalkulator" : "Nominal awal di kalkulator"}
+                    label={categoryType === "KREDIT" ? "Initial loan amount" : "Initial amount"}
                     hint="Opsional. Harus berada di antara batas minimum dan maksimum."
                   >
                     <Rupiah id={id("amount-default")} value={extra.amountDefault} onChange={(v) => onChange({ amountDefault: v })} />
                   </Campo>
                   <Campo
                     id={id("amount-max")}
-                    label={categoryType === "KREDIT" ? "Plafon maksimum" : "Nominal maksimum"}
+                    label={categoryType === "KREDIT" ? "Maximum loan amount" : "Maximum amount"}
                     hint={categoryType === "KREDIT" ? "Wajib untuk kredit." : "Opsional."}
                   >
                     <Rupiah id={id("amount-max")} value={extra.amountMax} onChange={(v) => onChange({ amountMax: v })} />
                   </Campo>
-                  <Campo id={id("amount-step")} label="Kelipatan nominal" hint="Opsional, misalnya 50.000.">
+                  <Campo id={id("amount-step")} label="Amount increment" hint="Opsional, misalnya 50.000.">
                     <Rupiah id={id("amount-step")} value={extra.amountStep} onChange={(v) => onChange({ amountStep: v })} />
                   </Campo>
                   {categoryType === "TABUNGAN" && (
                     <>
-                      <Campo id={id("monthly-min")} label="Setoran bulanan minimum" hint="Opsional, untuk tabungan berjangka.">
+                      <Campo id={id("monthly-min")} label="Minimum monthly deposit" hint="Opsional, untuk tabungan berjangka.">
                         <Rupiah id={id("monthly-min")} value={extra.monthlyMin} onChange={(v) => onChange({ monthlyMin: v })} />
                       </Campo>
-                      <Campo id={id("monthly-step")} label="Kelipatan setoran bulanan" hint="Opsional.">
+                      <Campo id={id("monthly-step")} label="Monthly deposit increment" hint="Opsional.">
                         <Rupiah id={id("monthly-step")} value={extra.monthlyStep} onChange={(v) => onChange({ monthlyStep: v })} />
                       </Campo>
                     </>
                   )}
                 </div>
 
-                <h3 className={x.subTitle}>Pajak dan biaya</h3>
+                <h3 className={x.subTitle}>Taxes and fees</h3>
                 <p className={s.panelDescription}>
                   Opsional. Isi hanya yang ditetapkan bank. Komponen yang kosong tidak dihitung dan
                   disebut sebagai belum termasuk di bawah hasil.
@@ -457,19 +457,19 @@ export function ProductCalculatorPanel({
                 <div className={s.fieldGrid}>
                   {categoryType === "KREDIT" ? (
                     <>
-                      <Campo id={id("provision")} label="Provisi">
+                      <Campo id={id("provision")} label="Provision fee">
                         <Persen id={id("provision")} value={extra.provisionRate} onChange={(v) => onChange({ provisionRate: v })} />
                       </Campo>
-                      <Campo id={id("insurance")} label="Asuransi">
+                      <Campo id={id("insurance")} label="Insurance">
                         <Persen id={id("insurance")} value={extra.insuranceRate} onChange={(v) => onChange({ insuranceRate: v })} />
                       </Campo>
                     </>
                   ) : (
                     <>
-                      <Campo id={id("tax")} label="Pajak bunga">
+                      <Campo id={id("tax")} label="Interest tax">
                         <Persen id={id("tax")} value={extra.taxRate} onChange={(v) => onChange({ taxRate: v })} />
                       </Campo>
-                      <Campo id={id("tax-threshold")} label="Ambang pajak" hint="Pajak dikenakan di atas nilai ini.">
+                      <Campo id={id("tax-threshold")} label="Tax threshold" hint="Pajak dikenakan di atas nilai ini.">
                         <Rupiah id={id("tax-threshold")} value={extra.taxThreshold} onChange={(v) => onChange({ taxThreshold: v })} />
                       </Campo>
                     </>

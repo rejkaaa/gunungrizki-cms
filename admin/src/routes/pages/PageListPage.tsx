@@ -474,25 +474,25 @@ export function PageListPage() {
     <section className={`pages-index ${styles.pageList}`} aria-labelledby="pages-index-title">
       <header className="pages-index-header">
         <div className="pages-index-heading">
-          <h1 id="pages-index-title">Halaman</h1>
+          <h1 id="pages-index-title">Pages</h1>
           <p>Kelola halaman, grup menu, dan link bawaan yang tampil di situs.</p>
         </div>
         <div className="pages-index-header-actions">
           <Link to="/halaman/baru" className="pages-index-create">
             <Plus size={17} aria-hidden="true" />
-            Buat halaman
+            Create page
           </Link>
           <button type="button" onClick={() => setMenuGroupDialog({})} className="pages-index-create is-secondary">
             <Plus size={17} aria-hidden="true" />
-            Buat grup menu
+            Create menu group
           </button>
         </div>
       </header>
 
-      <div className="pages-index-summary" aria-label="Ringkasan halaman">
-        <span><strong>{totalItems}</strong> item</span>
-        <span><i className="pages-index-summary-dot is-published" />{publishedItems} terbit</span>
-        <span><i className="pages-index-summary-dot is-draft" />{draftPages} draf</span>
+      <div className="pages-index-summary" aria-label="Page summary">
+        <span><strong>{totalItems}</strong> items</span>
+        <span><i className="pages-index-summary-dot is-published" />{publishedItems} published</span>
+        <span><i className="pages-index-summary-dot is-draft" />{draftPages} drafts</span>
       </div>
 
       {isError && (
@@ -506,7 +506,7 @@ export function PageListPage() {
             className="pages-index-retry"
           >
             <RefreshCw size={14} className={isFetching ? "is-spinning" : ""} aria-hidden="true" />
-            Coba lagi
+            Retry
           </button>
         </div>
       )}
@@ -514,20 +514,20 @@ export function PageListPage() {
       {(isLoading || isLoadingStaticLinks || (pages?.length ?? 0) > 0 || rootStaticLinks.length > 0) && (
         <div className="pages-index-list-heading">
           <div>
-            <h2>Struktur navigasi</h2>
-            <p>Seret pegangannya: jatuhkan di tepi atas atau bawah untuk mengurutkan, atau di tengah baris induk untuk menjadikannya sub-halaman.</p>
+            <h2>Navigation structure</h2>
+          <p>Seret pegangannya: jatuhkan di tepi atas atau bawah untuk mengurutkan, atau di tengah baris induk untuk menjadikannya sub-halaman.</p>
           </div>
           <span className="pages-index-result-count">
-            {isLoading || isLoadingStaticLinks ? "…" : totalItems} <small>item</small>
+            {isLoading || isLoadingStaticLinks ? "…" : totalItems} <small>items</small>
           </span>
         </div>
       )}
 
       {isLoading || isLoadingStaticLinks ? (
-        <div className="pages-index-table-wrap" role="status" aria-label="Memuat halaman">
+        <div className="pages-index-table-wrap" role="status" aria-label="Loading pages">
           <table className="pages-index-table" aria-hidden="true">
             <thead>
-              <tr><th>Judul</th><th>Status</th><th>Urutan</th><th /></tr>
+              <tr><th>Title</th><th>Status</th><th>Order</th><th /></tr>
             </thead>
             <tbody>
               {[0, 1, 2, 3].map((row) => (
@@ -537,18 +537,18 @@ export function PageListPage() {
               ))}
             </tbody>
           </table>
-          <span className="sr-only">Memuat halaman...</span>
+          <span className="sr-only">Loading pages...</span>
         </div>
       ) : pages?.length === 0 && rootStaticLinks.length === 0 ? (
         <div className="pages-index-empty">
           <span className="pages-index-empty-icon"><FileText size={22} aria-hidden="true" /></span>
-          <h2>Belum ada halaman</h2>
+          <h2>No pages yet</h2>
           <p>Buat halaman berkonten atau grup menu untuk mengatur navigasi website.</p>
           <Link to="/halaman/baru" className="pages-index-empty-link">
-            <Plus size={16} aria-hidden="true" /> Buat halaman pertama
+            <Plus size={16} aria-hidden="true" /> Create your first page
           </Link>
           <button type="button" onClick={() => setMenuGroupDialog({})} className="pages-index-empty-link is-secondary">
-            <Plus size={16} aria-hidden="true" /> Buat grup menu
+            <Plus size={16} aria-hidden="true" /> Create menu group
           </button>
         </div>
       ) : pages && (pages.length > 0 || rootStaticLinks.length > 0) ? (
@@ -559,18 +559,18 @@ export function PageListPage() {
             onDragOver={handleRootDropOver}
             onDrop={handleRootDrop}
           >
-            Lepaskan di sini untuk menjadikan halaman utama
+            Drop here to make this a top-level page
           </div>
         )}
         <div className="pages-index-table-wrap">
           <table className="pages-index-table">
-            <caption className="sr-only">Daftar halaman website</caption>
+            <caption className="sr-only">Website page list</caption>
             <thead>
               <tr>
-                <th scope="col">Judul</th>
-                <th scope="col">Status / Posisi</th>
-                <th scope="col">Urutan</th>
-                <th scope="col"><span className="sr-only">Aksi</span></th>
+                <th scope="col">Title</th>
+                <th scope="col">Status / Position</th>
+                <th scope="col">Order</th>
+                <th scope="col"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -589,8 +589,8 @@ export function PageListPage() {
                           draggable={!reorderPageMenuItems.isPending}
                           onDragStart={(event) => beginPageDrag(event, row.page)}
                           onDragEnd={finishPageDrag}
-                          aria-label={`Geser ${row.page.title} untuk mengubah urutan atau induk`}
-                          title="Geser untuk mengurutkan atau memindahkan"
+                          aria-label={`Drag ${row.page.title} to reorder or move`}
+                          title="Drag to reorder or move"
                           disabled={reorderPageMenuItems.isPending}
                         >
                           <GripVertical size={16} aria-hidden="true" />
@@ -602,16 +602,16 @@ export function PageListPage() {
                         <div>
                           <p>
                             {row.page.title}
-                            {row.page.isMenuGroup && <small className="pages-index-kind">Grup menu</small>}
+                            {row.page.isMenuGroup && <small className="pages-index-kind">Menu group</small>}
                           </p>
-                          <span>{row.page.isMenuGroup ? "Tanpa URL" : `/${row.page.slug}`}</span>
+                          <span>{row.page.isMenuGroup ? "No URL" : `/${row.page.slug}`}</span>
                           {row.page.isMenuGroup && (
                             (row.page.children?.length ?? 0) > 0 ||
                             (row.page.staticLinks?.length ?? 0) > 0 ||
                             (row.page.externalLinks?.length ?? 0) > 0
                           ) && (
                             <small className="pages-index-delete-note">
-                              Pindahkan semua child sebelum menghapus grup
+                              Move all child items before deleting this group
                             </small>
                           )}
                         </div>
@@ -620,7 +620,7 @@ export function PageListPage() {
                     <td>
                       <div className="pages-index-status-cell">
                         <span className={`pages-index-status ${row.page.status === "PUBLISHED" ? "is-published" : "is-draft"}`}>
-                          <i />{row.page.status === "PUBLISHED" ? "Terbit" : "Draf"}
+                          <i />{row.page.status === "PUBLISHED" ? "Published" : "Draft"}
                         </span>
                         {row.page.isMenuGroup && (
                           <small className="pages-index-location">
@@ -636,8 +636,8 @@ export function PageListPage() {
                           <Link
                             to={`/halaman/baru?parentId=${row.page.id}`}
                             className="pages-index-action"
-                            aria-label={`Tambah sub-halaman di grup ${row.page.title}`}
-                            title="Tambah sub-halaman"
+                            aria-label={`Add child page to ${row.page.title}`}
+                            title="Add child page"
                           >
                             <Plus size={16} aria-hidden="true" />
                           </Link>
@@ -647,8 +647,8 @@ export function PageListPage() {
                             type="button"
                             onClick={() => openNewStaticLink(row.page)}
                             className="pages-index-action"
-                            aria-label={`Tambah link statis ke grup ${row.page.title}`}
-                            title="Tambah link statis"
+                            aria-label={`Add static link to ${row.page.title}`}
+                            title="Add static link"
                           >
                             <Link2 size={16} aria-hidden="true" />
                           </button>
@@ -658,8 +658,8 @@ export function PageListPage() {
                             type="button"
                             onClick={() => openNewExternalLink(row.page)}
                             className="pages-index-action"
-                            aria-label={`Tambah tautan eksternal ke grup ${row.page.title}`}
-                            title="Tambah tautan eksternal"
+                            aria-label={`Add external link to ${row.page.title}`}
+                            title="Add external link"
                           >
                             <ExternalLink size={16} aria-hidden="true" />
                           </button>
@@ -669,8 +669,8 @@ export function PageListPage() {
                             type="button"
                             onClick={() => setMenuGroupDialog({ group: row.page })}
                             className="pages-index-action"
-                            aria-label={`Ubah grup menu ${row.page.title}`}
-                            title="Ubah grup menu"
+                            aria-label={`Edit menu group ${row.page.title}`}
+                            title="Edit menu group"
                           >
                             <Pencil size={16} aria-hidden="true" />
                           </button>
@@ -678,8 +678,8 @@ export function PageListPage() {
                           <Link
                             to={`/halaman/${row.page.id}`}
                             className="pages-index-action"
-                            aria-label={`Ubah halaman ${row.page.title}`}
-                            title="Ubah"
+                            aria-label={`Edit page ${row.page.title}`}
+                            title="Edit"
                           >
                             <Pencil size={16} aria-hidden="true" />
                           </Link>
@@ -697,12 +697,12 @@ export function PageListPage() {
                           className="pages-index-action is-delete"
                           aria-label={
                             groupHasChildren
-                              ? `Pindahkan semua child dari grup ${row.page.title} sebelum menghapus`
-                              : `Hapus ${row.page.isMenuGroup ? "grup menu" : "halaman"} ${row.page.title}`
+                              ? `Move all child items from ${row.page.title} before deleting`
+                              : `Delete ${row.page.isMenuGroup ? "menu group" : "page"} ${row.page.title}`
                           }
                           title={groupHasChildren
-                            ? "Pindahkan semua child terlebih dahulu"
-                            : "Hapus"}
+                            ? "Move all child items first"
+                            : "Delete"}
                         >
                           <Trash2 size={16} aria-hidden="true" />
                         </button>
@@ -723,15 +723,15 @@ export function PageListPage() {
                         <CornerDownRight size={15} aria-hidden="true" />
                         <span className="pages-index-item-icon is-link" aria-hidden="true"><Link2 size={14} /></span>
                         <div>
-                          <p>{row.link.label}<small className="pages-index-kind">Link statis</small></p>
+                          <p>{row.link.label}<small className="pages-index-kind">Static link</small></p>
                           <span>{row.link.href}</span>
-                          <small className="pages-index-delete-note">Di dalam {row.group.title}; URL tetap</small>
+                          <small className="pages-index-delete-note">Inside {row.group.title}; fixed URL</small>
                         </div>
                       </div>
                     </td>
                     <td>
                       <span className={`pages-index-status ${row.group.status === "PUBLISHED" ? "is-published" : "is-draft"}`}>
-                        <i />{row.group.status === "PUBLISHED" ? "Mengikuti grup · Terbit" : "Mengikuti grup · Draf"}
+                          <i />{row.group.status === "PUBLISHED" ? "Follows group · Published" : "Follows group · Draft"}
                       </span>
                     </td>
                     <td className="pages-index-order">{row.link.order}</td>
@@ -741,8 +741,8 @@ export function PageListPage() {
                           type="button"
                           onClick={() => setStaticLinkDialog({ groupId: row.group.id, headerPosition: null, order: row.link.order, link: row.link })}
                           className="pages-index-action"
-                          aria-label={`Ubah link statis ${row.link.label}`}
-                          title="Ubah label, urutan, atau grup"
+                          aria-label={`Edit static link ${row.link.label}`}
+                          title="Edit label, order, or group"
                         >
                           <Pencil size={16} aria-hidden="true" />
                         </button>
@@ -751,8 +751,8 @@ export function PageListPage() {
                           onClick={() => void handleRemoveStaticLink(row.group, row.link)}
                           disabled={removeStaticLink.isPending}
                           className="pages-index-action is-delete"
-                          aria-label={`Lepas link statis ${row.link.label} dari ${row.group.title}`}
-                          title="Lepas dan kembalikan ke menu asal"
+                          aria-label={`Remove static link ${row.link.label} from ${row.group.title}`}
+                          title="Remove and return to original menu"
                         >
                           <Trash2 size={16} aria-hidden="true" />
                         </button>
@@ -773,7 +773,7 @@ export function PageListPage() {
                           <ExternalLink size={14} />
                         </span>
                         <div>
-                          <p>{row.link.label}<small className="pages-index-kind">Tautan eksternal</small></p>
+                          <p>{row.link.label}<small className="pages-index-kind">External link</small></p>
                           <span>{row.link.href}</span>
                           <small className="pages-index-delete-note">Dibuka di tab baru · di dalam {row.group.title}</small>
                         </div>
@@ -781,7 +781,7 @@ export function PageListPage() {
                     </td>
                     <td>
                       <span className={`pages-index-status ${row.group.status === "PUBLISHED" ? "is-published" : "is-draft"}`}>
-                        <i />{row.group.status === "PUBLISHED" ? "Mengikuti grup · Terbit" : "Mengikuti grup · Draf"}
+                        <i />{row.group.status === "PUBLISHED" ? "Follows group · Published" : "Follows group · Draft"}
                       </span>
                     </td>
                     <td className="pages-index-order">{row.link.order}</td>
@@ -791,8 +791,8 @@ export function PageListPage() {
                           type="button"
                           onClick={() => setExternalMenuLinkDialog({ group: row.group, order: row.link.order, link: row.link })}
                           className="pages-index-action"
-                          aria-label={`Ubah tautan eksternal ${row.link.label}`}
-                          title="Ubah judul, URL, atau urutan"
+                          aria-label={`Edit external link ${row.link.label}`}
+                          title="Edit title, URL, or order"
                         >
                           <Pencil size={16} aria-hidden="true" />
                         </button>
@@ -801,8 +801,8 @@ export function PageListPage() {
                           onClick={() => void handleRemoveExternalLink(row.group, row.link)}
                           disabled={removeExternalLink.isPending}
                           className="pages-index-action is-delete"
-                          aria-label={`Hapus tautan eksternal ${row.link.label}`}
-                          title="Hapus tautan eksternal"
+                          aria-label={`Delete external link ${row.link.label}`}
+                          title="Delete external link"
                         >
                           <Trash2 size={16} aria-hidden="true" />
                         </button>
@@ -813,7 +813,7 @@ export function PageListPage() {
               {rootStaticLinks.length > 0 && (
                 <>
                   <tr className="pages-index-section-row">
-                    <td colSpan={4}>Link statis navigasi</td>
+                    <td colSpan={4}>Navigation static links</td>
                   </tr>
                   {rootStaticLinks.map((link) => (
                     <tr
@@ -826,7 +826,7 @@ export function PageListPage() {
                         <div className="pages-index-page-title">
                           <span className="pages-index-item-icon is-link" aria-hidden="true"><Link2 size={14} /></span>
                           <div>
-                            <p>{link.label}<small className="pages-index-kind">Link statis</small></p>
+                            <p>{link.label}<small className="pages-index-kind">Static link</small></p>
                             <span>{link.href}</span>
                           </div>
                         </div>
@@ -836,7 +836,7 @@ export function PageListPage() {
                           <i />
                           {link.headerPosition
                             ? HEADER_POSITION_LABELS[link.headerPosition]
-                            : "Dropdown Produk"}
+                            : "Products dropdown"}
                         </span>
                       </td>
                       <td className="pages-index-order">{link.order}</td>
@@ -851,8 +851,8 @@ export function PageListPage() {
                               link,
                             })}
                             className="pages-index-action"
-                            aria-label={`Ubah posisi dan urutan link ${link.label}`}
-                            title="Ubah posisi dan urutan"
+                            aria-label={`Edit position and order for ${link.label}`}
+                            title="Edit position and order"
                           >
                             <Pencil size={16} aria-hidden="true" />
                           </button>

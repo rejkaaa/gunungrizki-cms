@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPostBySlug, getRelatedPosts, mediaUrl } from "@/lib/api";
+import { getPostBySlug, getRelatedPosts } from "@/lib/api";
+import { shareImages } from "@/lib/site-settings";
 import ArtikelDetailView from "@/components/artikel/ArtikelDetailView";
 import JsonLd from "@/components/seo/JsonLd";
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/seo";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     post.metaDescription ??
     post.excerpt ??
     post.content.replace(/<[^>]*>/g, "").slice(0, 155);
-  const gambar = post.ogImage ?? post.featuredImage;
+  const images = await shareImages(post.ogImage, post.featuredImage);
 
   return {
     title: judul,
@@ -28,18 +29,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical: `/artikel/${post.slug}`,
     },
+    ...(post.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: judul,
       description,
       type: "article",
       publishedTime: post.publishedAt ?? undefined,
-      images: gambar ? [{ url: mediaUrl(gambar, "large") }] : [],
+      modifiedTime: post.updatedAt ?? undefined,
+      images,
     },
     twitter: {
-      card: gambar ? "summary_large_image" : "summary",
+      card: images.length ? "summary_large_image" : "summary",
       title: judul,
       description,
-      images: gambar ? [mediaUrl(gambar, "large")] : [],
+      images: images.map((item) => item.url),
     },
   };
 }

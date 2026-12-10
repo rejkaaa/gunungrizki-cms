@@ -45,12 +45,12 @@ function CategoryRow({ category }: { category: Category }) {
     const jumlah = category._count?.posts ?? 0;
 
     const setuju = await confirm({
-      judul: "Hapus kategori",
+      judul: "Delete category",
       pesan:
         jumlah > 0
           ? `"${category.name}" akan dihapus. ${jumlah} artikel akan kehilangan kategorinya, tapi artikelnya tetap ada.`
           : `"${category.name}" akan dihapus permanen.`,
-      teksSetuju: "Hapus",
+      teksSetuju: "Delete",
       berbahaya: true,
     });
 
@@ -72,7 +72,7 @@ function CategoryRow({ category }: { category: Category }) {
             value={nama}
             onChange={(e) => setNama(e.target.value)}
             autoFocus
-            aria-label={`Nama kategori ${category.name}`}
+            aria-label={`Category name for ${category.name}`}
             className={s.input}
           />
         </td>
@@ -80,7 +80,7 @@ function CategoryRow({ category }: { category: Category }) {
           <input
             value={deskripsi}
             onChange={(e) => setDeskripsi(e.target.value)}
-            aria-label={`Deskripsi kategori ${category.name}`}
+            aria-label={`Category description for ${category.name}`}
             className={s.input}
           />
         </td>
@@ -93,16 +93,16 @@ function CategoryRow({ category }: { category: Category }) {
               onClick={simpan}
               disabled={updateCategory.isPending || !nama.trim()}
               className={s.iconButton}
-              title="Simpan"
-              aria-label={`Simpan perubahan ${category.name}`}
+              title="Save"
+              aria-label={`Save changes to ${category.name}`}
             >
               <Check size={16} />
             </button>
             <button
               onClick={batal}
               className={s.iconButton}
-              title="Batal"
-              aria-label={`Batalkan perubahan ${category.name}`}
+              title="Cancel"
+              aria-label={`Cancel changes to ${category.name}`}
             >
               <X size={16} />
             </button>
@@ -120,7 +120,7 @@ function CategoryRow({ category }: { category: Category }) {
       </td>
 
       <td>
-        {category.description || <span aria-label="Tidak ada deskripsi">&mdash;</span>}
+        {category.description || <span aria-label="No description">&mdash;</span>}
       </td>
 
       <td className={s.countCell}>
@@ -132,16 +132,16 @@ function CategoryRow({ category }: { category: Category }) {
           <button
             onClick={() => setEdit(true)}
             className={s.iconButton}
-            title="Ubah"
-            aria-label={`Ubah kategori ${category.name}`}
+            title="Edit"
+            aria-label={`Edit category ${category.name}`}
           >
             <Pencil size={16} />
           </button>
           <button
             onClick={hapus}
             className={`${s.iconButton} ${s.deleteButton}`}
-            title="Hapus"
-            aria-label={`Hapus kategori ${category.name}`}
+            title="Delete"
+            aria-label={`Delete category ${category.name}`}
           >
             <Trash2 size={16} />
           </button>
@@ -181,13 +181,13 @@ export function CategoryManagementPanel() {
     <div className={s.panel}>
       <header className={s.header}>
         <div>
-          <h2 className={s.title}>Kategori artikel</h2>
+          <h2 className={s.title}>Categories</h2>
           <p className={s.description}>
             Kelompokkan artikel dan lihat berapa banyak artikel di setiap kategori.
           </p>
         </div>
         <span className={s.total}>
-          {categories ? `${categories.length} kategori` : "Kategori"}
+          {categories ? `${categories.length} ${categories.length === 1 ? "category" : "categories"}` : "Categories"}
         </span>
       </header>
 
@@ -199,21 +199,21 @@ export function CategoryManagementPanel() {
         }}
       >
         <label className={s.field}>
-          Nama kategori
+          Name
           <input
             value={nama}
             onChange={(e) => setNama(e.target.value)}
-            placeholder="Nama kategori"
+            placeholder="Category name"
             className={s.input}
           />
         </label>
 
         <label className={s.field}>
-          Deskripsi <span className="sr-only">(opsional)</span>
+          Description <span className="sr-only">(optional)</span>
           <input
             value={deskripsi}
             onChange={(e) => setDeskripsi(e.target.value)}
-            placeholder="Deskripsi singkat (opsional)"
+            placeholder="Short description (optional)"
             className={s.input}
           />
         </label>
@@ -224,12 +224,12 @@ export function CategoryManagementPanel() {
           className={s.addButton}
         >
           <Plus size={16} aria-hidden="true" />
-          {createCategory.isPending ? "Menyimpan..." : "Tambah kategori"}
+          {createCategory.isPending ? "Saving..." : "Add category"}
         </button>
       </form>
 
       {isLoading && (
-        <p className={s.loading} role="status">Memuat kategori...</p>
+        <p className={s.loading} role="status">Loading categories...</p>
       )}
 
       {isError && (
@@ -237,7 +237,7 @@ export function CategoryManagementPanel() {
           <span>{getApiErrorMessage(error)}</span>
           <button className={s.retryButton} type="button" onClick={() => void refetch()}>
             <RotateCcw size={14} aria-hidden="true" />
-            Coba lagi
+            Retry
           </button>
         </div>
       )}
@@ -253,10 +253,10 @@ export function CategoryManagementPanel() {
           <table className={s.table}>
             <thead>
               <tr>
-                <th>Nama kategori</th>
-                <th>Deskripsi</th>
-                <th>Artikel</th>
-                <th className={s.actions}><span className="sr-only">Aksi</span></th>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Articles</th>
+                <th className={s.actions}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>

@@ -12,6 +12,10 @@ import {
   type HeaderMenuPosition,
 } from "@/features/pages/usePages";
 import type { Media } from "@/features/posts/usePosts";
+import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
+import { SeoChecker } from "@/components/seo/SeoChecker";
+import { SeoPreview } from "@/components/seo/SeoPreview";
+import { NoindexToggle } from "@/components/seo/NoindexToggle";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import styles from "./PageFormPage.module.css";
@@ -24,11 +28,11 @@ import {
 } from "@/features/pages/page-layout";
 
 const HEADER_POSITION_OPTIONS: { value: HeaderMenuPosition; label: string }[] = [
-  { value: "BEFORE_PROFILE", label: "Sebelum Profil" },
-  { value: "AFTER_PROFILE", label: "Setelah Profil" },
-  { value: "AFTER_PRODUCTS", label: "Setelah Produk" },
-  { value: "AFTER_ARTICLES", label: "Setelah Artikel" },
-  { value: "AFTER_REPORTS", label: "Setelah Laporan" },
+  { value: "BEFORE_PROFILE", label: "Before Profile" },
+  { value: "AFTER_PROFILE", label: "After Profile" },
+  { value: "AFTER_PRODUCTS", label: "After Products" },
+  { value: "AFTER_ARTICLES", label: "After Articles" },
+  { value: "AFTER_REPORTS", label: "After Reports" },
 ];
 
 export function PageFormPage() {
@@ -59,6 +63,8 @@ export function PageFormPage() {
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
   const [featuredImage, setFeaturedImage] = useState<Media | null>(null);
+  const [ogImage, setOgImage] = useState<Media | null>(null);
+  const [noindex, setNoindex] = useState(false);
   const [pageSettingsOpen, setPageSettingsOpen] = useState(false);
   const initializedPageId = useRef<string | null>(null);
 
@@ -77,6 +83,8 @@ export function PageFormPage() {
     setMetaTitle(page.metaTitle ?? "");
     setMetaDescription(page.metaDescription ?? "");
     setFeaturedImage(page.featuredImage);
+    setOgImage(page.ogImage ?? null);
+    setNoindex(page.noindex ?? false);
   }, [page]);
 
   useEffect(() => {
@@ -121,6 +129,8 @@ export function PageFormPage() {
           featuredImageId: featuredImage?.id ?? null,
           metaTitle: metaTitle || undefined,
           metaDescription: metaDescription || undefined,
+          ogImageId: ogImage?.id ?? null,
+          noindex,
         };
 
     try {
@@ -152,7 +162,7 @@ export function PageFormPage() {
       <div className="page-form-load-state" role="status" aria-live="polite">
         <div className="page-form-load-bar" />
         <div className="page-form-load-title" />
-        <span>Memuat halaman...</span>
+        <span>Loading page...</span>
       </div>
     );
   }
@@ -162,7 +172,7 @@ export function PageFormPage() {
       <section className="page-form-load-error" role="alert">
         <AlertCircle size={22} aria-hidden="true" />
         <div>
-          <h1>Halaman tidak dapat dimuat</h1>
+          <h1>Unable to load page</h1>
           <p>{getApiErrorMessage(pageError)}</p>
           <div className="page-form-load-error-actions">
             <button
@@ -190,25 +200,25 @@ export function PageFormPage() {
           <button
             type="button"
             onClick={() => navigate("/halaman")}
-            aria-label="Kembali ke daftar halaman"
+            aria-label="Back to pages"
             className="page-form-back-button"
           >
             <ArrowLeft size={17} />
           </button>
           <div className="page-form-title-fields">
             <label className="sr-only" htmlFor="page-title">
-              {isMenuGroup ? "Nama grup menu" : "Judul halaman"}
+              {isMenuGroup ? "Menu group name" : "Page title"}
             </label>
             <input
               id="page-title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder={isMenuGroup ? "Nama grup menu" : "Judul halaman"}
+              placeholder={isMenuGroup ? "Menu group name" : "Page title"}
               className="page-form-title-input"
             />
             {!isMenuGroup && (
               <>
-                <label className="sr-only" htmlFor="page-slug">Alamat halaman</label>
+                <label className="sr-only" htmlFor="page-slug">Page URL</label>
                 <div className="page-form-slug-field">
                   <span>/</span>
                   <input
@@ -224,8 +234,8 @@ export function PageFormPage() {
           <span className={`page-form-status ${page?.status === "PUBLISHED" ? "is-published" : "is-draft"}`}>
             <i />
             {isEdit
-              ? (page?.status === "PUBLISHED" ? "Terbit" : "Draf")
-              : isMenuGroup ? "Grup menu baru" : "Halaman baru"}
+              ? (page?.status === "PUBLISHED" ? "Published" : "Draft")
+              : isMenuGroup ? "New menu group" : "New page"}
           </span>
         </div>
         <div className="page-form-actions">
@@ -237,7 +247,7 @@ export function PageFormPage() {
             className="page-form-settings-button"
           >
             <Settings2 size={16} />
-            {isMenuGroup ? "Pengaturan grup menu" : "Pengaturan halaman"}
+            {isMenuGroup ? "Menu group settings" : "Page settings"}
           </button>
           <button
             type="button"
@@ -245,7 +255,7 @@ export function PageFormPage() {
             disabled={saving || !title.trim()}
             className="page-form-save-draft"
           >
-            Simpan draf
+            Save draft
           </button>
           <button
             type="button"
@@ -253,7 +263,7 @@ export function PageFormPage() {
             disabled={saving || !title.trim()}
             className="page-form-publish"
           >
-            {saving ? "Menyimpan..." : "Terbitkan"}
+            {saving ? "Saving..." : "Publish"}
           </button>
         </div>
       </header>
@@ -261,7 +271,7 @@ export function PageFormPage() {
       <main className="page-form-editor-main">
         {isMenuGroup ? (
           <section className="page-form-legacy-state">
-            <h1>Grup menu tanpa halaman publik</h1>
+            <h1>Menu group without a public page</h1>
             <p>
               Setelah diterbitkan, nama grup tampil di header tanpa URL. Saat belum ada child yang
               terbit, nama tampil sebagai label saja; setelah ada child terbit, grup menjadi dropdown.
@@ -279,7 +289,7 @@ export function PageFormPage() {
             />
             {content.trim() && (
               <details className="page-form-legacy-content">
-                <summary>Konten lama, disimpan sebagai referensi</summary>
+                <summary>Legacy content, kept for reference</summary>
                 <div
                   className="prose-editor mt-4 max-h-72 overflow-auto bg-white p-4 text-sm"
                   dangerouslySetInnerHTML={{ __html: content }}
@@ -289,7 +299,7 @@ export function PageFormPage() {
           </>
         ) : (
           <section className="page-form-legacy-state">
-            <h1>Halaman ini masih memakai konten editor lama</h1>
+            <h1>This page still uses the legacy editor</h1>
             <p>
               Konten lama tetap dipakai di website sampai Anda mulai menyusun ulang di kanvas.
               Konten tersebut tidak akan dihapus dan tersedia sebagai referensi.
@@ -306,7 +316,7 @@ export function PageFormPage() {
               }}
               className="page-form-publish"
             >
-              Mulai bangun ulang
+              Start rebuilding
             </button>
           </section>
         )}
@@ -328,9 +338,9 @@ export function PageFormPage() {
           >
             <header className="page-builder-dialog-header">
               <h2 id="page-settings-title">
-                {isMenuGroup ? "Pengaturan grup menu" : "Pengaturan halaman"}
+                {isMenuGroup ? "Menu group settings" : "Page settings"}
               </h2>
-              <button type="button" aria-label="Tutup" onClick={() => setPageSettingsOpen(false)}>
+              <button type="button" aria-label="Close" onClick={() => setPageSettingsOpen(false)}>
                 <X size={18} />
               </button>
             </header>
@@ -338,7 +348,7 @@ export function PageFormPage() {
               {isMenuGroup ? (
                 <>
                   <label>
-                    Posisi di header
+                    Header position
                     <SelectControl
                       value={headerPosition}
                       onChange={(event) => setHeaderPosition(event.target.value as HeaderMenuPosition)}
@@ -355,12 +365,12 @@ export function PageFormPage() {
               ) : (
                 <>
                   <label>
-                    Induk halaman
+                    Parent page
                     {punyaAnak ? (
                       <small>Halaman ini memiliki sub-halaman, jadi harus tetap di tingkat atas.</small>
                     ) : (
                       <SelectControl value={parentId} onChange={(event) => setParentId(event.target.value)}>
-                        <option value="">Halaman tingkat atas</option>
+                        <option value="">Top-level page</option>
                         {kandidatInduk.map((item) => (
                           <option key={item.id} value={item.id}>{item.title}</option>
                         ))}
@@ -369,16 +379,16 @@ export function PageFormPage() {
                     <small>Untuk mengubah urutan atau memindahkan sub-halaman, seret itemnya dari daftar Halaman.</small>
                   </label>
                   <label>
-                    Judul Google ({metaTitle.length}/70)
+                    Google title ({metaTitle.length}/70)
                     <input
                       value={metaTitle}
                       onChange={(event) => setMetaTitle(event.target.value)}
                       maxLength={70}
-                      placeholder={title || "Mengikuti judul halaman"}
+                      placeholder={title || "Uses page title by default"}
                     />
                   </label>
                   <label>
-                    Deskripsi Google ({metaDescription.length}/160)
+                    Google description ({metaDescription.length}/160)
                     <textarea
                       value={metaDescription}
                       onChange={(event) => setMetaDescription(event.target.value)}
@@ -386,6 +396,26 @@ export function PageFormPage() {
                       rows={4}
                     />
                   </label>
+                  <SeoPreview
+                    breadcrumb={`gunungrizki.co.id › ${slug || "alamat-halaman"}`}
+                    title={metaTitle || title || "Judul halaman"}
+                    description={metaDescription || "Tanpa deskripsi, Google memilih potongan teks halaman."}
+                    image={ogImage ?? featuredImage}
+                  />
+                  <div>
+                    <span style={{ display: "block", marginBottom: 6 }}>Gambar media sosial</span>
+                    <FeaturedImagePicker value={ogImage} onChange={setOgImage} />
+                    <small>Dipakai saat halaman dibagikan (WhatsApp, Facebook). Disarankan 1200×630 px.</small>
+                  </div>
+                  <NoindexToggle checked={noindex} onChange={setNoindex} />
+                  <SeoChecker
+                    title={title}
+                    metaTitle={metaTitle}
+                    metaDescription={metaDescription}
+                    slug={slug}
+                    featuredImage={featuredImage}
+                    ogImage={ogImage}
+                  />
                   {featuredImage && (
                     <p className="page-builder-settings-note">
                       Gambar utama lama tetap tersimpan. Halaman yang memakai kanvas mengambil gambar dari blok gambar.

@@ -13,11 +13,11 @@ const TEMPLATES: {
   icon: typeof LayoutTemplate;
 }[] = [
   { id: "hero", name: "Hero banner", description: "Judul, ringkasan, dan tombol tindakan.", icon: LayoutTemplate },
-  { id: "features", name: "3 fitur unggulan", description: "Tiga kartu manfaat dalam satu baris.", icon: LayoutTemplate },
+  { id: "features", name: "3 featured benefits", description: "Tiga kartu manfaat dalam satu baris.", icon: LayoutTemplate },
   { id: "faq", name: "FAQ accordion", description: "Daftar pertanyaan yang dapat dibuka.", icon: HelpCircle },
   { id: "promo", name: "Callout promo", description: "Banner informasi dengan tautan tindakan.", icon: Megaphone },
-  { id: "contact", name: "Formulir kontak", description: "Formulir kontak dengan kolom dasar.", icon: Mail },
-  { id: "history", name: "Sejarah Perusahaan", description: "Timeline perusahaan dengan posisi dan lebar yang sudah ditata.", icon: History },
+  { id: "contact", name: "Contact form", description: "Formulir kontak dengan kolom dasar.", icon: Mail },
+  { id: "history", name: "Company history", description: "Timeline perusahaan dengan posisi dan lebar yang sudah ditata.", icon: History },
 ];
 
 export function BlockLibraryDrawer({
@@ -33,16 +33,16 @@ export function BlockLibraryDrawer({
 
   return (
     <DialogShell
-      title="Tambahkan ke halaman"
+      title="Add to page"
       onClose={onClose}
       mode="drawer"
     >
-      <div className="page-builder-library-tabs" role="tablist" aria-label="Jenis konten">
+      <div className="page-builder-library-tabs" role="tablist" aria-label="Content types">
         <button type="button" role="tab" aria-selected={tab === "blocks"} onClick={() => setTab("blocks")}>
-          Blok satuan
+          Blocks
         </button>
         <button type="button" role="tab" aria-selected={tab === "templates"} onClick={() => setTab("templates")}>
-          Template section
+          Section templates
         </button>
       </div>
       <div className="page-builder-library-content">

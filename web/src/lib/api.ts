@@ -30,6 +30,8 @@ export type Post = {
   featuredImageFocalX?: number;
   featuredImageFocalY?: number;
   ogImage: Media | null;
+  updatedAt?: string;
+  noindex?: boolean;
   gallery?: { order: number; media: Media }[];
   categories?: { id: string; name: string; slug: string }[];
   categoryIds?: string[];
@@ -107,7 +109,9 @@ export type PageNode = {
   headerPosition: HeaderMenuPosition | null;
   order: number;
   parentId: string | null;
-  children?: { id: string; title: string; slug: string | null; order: number }[];
+  updatedAt?: string;
+  noindex?: boolean;
+  children?: { id: string; title: string; slug: string | null; order: number; noindex?: boolean }[];
   staticLinks?: StaticMenuLinkNode[];
   externalLinks?: ExternalMenuLinkNode[];
 };
@@ -128,6 +132,9 @@ export type PageDetail = {
   metaTitle: string | null;
   metaDescription: string | null;
   featuredImage: Media | null;
+  ogImage?: Media | null;
+  updatedAt?: string;
+  noindex?: boolean;
   parent: { id: string; title: string; slug: string | null } | null;
   children: { id: string; title: string; slug: string }[];
 };
@@ -182,6 +189,9 @@ export type ProductCategory = {
   image?: Media | null;
   imageFocalX?: number;
   imageFocalY?: number;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  ogImage?: Media | null;
   createdAt?: string;
   updatedAt?: string;
   _count?: { products: number };
@@ -315,6 +325,15 @@ export function getProductCategories() {
 
 export function getProductCategoryBySlug(slug: string) {
   return fetchJson<ProductCategoryWithCount>(`/product-categories/slug/${encodeURIComponent(slug)}`);
+}
+
+export type SiteSettings = {
+  defaultOgImage: Media | null;
+  siteDescription: string | null;
+};
+
+export function getSiteSettings() {
+  return fetchJson<SiteSettings>("/site-settings");
 }
 
 export function getProductBySlug(slug: string) {

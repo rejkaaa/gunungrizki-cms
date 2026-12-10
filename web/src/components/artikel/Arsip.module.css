@@ -28,7 +28,7 @@
 
 /* ---------- hasil ---------- */
 .status { margin: 3rem 0 0; padding: 2.5rem 0; border-top: 1px solid var(--rz-hair); color: var(--rz-ink2); }
-.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.5rem; }
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1rem; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
 
 .card {

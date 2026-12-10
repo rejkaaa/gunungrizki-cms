@@ -33,7 +33,7 @@ export function PageButtonInspector({
     <aside
       className="page-builder-image-inspector page-builder-button-inspector"
       role="dialog"
-      aria-label="Pengaturan tombol"
+      aria-label="Button settings"
     >
       <div className="page-builder-image-inspector-tabs" role="tablist">
         {(
@@ -56,7 +56,7 @@ export function PageButtonInspector({
         <button
           type="button"
           className="page-builder-image-inspector-close"
-          aria-label="Tutup pengaturan tombol"
+          aria-label="Close button settings"
           onClick={onClose}
         >
           <X size={15} />
@@ -73,7 +73,7 @@ export function PageButtonInspector({
                 onChange={(event) =>
                   onPropsChange({ label: event.target.value })
                 }
-                placeholder="Contoh: Pelajari lebih lanjut"
+                placeholder="e.g. Learn more"
               />
             </label>
             <label>
@@ -84,7 +84,7 @@ export function PageButtonInspector({
                 onChange={(event) =>
                   onPropsChange({ href: event.target.value })
                 }
-                placeholder="https:// atau /alamat"
+                placeholder="https:// or /path"
               />
               <small>Gunakan alamat halaman, URL, email, atau telepon.</small>
             </label>
@@ -103,7 +103,7 @@ export function PageButtonInspector({
                   Aa
                 </span>
                 <SelectControl
-                  aria-label="Gaya tombol"
+                  aria-label="Button style"
                   value={stringProp(props, "buttonStyle", "primary")}
                   onChange={(event) =>
                     onPropsChange({ buttonStyle: event.target.value })
@@ -159,7 +159,7 @@ export function PageButtonInspector({
 
             <div className="page-builder-button-layout-row">
               <span>Layout</span>
-              <div role="group" aria-label="Layout tombol">
+              <div role="group" aria-label="Button layout">
                 {(["fit", "fill"] as const).map((layout) => (
                   <button
                     type="button"
@@ -176,7 +176,7 @@ export function PageButtonInspector({
             </div>
 
             <details className="page-builder-inspector-disclosure page-builder-button-corners">
-              <summary>Radius sudut</summary>
+              <summary>Corner radius</summary>
               <BorderRadiusControl props={props} onChange={onPropsChange} />
             </details>
 
@@ -228,7 +228,7 @@ export function PageButtonInspector({
                       min={25}
                       max={200}
                       value={boundedNumberProp(props, key, 100, 25, 200)}
-                      aria-label={`Skala ${index === 0 ? "X" : "Y"}`}
+                      aria-label={`Scale ${index === 0 ? "X" : "Y"}`}
                       onChange={(event) =>
                         onPropsChange({
                           [key]: Number(event.target.value) || 100,

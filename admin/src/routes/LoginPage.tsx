@@ -50,7 +50,7 @@ export function LoginPage() {
         />
       </section>
 
-      <section className={styles.loginPanel} aria-label="Masuk ke CMS">
+      <section className={styles.loginPanel} aria-label="Sign in to CMS">
         <div className={styles.loginStack}>
           <img
             className={styles.logo}
@@ -62,7 +62,7 @@ export function LoginPage() {
 
           <form className={styles.card} onSubmit={handleSubmit}>
             <header className={styles.cardHeader}>
-              <h1>Pengelola Konten</h1>
+              <h1>CMS Login</h1>
               <p>BPR Gunung Rizki</p>
             </header>
 
@@ -90,7 +90,7 @@ export function LoginPage() {
               </div>
 
               <div className={styles.field}>
-                <label htmlFor="login-password">Kata sandi</label>
+                <label htmlFor="login-password">Password</label>
                 <input
                   id="login-password"
                   name="password"
@@ -104,7 +104,7 @@ export function LoginPage() {
             </div>
 
             <button className={styles.submit} type="submit" disabled={submitting}>
-              {submitting ? "Masuk..." : "Masuk"}
+              {submitting ? "Signing in..." : "Sign in"}
             </button>
           </form>
         </div>

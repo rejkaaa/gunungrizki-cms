@@ -114,11 +114,11 @@ export function ArticleFeedCanvasPreview({
       {!categorySlug ? (
         <p>Pilih kategori di panel pengaturan untuk menampilkan artikel terbit.</p>
       ) : feed.isPending ? (
-        <p role="status">Memuat artikel terbaru…</p>
+        <p role="status">Loading recent articles…</p>
       ) : feed.isError ? (
         <p role="alert">Artikel tidak dapat dimuat.</p>
       ) : feed.data.data.length === 0 ? (
-        <p role="status">Belum ada artikel terbit di kategori ini.</p>
+        <p role="status">No published articles in this category yet.</p>
       ) : (
         <>
           <ul>

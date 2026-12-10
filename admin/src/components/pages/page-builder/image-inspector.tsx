@@ -50,7 +50,7 @@ export function PageImageInspector({
     <aside
       className="page-builder-image-inspector"
       role="dialog"
-      aria-label="Pengaturan gambar"
+      aria-label="Image settings"
     >
       {activeTab === "design" && shapePickerOpen ? (
         <div className="page-builder-image-shape-header">
@@ -61,7 +61,7 @@ export function PageImageInspector({
           <button
             type="button"
             className="page-builder-image-inspector-close"
-            aria-label="Tutup pengaturan gambar"
+          aria-label="Close image settings"
             onClick={onClose}
           >
             <X size={15} />
@@ -89,7 +89,7 @@ export function PageImageInspector({
           <button
             type="button"
             className="page-builder-image-inspector-close"
-            aria-label="Tutup pengaturan gambar"
+          aria-label="Close image settings"
             onClick={onClose}
           >
             <X size={15} />
@@ -113,7 +113,7 @@ export function PageImageInspector({
               <input
                 value={stringProp(props, "alt", mediaProp(props)?.alt ?? "")}
                 onChange={(event) => onPropsChange({ alt: event.target.value })}
-                placeholder="Deskripsikan gambar"
+                placeholder="Describe the image"
               />
             </label>
             <label>
@@ -135,7 +135,7 @@ export function PageImageInspector({
               <div
                 className="page-builder-image-shape-ratios"
                 role="group"
-                aria-label="Rasio bentuk"
+                aria-label="Shape ratio"
               >
                 {IMAGE_ASPECT_RATIOS.map((ratio) => (
                   <button
@@ -153,7 +153,7 @@ export function PageImageInspector({
               <div
                 className="page-builder-image-shape-grid"
                 role="group"
-                aria-label="Bentuk gambar"
+                aria-label="Image shape"
               >
                 {IMAGE_SHAPE_OPTIONS.map(([shape, label]) => (
                   <button
@@ -182,7 +182,7 @@ export function PageImageInspector({
             </div>
           ) : (
             <div className="page-builder-image-design">
-              <div className="page-builder-image-mode" aria-label="Mode gambar">
+              <div className="page-builder-image-mode" aria-label="Image mode">
                 {(
                   [
                     ["fit", "Fit"],
@@ -205,7 +205,7 @@ export function PageImageInspector({
               </div>
 
               <details className="page-builder-inspector-disclosure">
-                <summary>Radius sudut</summary>
+                <summary>Corner radius</summary>
                 <BorderRadiusControl props={props} onChange={onPropsChange} />
               </details>
 

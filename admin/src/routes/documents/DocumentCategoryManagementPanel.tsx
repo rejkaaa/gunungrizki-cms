@@ -58,9 +58,9 @@ function CategoryRow({
   async function deleteCategory() {
     if (count || lastCategory) return;
     const accepted = await confirm({
-      judul: "Hapus kategori laporan",
+      judul: "Delete report category",
       pesan: `Kategori “${category.name}” akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`,
-      teksSetuju: "Hapus kategori",
+      teksSetuju: "Delete category",
       berbahaya: true,
     });
     if (!accepted) return;
@@ -93,7 +93,7 @@ function CategoryRow({
             value={name}
             maxLength={60}
             onChange={(event) => setName(event.target.value)}
-            aria-label={`Nama kategori ${category.name}`}
+            aria-label={`Category name for ${category.name}`}
             autoFocus
           />
         ) : (
@@ -110,7 +110,7 @@ function CategoryRow({
             value={description}
             maxLength={300}
             onChange={(event) => setDescription(event.target.value)}
-            aria-label={`Deskripsi kategori ${category.name}`}
+            aria-label={`Category description for ${category.name}`}
             placeholder="Deskripsi (hanya untuk admin)"
           />
         ) : (
@@ -119,7 +119,7 @@ function CategoryRow({
       </td>
       <td className={s.countCell}>
         <strong>{JUMLAH.format(count)}</strong>
-        <span>laporan terkait</span>
+          <span>related reports</span>
       </td>
       <td className={s.orderCell}>
         <div className={s.orderActions}>
@@ -128,16 +128,16 @@ function CategoryRow({
             className={s.iconButton}
             onClick={() => void move(-1)}
             disabled={index === 0 || reorder.isPending}
-            aria-label={`Naikkan ${category.name}`}
-            title="Naikkan urutan"
+            aria-label={`Move ${category.name} up`}
+            title="Move up"
           ><ArrowUp size={15} aria-hidden="true" /></button>
           <button
             type="button"
             className={s.iconButton}
             onClick={() => void move(1)}
             disabled={index === categories.length - 1 || reorder.isPending}
-            aria-label={`Turunkan ${category.name}`}
-            title="Turunkan urutan"
+            aria-label={`Move ${category.name} down`}
+            title="Move down"
           ><ArrowDown size={15} aria-hidden="true" /></button>
         </div>
       </td>
@@ -149,10 +149,10 @@ function CategoryRow({
               className={s.iconButton}
               onClick={() => void saveEdit()}
               disabled={update.isPending || !name.trim()}
-              aria-label={`Simpan kategori ${category.name}`}
-              title="Simpan"
+              aria-label={`Save category ${category.name}`}
+              title="Save"
             ><Check size={16} aria-hidden="true" /></button>
-            <button type="button" className={s.iconButton} onClick={cancelEdit} aria-label="Batalkan perubahan" title="Batal">
+            <button type="button" className={s.iconButton} onClick={cancelEdit} aria-label="Cancel changes" title="Cancel">
               <X size={16} aria-hidden="true" />
             </button>
           </div>
@@ -166,16 +166,16 @@ function CategoryRow({
                 setDescription(category.description ?? "");
                 setEditing(true);
               }}
-              aria-label={`Ubah kategori ${category.name}`}
-              title="Ubah kategori"
+              aria-label={`Edit category ${category.name}`}
+              title="Edit category"
             ><Pencil size={15} aria-hidden="true" /></button>
             <button
               type="button"
               className={`${s.iconButton} ${s.deleteButton}`}
               onClick={() => void deleteCategory()}
               disabled={count > 0 || lastCategory || remove.isPending}
-              aria-label={count > 0 ? `Pindahkan ${count} laporan dari ${category.name} sebelum kategori dapat dihapus` : lastCategory ? "Kategori terakhir tidak dapat dihapus" : `Hapus kategori ${category.name}`}
-              title={count > 0 ? "Pindahkan semua laporan terkait terlebih dahulu" : lastCategory ? "Kategori terakhir tidak dapat dihapus" : "Hapus kategori"}
+              aria-label={count > 0 ? `Move ${count} reports from ${category.name} before deleting it` : lastCategory ? "The last category cannot be deleted" : `Delete category ${category.name}`}
+              title={count > 0 ? "Move all related reports first" : lastCategory ? "The last category cannot be deleted" : "Delete category"}
             ><Trash2 size={15} aria-hidden="true" /></button>
           </div>
         )}
@@ -206,10 +206,10 @@ export function DocumentCategoryManagementPanel() {
     <section className={s.panel} aria-labelledby="document-categories-heading">
       <header className={s.header}>
         <div>
-          <h2 id="document-categories-heading" className={s.title}>Kategori laporan</h2>
+          <h2 id="document-categories-heading" className={s.title}>Report categories</h2>
           <p className={s.subtitle}>Atur nama dan urutan kategori yang dipakai pada laporan publik.</p>
         </div>
-        <span className={s.total}>{categories ? `${categories.length} kategori` : "Kategori"}</span>
+        <span className={s.total}>{categories ? `${categories.length} ${categories.length === 1 ? "category" : "categories"}` : "Categories"}</span>
       </header>
 
       <form
@@ -217,37 +217,37 @@ export function DocumentCategoryManagementPanel() {
         onSubmit={(event) => { event.preventDefault(); void addCategory(); }}
       >
         <label className={s.field}>
-          <span>Nama kategori</span>
+          <span>Name</span>
           <input className={s.input} value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Laporan keberlanjutan" required />
         </label>
         <label className={s.field}>
-          <span>Deskripsi <span className={s.optional}>(hanya untuk admin)</span></span>
+          <span>Description <span className={s.optional}>(admin only)</span></span>
           <input className={s.input} value={description} maxLength={300} onChange={(event) => setDescription(event.target.value)} placeholder="Catatan internal singkat (opsional)" />
         </label>
         <button className={s.addButton} type="submit" disabled={create.isPending || !name.trim()}>
           <Plus size={16} aria-hidden="true" />
-          {create.isPending ? "Menyimpan..." : "Tambah kategori"}
+          {create.isPending ? "Saving..." : "Add category"}
         </button>
         <p className={s.formHint}>Slug dibuat otomatis dari nama kategori. Urutan di sini juga mengatur urutan kategori pada filter publik.</p>
       </form>
 
       {isLoading ? (
-        <div className={s.state} role="status">Memuat kategori laporan...</div>
+        <div className={s.state} role="status">Loading report categories...</div>
       ) : isError ? (
         <div className={s.state} role="alert">
           <p>{getApiErrorMessage(error)}</p>
-          <button className={s.retryButton} type="button" onClick={() => void refetch()}><RotateCcw size={14} aria-hidden="true" /> Coba lagi</button>
+          <button className={s.retryButton} type="button" onClick={() => void refetch()}><RotateCcw size={14} aria-hidden="true" /> Retry</button>
         </div>
       ) : categories?.length ? (
         <div className={s.tableWrap}>
           <table className={s.table}>
-            <thead><tr><th scope="col">Kategori</th><th scope="col">Deskripsi</th><th scope="col">Pemakaian</th><th scope="col">Urutan</th><th scope="col"><span className="sr-only">Aksi</span></th></tr></thead>
+            <thead><tr><th scope="col">Category</th><th scope="col">Description</th><th scope="col">Usage</th><th scope="col">Order</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{categories.map((category, index) => <CategoryRow key={category.id} category={category} categories={categories} index={index} />)}</tbody>
           </table>
           <p className={s.tableHint}>Jumlah laporan mencakup semua status, termasuk draf dan item di sampah. Pindahkan atau hapus permanen laporan sebelum menghapus kategorinya.</p>
         </div>
       ) : (
-        <div className={s.state}>Belum ada kategori laporan.</div>
+        <div className={s.state}>No report categories yet.</div>
       )}
     </section>
   );

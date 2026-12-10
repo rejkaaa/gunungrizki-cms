@@ -38,7 +38,7 @@ export type ToolDefinition<TType extends PageBlockType = PageBlockType> = {
 export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: "text",
-    label: "Teks",
+    label: "Text",
     description: "Tulis langsung pada kanvas.",
     icon: Type,
     width: 6,
@@ -72,7 +72,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "image",
-    label: "Gambar",
+    label: "Image",
     description: "Pilih gambar dari pustaka media.",
     icon: ImageIcon,
     width: 12,
@@ -105,14 +105,14 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "button",
-    label: "Tombol",
+    label: "Button",
     description: "Tautan tindakan dengan label yang dapat diedit langsung.",
     icon: Link2,
     width: 6,
     height: 2,
     minWidth: 1,
     props: {
-      label: "Tombol",
+      label: "Button",
       href: "",
       buttonStyle: "primary",
       buttonLayout: "fill",
@@ -151,7 +151,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "pdf-viewer",
-    label: "Dokumen PDF",
+    label: "PDF document",
     description: "Tampilkan PDF langsung di halaman publik.",
     icon: FileText,
     width: 24,
@@ -165,7 +165,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "office-locations",
-    label: "Jaringan Kantor",
+    label: "Office locations",
     description: "Daftar kantor dengan peta dan petunjuk arah.",
     icon: MapPin,
     width: 24,
@@ -189,7 +189,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "form",
-    label: "Formulir",
+    label: "Form",
     description: "Formulir publik dengan alamat tujuan pengiriman.",
     icon: Columns2,
     width: 12,
@@ -207,7 +207,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "line",
-    label: "Garis",
+    label: "Divider",
     description: "Pemisah tipis untuk mengelompokkan konten.",
     icon: Minus,
     width: 24,
@@ -217,7 +217,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "shape",
-    label: "Bentuk",
+    label: "Shape",
     description: "Aksen persegi, lingkaran, atau kapsul.",
     icon: Shapes,
     width: 6,
@@ -245,7 +245,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "feature-card",
-    label: "Kartu fitur",
+    label: "Feature card",
     description: "Sorot manfaat produk dengan ikon, badge, dan tautan tindakan.",
     icon: BadgeCheck,
     width: 8,
@@ -265,7 +265,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "callout",
-    label: "Callout / Pengumuman",
+    label: "Callout / announcement",
     description: "Tampilkan informasi penting, peringatan, atau promosi.",
     icon: Megaphone,
     width: 16,
@@ -282,7 +282,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "article-feed",
-    label: "Daftar artikel kategori",
+    label: "Article feed",
     description: "Tampilkan artikel terbit terbaru dari kategori CMS.",
     icon: Newspaper,
     width: 24,
@@ -296,7 +296,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "company-history",
-    label: "Sejarah Perusahaan",
+    label: "Company history",
     description: "Kronologi tonggak perusahaan dengan foto per tahun.",
     icon: History,
     width: 24,
@@ -306,7 +306,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "heading",
-    label: "Judul lama",
+    label: "Legacy heading",
     description: "Blok judul dari versi editor sebelumnya.",
     icon: Type,
     width: 24,
@@ -316,7 +316,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "split",
-    label: "Teks + gambar lama",
+    label: "Legacy text + image",
     description: "Blok dari versi editor sebelumnya.",
     icon: Columns2,
     width: 24,
@@ -326,7 +326,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "cta",
-    label: "CTA lama",
+    label: "Legacy CTA",
     description: "Blok dari versi editor sebelumnya.",
     icon: Link2,
     width: 12,
@@ -336,7 +336,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "gallery",
-    label: "Galeri lama",
+    label: "Legacy gallery",
     description: "Blok dari versi editor sebelumnya.",
     icon: ImageIcon,
     width: 24,
@@ -355,7 +355,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     type: "spacer",
-    label: "Spacer lama",
+    label: "Legacy spacer",
     description: "Blok dari versi editor sebelumnya.",
     icon: Minus,
     width: 24,
@@ -394,16 +394,16 @@ export function mediaItemsProp(props: PageBlockProps) {
 }
 
 export const BORDER_RADIUS_CORNERS = [
-  { key: "borderRadiusTopLeft", label: "Atas kiri", position: "top-left" },
-  { key: "borderRadiusTopRight", label: "Atas kanan", position: "top-right" },
+  { key: "borderRadiusTopLeft", label: "Top left", position: "top-left" },
+  { key: "borderRadiusTopRight", label: "Top right", position: "top-right" },
   {
     key: "borderRadiusBottomLeft",
-    label: "Bawah kiri",
+    label: "Bottom left",
     position: "bottom-left",
   },
   {
     key: "borderRadiusBottomRight",
-    label: "Bawah kanan",
+    label: "Bottom right",
     position: "bottom-right",
   },
 ] as const;
@@ -638,28 +638,28 @@ export function BorderRadiusControl({
 
   return (
     <fieldset className="page-builder-radius-control">
-      <legend className="page-builder-radius-visually-hidden">Radius sudut</legend>
+      <legend className="page-builder-radius-visually-hidden">Corner radius</legend>
       <div
         className="page-builder-radius-modes"
         role="group"
-        aria-label="Mode radius sudut"
+        aria-label="Corner radius mode"
       >
         <button
           type="button"
           className="page-builder-radius-mode-button"
-          aria-label="Radius seragam"
-          title="Radius seragam"
+          aria-label="Uniform radius"
+          title="Uniform radius"
           aria-pressed={!custom}
           onClick={() => onChange({ borderRadiusMode: "all" })}
         >
           <CornerRadiusModeIcon mode="all" />
-          <span>Seragam</span>
+          <span>Uniform</span>
         </button>
         <button
           type="button"
           className="page-builder-radius-mode-button"
-          aria-label="Atur per sudut"
-          title="Atur per sudut"
+          aria-label="Set each corner"
+          title="Set each corner"
           aria-pressed={custom}
           onClick={() =>
             onChange({
@@ -674,12 +674,12 @@ export function BorderRadiusControl({
           }
         >
           <CornerRadiusModeIcon mode="custom" />
-          <span>Per sudut</span>
+          <span>Per corner</span>
         </button>
       </div>
       {!custom ? (
         <label className="page-builder-radius-label page-builder-radius-uniform">
-          <span>Semua sudut</span>
+          <span>All corners</span>
           <span className="page-builder-radius-input-wrap">
             <input
               type="number"
@@ -687,7 +687,7 @@ export function BorderRadiusControl({
               max={96}
               step={1}
               value={allRadius}
-              aria-label="Radius semua sudut dalam pixel"
+              aria-label="Corner radius in pixels"
               onChange={(event) =>
                 updateRadius("borderRadius", event.target.value)
               }
@@ -711,7 +711,7 @@ export function BorderRadiusControl({
                   max={96}
                   step={1}
                   value={radiusProp(props, key, allRadius)}
-                  aria-label={`Radius sudut ${label.toLowerCase()}`}
+                  aria-label={`${label} corner radius`}
                   onChange={(event) => updateRadius(key, event.target.value)}
                 />
                 <span>px</span>

@@ -40,4 +40,18 @@ export class CreateProductCategoryDto {
   @Min(0)
   @Max(100)
   imageFocalY?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(70)
+  metaTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  metaDescription?: string;
+
+  @IsOptional()
+  @IsUUID()
+  ogImageId?: string | null;
 }

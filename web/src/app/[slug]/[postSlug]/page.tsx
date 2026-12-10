@@ -6,8 +6,8 @@ import {
   getPageBySlug,
   getPostBySlug,
   getRelatedPosts,
-  mediaUrl,
 } from "@/lib/api";
+import { shareImages } from "@/lib/site-settings";
 
 type Props = { params: Promise<{ slug: string; postSlug: string }> };
 
@@ -51,19 +51,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     post.metaDescription ??
     post.excerpt ??
     post.content.replace(/<[^>]*>/g, "").slice(0, 155);
-  const image = post.ogImage ?? post.featuredImage;
+  const images = await shareImages(post.ogImage, post.featuredImage);
 
   return {
     title,
     description,
     // Context paths can vary; keep the existing article URL as the single SEO canonical.
     alternates: { canonical: `/artikel/${post.slug}` },
+    ...(post.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title,
       description,
       type: "article",
       publishedTime: post.publishedAt ?? undefined,
-      images: image ? [{ url: mediaUrl(image, "large") }] : [],
+      modifiedTime: post.updatedAt ?? undefined,
+      images,
+    },
+    twitter: {
+      card: images.length ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: images.map((item) => item.url),
     },
   };
 }

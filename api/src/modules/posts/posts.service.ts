@@ -8,6 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { slugify } from '../../common/utils/slug.util';
+import { RedirectsService } from '../redirects/redirects.service';
 import { cleanHtml } from '../../common/utils/sanitize.util';
 import { RevisionsService } from '../revisions/revisions.service';
 import { AuditAction } from '@prisma/client';
@@ -82,6 +83,7 @@ export class PostsService {
     private prisma: PrismaService,
     private revisions: RevisionsService,
     private audit: AuditService,
+    private redirects: RedirectsService,
   ) {}
 
   private resolveCategoryIds(
@@ -479,6 +481,7 @@ export class PostsService {
       featuredImageFocalX: nextFeaturedImageFocalX,
       featuredImageFocalY: nextFeaturedImageFocalY,
       ogImageId: dto.ogImageId === undefined ? current?.ogImageId ?? post.ogImageId : dto.ogImageId || null,
+      noindex: dto.noindex === undefined ? current?.noindex ?? post.noindex : dto.noindex,
     };
     if (!state.slug && state.title.trim()) state.slug = slugify(state.title);
 
@@ -554,6 +557,7 @@ export class PostsService {
           featuredImageFocalX: draft.featuredImageFocalX,
           featuredImageFocalY: draft.featuredImageFocalY,
           ogImageId: draft.ogImageId,
+          noindex: draft.noindex,
           status: PostStatus.PUBLISHED,
           // publishedAt adalah tanggal terbit pertama dan dipertahankan saat
           // artikel yang pernah terbit dipublikasikan ulang.
@@ -569,6 +573,10 @@ export class PostsService {
             order: index,
           })),
         });
+      }
+      // Artikel yang sudah tayang berganti alamat: alihkan alamat lama secara permanen.
+      if (post.status === PostStatus.PUBLISHED && post.slug !== slug) {
+        await this.redirects.recordMove(`/artikel/${post.slug}`, `/artikel/${slug}`, tx);
       }
       await tx.postWorkingDraft.delete({ where: { postId: id } });
     });
@@ -706,6 +714,7 @@ export class PostsService {
 
         featuredImageId: dto.featuredImageId ?? null,
         ogImageId: dto.ogImageId ?? null,
+        noindex: dto.noindex ?? false,
         categories: categoryIds.length
           ? { connect: categoryIds.map((id) => ({ id })) }
           : undefined,

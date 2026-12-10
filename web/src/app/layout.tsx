@@ -9,28 +9,43 @@ import PublicRouteMotion from "@/components/layout/PublicRouteMotion";
 import WhatsAppFab from "@/components/layout/WhatsAppFab";
 import JsonLd from "@/components/seo/JsonLd";
 import { organizationJsonLd } from "@/lib/seo";
+import { getSiteSettings } from "@/lib/api";
+import { shareImages } from "@/lib/site-settings";
 
 const SITE_TITLE = "BPR Gunung Rizki — Tabungan, Deposito, dan Kredit";
 const SITE_DESCRIPTION =
   "BPR Gunung Rizki: tabungan, deposito berjangka, dan kredit. Terdaftar dan diawasi OJK, simpanan dijamin LPS. Lihat produk, kabar terbaru, dan cara menghubungi customer service.";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001",
-  ),
-  title: {
-    default: SITE_TITLE,
-    template: "%s | BPR Gunung Rizki",
-  },
-  description: SITE_DESCRIPTION,
-  openGraph: {
-    type: "website",
-    locale: "id_ID",
-    siteName: "BPR Gunung Rizki",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  const description = settings?.siteDescription?.trim() || SITE_DESCRIPTION;
+  const images = await shareImages();
+
+  return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001",
+    ),
+    title: {
+      default: SITE_TITLE,
+      template: "%s | BPR Gunung Rizki",
+    },
+    description,
+    openGraph: {
+      type: "website",
+      locale: "id_ID",
+      siteName: "BPR Gunung Rizki",
+      title: SITE_TITLE,
+      description,
+      images,
+    },
+    twitter: {
+      card: images.length ? "summary_large_image" : "summary",
+      title: SITE_TITLE,
+      description,
+      images: images.map((image) => image.url),
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

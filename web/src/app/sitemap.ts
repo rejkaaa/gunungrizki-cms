@@ -3,16 +3,18 @@ import {
   getPublishedPosts,
   getCategories,
   getProductCategories,
+  getPublishedPages,
 } from "@/lib/api";
 import { AWARDS_CATEGORY_SLUG } from "@/lib/article-data";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
 
-  const [posts, categories, productCategories] = await Promise.all([
+  const [posts, categories, productCategories, cmsPages] = await Promise.all([
     getPublishedPosts(),
     getCategories(),
     getProductCategories(),
+    getPublishedPages(),
   ]);
 
   const halamanTetap = [
@@ -24,7 +26,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ].map(
     (path) => ({
       url: `${base}${path}`,
-      lastModified: new Date(),
       changeFrequency: "monthly" as const,
       priority: path === "" ? 1 : 0.7,
     }),
@@ -34,14 +35,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((c) => c.slug !== AWARDS_CATEGORY_SLUG)
     .map((c) => ({
     url: `${base}/artikel/kategori/${c.slug}`,
-    lastModified: new Date(),
     changeFrequency: "weekly" as const,
     priority: 0.6,
     }));
 
-  const halamanArtikel = (posts ?? []).map((post) => ({
+  // Artikel bertanda noindex tidak dimasukkan ke sitemap. lastModified memakai waktu
+  // perubahan terbit yang sebenarnya, bukan waktu pembuatan sitemap.
+  const halamanArtikel = (posts ?? []).filter((post) => !post.noindex).map((post) => ({
     url: `${base}/artikel/${post.slug}`,
-    lastModified: post.publishedAt ? new Date(post.publishedAt) : new Date(),
+    lastModified: post.updatedAt
+      ? new Date(post.updatedAt)
+      : post.publishedAt
+        ? new Date(post.publishedAt)
+        : undefined,
     changeFrequency: "yearly" as const,
     priority: 0.6,
   }));
@@ -53,8 +59,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  // Halaman dari page builder (termasuk anak halaman). Slug yang sudah ada di halaman tetap dilewati.
+  const sudahAda = new Set(halamanTetap.map((halaman) => halaman.url));
+  const halamanCms = (cmsPages ?? [])
+    .flatMap((page) => [
+      ...(page.noindex ? [] : [page.slug]),
+      ...(page.children ?? []).filter((child) => !child.noindex).map((child) => child.slug),
+    ])
+    .filter((slug): slug is string => Boolean(slug))
+    .map((slug) => `${base}/${slug}`)
+    .filter((url, index, semua) => !sudahAda.has(url) && semua.indexOf(url) === index)
+    .map((url) => ({
+      url,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    }));
+
   return [
     ...halamanTetap,
+    ...halamanCms,
     ...halamanKategori,
     ...halamanKategoriProduk,
     ...halamanArtikel,

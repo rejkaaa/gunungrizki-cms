@@ -17,6 +17,7 @@ export type Post = {
   featuredImageFocalX: number;
   featuredImageFocalY: number;
   ogImageId: string | null;
+  noindex?: boolean;
   status: "DRAFT" | "PUBLISHED";
   publishedAt: string | null;
   createdAt: string;
@@ -43,6 +44,7 @@ export type PostWorkingDraft = {
   featuredImageFocalX: number;
   featuredImageFocalY: number;
   ogImageId: string | null;
+  noindex?: boolean;
   status?: "DRAFT" | "PUBLISHED";
   publishedAt?: string | null;
   scheduledAt: string | null;
@@ -186,6 +188,7 @@ export type WorkingDraftPayload = {
   featuredImageFocalX: number;
   featuredImageFocalY: number;
   ogImageId: string | null;
+  noindex?: boolean;
   galleryIds: string[];
 };
 

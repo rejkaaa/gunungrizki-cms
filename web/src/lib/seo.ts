@@ -62,7 +62,9 @@ export function articleJsonLd(post: Post) {
     headline: post.metaTitle ?? post.title,
     mainEntityOfPage: url,
     url,
-    ...(post.publishedAt ? { datePublished: post.publishedAt, dateModified: post.publishedAt } : {}),
+    ...(post.publishedAt
+      ? { datePublished: post.publishedAt, dateModified: post.updatedAt ?? post.publishedAt }
+      : {}),
     author: { "@type": "Person", name: post.author.name },
     publisher: organizationRef(),
     ...(image ? { image: [absoluteUrl(mediaUrl(image, "large"))] } : {}),

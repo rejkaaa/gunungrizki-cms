@@ -298,7 +298,7 @@ export function UserManagementPage() {
       <div className={s.workspace}>
         <header className={s.header}>
           <div className={s.headerCopy}>
-            <h1>Manajemen akun</h1>
+            <h1>User management</h1>
             <p>Atur akses admin dan editor yang dapat masuk ke CMS.</p>
           </div>
           <button
@@ -307,15 +307,15 @@ export function UserManagementPage() {
             onClick={() => setDialog({ type: "create" })}
           >
             <UserRoundPlus size={17} aria-hidden="true" />
-            Tambah akun
+            Add account
           </button>
         </header>
 
-        <div className={s.tabs} role="tablist" aria-label="Filter status akun">
+        <div className={s.tabs} role="tablist" aria-label="Filter account status">
           {([
-            ["all", "Semua", cakupanPengguna.length],
-            ["active", "Aktif", jumlahAktif],
-            ["inactive", "Nonaktif", jumlahNonaktif],
+            ["all", "All", cakupanPengguna.length],
+            ["active", "Active", jumlahAktif],
+            ["inactive", "Inactive", jumlahNonaktif],
           ] as const).map(([value, label, count]) => (
             <button
               key={value}
@@ -330,25 +330,25 @@ export function UserManagementPage() {
           ))}
         </div>
 
-        <section className={s.directory} aria-label="Daftar akun">
+        <section className={s.directory} aria-label="Account directory">
           <div className={s.toolbar}>
             <label className={s.search}>
               <Search size={16} aria-hidden="true" />
-              <span className={s.visuallyHidden}>Cari nama, username, atau email</span>
+              <span className={s.visuallyHidden}>Search by name, username, or email</span>
               <input
                 type="search"
                 value={search}
                 onChange={(event) => ubahPencarian(event.target.value)}
-                placeholder="Cari nama, username, atau email"
+                placeholder="Search by name, username, or email"
               />
             </label>
             <label className={s.roleFilter}>
-              <span className={s.visuallyHidden}>Filter peran</span>
+              <span className={s.visuallyHidden}>Filter by role</span>
               <SelectControl
                 value={roleFilter}
                 onChange={(event) => ubahFilterPeran(event.target.value as RoleFilter)}
               >
-                <option value="all">Semua peran</option>
+                <option value="all">All roles</option>
                 <option value="ADMIN">Administrator</option>
                 <option value="EDITOR">Editor</option>
               </SelectControl>
@@ -361,7 +361,7 @@ export function UserManagementPage() {
           {isLoading && (
             <div className={s.state} role="status" aria-live="polite">
               <span className={s.loadingMark} aria-hidden="true" />
-              <p>Memuat daftar akunâ€¦</p>
+              <p>Loading accounts...</p>
             </div>
           )}
 
@@ -370,18 +370,18 @@ export function UserManagementPage() {
               <p>{getApiErrorMessage(error)}</p>
               <button type="button" className={s.retryButton} onClick={() => void refetch()}>
                 <RotateCcw size={14} aria-hidden="true" />
-                Coba lagi
+                Retry
               </button>
             </div>
           )}
 
           {!isLoading && !isError && daftarPengguna.length === 0 && (
             <div className={s.emptyState}>
-              <h2>Belum ada akun</h2>
+              <h2>No accounts yet</h2>
               <p>Buat akun untuk memberi akses CMS kepada admin atau editor.</p>
               <button type="button" className={s.emptyButton} onClick={() => setDialog({ type: "create" })}>
                 <Plus size={16} aria-hidden="true" />
-                Tambah akun pertama
+                Add first account
               </button>
             </div>
           )}
@@ -397,7 +397,7 @@ export function UserManagementPage() {
                   ubahFilterStatus("all");
                 }}
               >
-                Hapus filter
+                Clear filters
               </button>
             </div>
           )}
@@ -408,13 +408,13 @@ export function UserManagementPage() {
                 <table className={s.table}>
                   <thead>
                     <tr>
-                      <th scope="col" className={s.identityHeading}>Pengguna</th>
-                      <th scope="col">Peran</th>
+                      <th scope="col" className={s.identityHeading}>User</th>
+                      <th scope="col">Role</th>
                       <th scope="col">Status</th>
-                      <th scope="col" className={s.numericHeading}>Artikel</th>
-                      <th scope="col">Terakhir masuk</th>
-                      <th scope="col" className={s.createdHeading}>Bergabung</th>
-                      <th scope="col"><span className={s.visuallyHidden}>Aksi</span></th>
+                      <th scope="col" className={s.numericHeading}>Articles</th>
+                      <th scope="col">Last login</th>
+                      <th scope="col" className={s.createdHeading}>Joined</th>
+                      <th scope="col"><span className={s.visuallyHidden}>Actions</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -439,11 +439,11 @@ export function UserManagementPage() {
                                   <span className={s.mobileMeta}>
                                     <span className={s.roleTag}>{namaPeran(akun.role)}</span>
                                     <span className={`${s.statusTag} ${akun.isActive ? s.active : s.inactive}`}>
-                                      <span aria-hidden="true" />{akun.isActive ? "Aktif" : "Nonaktif"}
+                                      <span aria-hidden="true" />{akun.isActive ? "Active" : "Inactive"}
                                     </span>
-                                    <span>{ANGKA.format(akun._count.posts)} artikel</span>
-                                    <span>Masuk {terakhirMasuk(akun.lastLoginAt).toLocaleLowerCase("id-ID")}</span>
-                                    <span>Bergabung {tanggal(akun.createdAt)}</span>
+                                    <span>{ANGKA.format(akun._count.posts)} articles</span>
+                                    <span>Last login {terakhirMasuk(akun.lastLoginAt).toLocaleLowerCase("id-ID")}</span>
+                                    <span>Joined {tanggal(akun.createdAt)}</span>
                                   </span>
                                 </span>
                               </div>
@@ -453,7 +453,7 @@ export function UserManagementPage() {
                             </td>
                             <td className={s.statusCell}>
                               <span className={`${s.statusTag} ${akun.isActive ? s.active : s.inactive}`}>
-                                <span aria-hidden="true" />{akun.isActive ? "Aktif" : "Nonaktif"}
+                                <span aria-hidden="true" />{akun.isActive ? "Active" : "Inactive"}
                               </span>
                             </td>
                             <td className={`${s.articleCell} ${s.numeric}`}>{ANGKA.format(akun._count.posts)}</td>
@@ -470,10 +470,10 @@ export function UserManagementPage() {
                                 aria-expanded={actionsOpen}
                                 aria-haspopup="menu"
                                 aria-controls={actionMenuId}
-                                aria-label={`Kelola akun ${akun.name}`}
+                                aria-label={`Manage account ${akun.name}`}
                                 onClick={() => toggleAccountMenu(akun.id)}
                               >
-                                <span>Kelola akun</span>
+                                <span>Manage account</span>
                                 <ChevronDown size={15} aria-hidden="true" />
                               </button>
                             </td>
@@ -486,11 +486,11 @@ export function UserManagementPage() {
 
               <footer className={s.listFooter}>
                 <span>
-                  Menampilkan {ANGKA.format(penggunaTerlihat.length)} dari {ANGKA.format(hasilFilter.length)} akun
+                  Showing {ANGKA.format(penggunaTerlihat.length)} of {ANGKA.format(hasilFilter.length)} accounts
                 </span>
                 {hasilFilter.length > penggunaTerlihat.length && (
                   <button type="button" onClick={() => setVisibleLimit((limit) => limit + 40)}>
-                    Muat 40 akun berikutnya
+                    Load 40 more accounts
                   </button>
                 )}
               </footer>
@@ -505,7 +505,7 @@ export function UserManagementPage() {
           id={`account-actions-${accountMenuUser.id}`}
           className={s.accountMenu}
           role="menu"
-          aria-label={`Kelola akun ${accountMenuUser.name}`}
+          aria-label={`Manage account ${accountMenuUser.name}`}
           style={{ "--menu-top": `${accountMenu.top}px`, "--menu-left": `${accountMenu.left}px` } as CSSProperties}
           onKeyDown={handleAccountMenuKeyDown}
         >
@@ -514,20 +514,20 @@ export function UserManagementPage() {
             <span>@{accountMenuUser.username}</span>
             <span>{accountMenuUser.email}</span>
           </div>
-          <div className={s.menuItems} role="group" aria-label="Tindakan akun">
+          <div className={s.menuItems} role="group" aria-label="Account actions">
             <button type="button" role="menuitem" onClick={() => {
               setAccountMenu(null);
               setDialog({ type: "edit", user: accountMenuUser, canChangeRole: accountMenuCanChangeRole });
             }}>
               <Pencil size={16} aria-hidden="true" />
-              Ubah akun
+              Edit account
             </button>
             <button type="button" role="menuitem" onClick={() => {
               setAccountMenu(null);
               setDialog({ type: "reset", user: accountMenuUser });
             }}>
               <KeyRound size={16} aria-hidden="true" />
-              Reset kata sandi
+              Reset password
             </button>
             <span className={s.menuDivider} role="separator" />
             {accountMenuUser.isActive ? (
@@ -543,7 +543,7 @@ export function UserManagementPage() {
                 }}
               >
                 <UserRoundX size={16} aria-hidden="true" />
-                Nonaktifkan akun
+                Deactivate account
               </button>
             ) : (
               <button type="button" role="menuitem" onClick={() => {
@@ -551,7 +551,7 @@ export function UserManagementPage() {
                 void ubahStatus(accountMenuUser, true);
               }}>
                 <UserRoundPlus size={16} aria-hidden="true" />
-                Aktifkan kembali
+                Reactivate account
               </button>
             )}
             {accountMenuBlockedReason && accountMenuUser.isActive && (

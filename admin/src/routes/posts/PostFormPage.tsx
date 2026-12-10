@@ -1,12 +1,34 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, Copy, ExternalLink, Eye, GripVertical, LoaderCircle, Save, Send, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  ExternalLink,
+  Eye,
+  GripVertical,
+  LoaderCircle,
+  Save,
+  Send,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { RichTextEditor } from "@/components/editor/RichTextEditor";
 import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
 import { FeaturedImageFocalPoint } from "@/components/media/FeaturedImageFocalPoint";
 import { GalleryPicker } from "@/components/media/GalleryPicker";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
+import { SeoChecker } from "@/components/seo/SeoChecker";
+import { NoindexToggle } from "@/components/seo/NoindexToggle";
 import { useCategories } from "@/features/categories/useCategories";
 import {
   useCancelPostSchedule,
@@ -37,7 +59,8 @@ function toWibInput(value?: string | null) {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(new Date(value));
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
 
@@ -83,6 +106,7 @@ export function PostFormPage() {
   const [featuredImageFocalX, setFeaturedImageFocalX] = useState(50);
   const [featuredImageFocalY, setFeaturedImageFocalY] = useState(50);
   const [ogImage, setOgImage] = useState<Media | null>(null);
+  const [noindex, setNoindex] = useState(false);
   const [gallery, setGallery] = useState<Media[]>([]);
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
@@ -104,18 +128,47 @@ export function PostFormPage() {
   const savedSchedule = useRef("");
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const splitPaneRef = useRef<HTMLElement | null>(null);
+  const topbarRef = useRef<HTMLElement | null>(null);
   const dividerPointerId = useRef<number | null>(null);
   const splitPercentRef = useRef(58);
 
-  const queueSave = useCallback((snapshot: WorkingDraftPayload) => {
-    const request = saveQueue.current.then(async () => {
-      const updated = await saveDraft.mutateAsync(snapshot);
-      setPreviewVersion((version) => version + 1);
-      return updated;
-    });
-    saveQueue.current = request.then(() => undefined, () => undefined);
-    return request;
-  }, [saveDraft.mutateAsync]);
+  useLayoutEffect(() => {
+    const topbar = topbarRef.current;
+    const page = topbar?.closest<HTMLElement>('[data-ui="article-editor"]');
+    if (!topbar || !page) return;
+
+    const measureTopbar = () => {
+      page.style.setProperty(
+        "--article-topbar-height",
+        `${topbar.getBoundingClientRect().height}px`,
+      );
+    };
+
+    measureTopbar();
+    const observer = new ResizeObserver(measureTopbar);
+    observer.observe(topbar);
+
+    return () => {
+      observer.disconnect();
+      page.style.removeProperty("--article-topbar-height");
+    };
+  }, []);
+
+  const queueSave = useCallback(
+    (snapshot: WorkingDraftPayload) => {
+      const request = saveQueue.current.then(async () => {
+        const updated = await saveDraft.mutateAsync(snapshot);
+        setPreviewVersion((version) => version + 1);
+        return updated;
+      });
+      saveQueue.current = request.then(
+        () => undefined,
+        () => undefined,
+      );
+      return request;
+    },
+    [saveDraft.mutateAsync],
+  );
 
   const payload: WorkingDraftPayload = {
     title,
@@ -129,6 +182,7 @@ export function PostFormPage() {
     featuredImageFocalX,
     featuredImageFocalY,
     ogImageId: ogImage?.id ?? null,
+    noindex,
     galleryIds: gallery.map((media) => media.id),
   };
   latestPayload.current = payload;
@@ -146,7 +200,9 @@ export function PostFormPage() {
   useEffect(() => {
     if (!showLivePreview) return;
     const previousOverflow = document.body.style.overflow;
-    const sidebar = document.querySelector<HTMLElement>('[data-ui="admin-sidebar"]');
+    const sidebar = document.querySelector<HTMLElement>(
+      '[data-ui="admin-sidebar"]',
+    );
     const previousInert = sidebar?.inert ?? false;
     const previousAriaHidden = sidebar?.getAttribute("aria-hidden");
     document.body.style.overflow = "hidden";
@@ -179,12 +235,18 @@ export function PostFormPage() {
   }
 
   function moveDivider(event: ReactPointerEvent<HTMLDivElement>) {
-    if (dividerPointerId.current !== event.pointerId || !splitPaneRef.current) return;
+    if (dividerPointerId.current !== event.pointerId || !splitPaneRef.current)
+      return;
     const bounds = splitPaneRef.current.getBoundingClientRect();
     const stacked = window.matchMedia("(max-width: 860px)").matches;
     const axisSize = stacked ? bounds.height : bounds.width;
-    const pointerOffset = stacked ? event.clientY - bounds.top : event.clientX - bounds.left;
-    updateSplitPercent(((pointerOffset - 7) / Math.max(1, axisSize - 14)) * 100, false);
+    const pointerOffset = stacked
+      ? event.clientY - bounds.top
+      : event.clientX - bounds.left;
+    updateSplitPercent(
+      ((pointerOffset - 7) / Math.max(1, axisSize - 14)) * 100,
+      false,
+    );
   }
 
   function endDividerDrag(event: ReactPointerEvent<HTMLDivElement>) {
@@ -199,10 +261,14 @@ export function PostFormPage() {
   function nudgeDivider(event: ReactKeyboardEvent<HTMLDivElement>) {
     const amount = event.shiftKey ? 5 : 2;
     let next: number | null = null;
-    if (isStackedPreview && event.key === "ArrowDown") next = splitPercentRef.current + amount;
-    if (isStackedPreview && event.key === "ArrowUp") next = splitPercentRef.current - amount;
-    if (!isStackedPreview && event.key === "ArrowRight") next = splitPercentRef.current + amount;
-    if (!isStackedPreview && event.key === "ArrowLeft") next = splitPercentRef.current - amount;
+    if (isStackedPreview && event.key === "ArrowDown")
+      next = splitPercentRef.current + amount;
+    if (isStackedPreview && event.key === "ArrowUp")
+      next = splitPercentRef.current - amount;
+    if (!isStackedPreview && event.key === "ArrowRight")
+      next = splitPercentRef.current + amount;
+    if (!isStackedPreview && event.key === "ArrowLeft")
+      next = splitPercentRef.current - amount;
     if (event.key === "Home") next = 28;
     if (event.key === "End") next = 72;
     if (next === null) return;
@@ -214,7 +280,8 @@ export function PostFormPage() {
     if (id) return;
     if (createStarted.current) return;
     createStarted.current = true;
-    createWorkingDraft.mutateAsync()
+    createWorkingDraft
+      .mutateAsync()
       .then((post) => navigate(`/artikel/${post.id}`, { replace: true }))
       .catch((error) => toast.error(getApiErrorMessage(error)));
   }, [id, createWorkingDraft.mutateAsync, navigate]);
@@ -225,25 +292,35 @@ export function PostFormPage() {
     const source = currentDraft(post);
     setTitle(source.title ?? "");
     setSlug(source.slug ?? "");
-    const isFreshDraft = post.status === "DRAFT" && !post.workingDraft?.title && post.title === "Artikel baru";
+    const isFreshDraft =
+      post.status === "DRAFT" &&
+      !post.workingDraft?.title &&
+      post.title === "Artikel baru";
     setSlugManuallyEdited(!isFreshDraft);
     setExcerpt(source.excerpt ?? "");
     setContent(source.content ?? "");
     setMetaTitle(source.metaTitle ?? "");
     setMetaDescription(source.metaDescription ?? "");
     setCategoryIds(
-      source.categories?.map((category) => category.id)
-        ?? ("categoryId" in source && source.categoryId ? [source.categoryId] : []),
+      source.categories?.map((category) => category.id) ??
+        ("categoryId" in source && source.categoryId
+          ? [source.categoryId]
+          : []),
     );
     setFeaturedImage(source.featuredImage ?? null);
     setFeaturedImageFocalX(source.featuredImageFocalX ?? 50);
     setFeaturedImageFocalY(source.featuredImageFocalY ?? 50);
     setOgImage(source.ogImage ?? null);
+    setNoindex(source.noindex ?? false);
     setGallery(source.gallery?.map((item) => item.media) ?? []);
     const scheduleValue = toWibInput(post.workingDraft?.scheduledAt);
     setScheduleInput(scheduleValue);
     savedSchedule.current = scheduleValue;
-    setLastSaved(post.workingDraft?.updatedAt ? new Date(post.workingDraft.updatedAt) : null);
+    setLastSaved(
+      post.workingDraft?.updatedAt
+        ? new Date(post.workingDraft.updatedAt)
+        : null,
+    );
     setDirty(false);
     setSaveError("");
     loadedId.current = id;
@@ -252,13 +329,17 @@ export function PostFormPage() {
 
   useEffect(() => {
     if (!id || !initialized || !dirty || !latestPayload.current) return;
-    const snapshot = { ...latestPayload.current, galleryIds: [...latestPayload.current.galleryIds] };
+    const snapshot = {
+      ...latestPayload.current,
+      galleryIds: [...latestPayload.current.galleryIds],
+    };
     const timer = window.setTimeout(async () => {
       try {
         await queueSave(snapshot);
         setLastSaved(new Date());
         setSaveError("");
-        if (JSON.stringify(latestPayload.current) === JSON.stringify(snapshot)) setDirty(false);
+        if (JSON.stringify(latestPayload.current) === JSON.stringify(snapshot))
+          setDirty(false);
       } catch (error) {
         setSaveError(getApiErrorMessage(error));
       }
@@ -275,6 +356,7 @@ export function PostFormPage() {
     categoryIds,
     featuredImage,
     ogImage,
+    noindex,
     gallery,
     metaTitle,
     metaDescription,
@@ -284,12 +366,17 @@ export function PostFormPage() {
   const markDirty = useCallback(() => setDirty(true), []);
 
   async function saveNow() {
-    if (!id || !latestPayload.current) throw new Error("Draf belum siap disimpan.");
-    const snapshot = { ...latestPayload.current, galleryIds: [...latestPayload.current.galleryIds] };
+    if (!id || !latestPayload.current)
+      throw new Error("Draf belum siap disimpan.");
+    const snapshot = {
+      ...latestPayload.current,
+      galleryIds: [...latestPayload.current.galleryIds],
+    };
     const updated = await queueSave(snapshot);
     setLastSaved(new Date());
     setSaveError("");
-    if (JSON.stringify(latestPayload.current) === JSON.stringify(snapshot)) setDirty(false);
+    if (JSON.stringify(latestPayload.current) === JSON.stringify(snapshot))
+      setDirty(false);
     return updated;
   }
 
@@ -397,12 +484,15 @@ export function PostFormPage() {
     setContent(draft.content);
     setMetaTitle(draft.metaTitle ?? "");
     setMetaDescription(draft.metaDescription ?? "");
-    setCategoryIds(draft.categories?.map((category) => category.id)
-      ?? (draft.categoryId ? [draft.categoryId] : []));
+    setCategoryIds(
+      draft.categories?.map((category) => category.id) ??
+        (draft.categoryId ? [draft.categoryId] : []),
+    );
     setFeaturedImage(draft.featuredImage);
     setFeaturedImageFocalX(draft.featuredImageFocalX ?? 50);
     setFeaturedImageFocalY(draft.featuredImageFocalY ?? 50);
     setOgImage(draft.ogImage);
+    setNoindex(draft.noindex ?? false);
     setGallery(draft.gallery.map((item) => item.media));
     setDirty(false);
     setLastSaved(new Date(draft.updatedAt));
@@ -412,37 +502,73 @@ export function PostFormPage() {
   const post = postQuery.data;
   const isPublished = post?.status === "PUBLISHED";
   const isScheduled = Boolean(post?.workingDraft?.scheduledAt);
-  const busy = saveDraft.isPending || publishPost.isPending || schedulePost.isPending || cancelSchedule.isPending;
+  const busy =
+    saveDraft.isPending ||
+    publishPost.isPending ||
+    schedulePost.isPending ||
+    cancelSchedule.isPending;
   const ready = Boolean(id && initialized && post);
 
   if (id && postQuery.isError) {
-    return <div className={s.content}><div className={s.error}>{getApiErrorMessage(postQuery.error)}</div></div>;
+    return (
+      <div className={s.content}>
+        <div className={s.error}>{getApiErrorMessage(postQuery.error)}</div>
+      </div>
+    );
   }
   if (!id) {
     return (
       <div className={s.loading}>
-        {createWorkingDraft.isError
-          ? getApiErrorMessage(createWorkingDraft.error)
-          : <><LoaderCircle size={17} className="animate-spin" /> Menyiapkan editor artikel…</>}
+        {createWorkingDraft.isError ? (
+          getApiErrorMessage(createWorkingDraft.error)
+        ) : (
+          <>
+            <LoaderCircle size={17} className="animate-spin" /> Menyiapkan
+            editor artikel…
+          </>
+        )}
       </div>
     );
   }
   if (postQuery.isLoading || !initialized) {
-    return <div className={s.loading}><LoaderCircle size={17} className="animate-spin" /> Menyiapkan editor artikel…</div>;
+    return (
+      <div className={s.loading}>
+        <LoaderCircle size={17} className="animate-spin" /> Menyiapkan editor
+        artikel…
+      </div>
+    );
   }
 
   return (
-    <div className={`${s.page}${showLivePreview ? ` ${s.livePreviewPage}` : ""}`} data-ui="article-editor">
-      <header className={s.topbar}>
+    <div
+      className={`${s.page}${showLivePreview ? ` ${s.livePreviewPage}` : ""}`}
+      data-ui="article-editor"
+    >
+      <header ref={topbarRef} className={s.topbar}>
         <div className={s.identity}>
-          <Link className={s.back} to="/artikel" aria-label="Kembali ke daftar artikel"><ArrowLeft size={16} /></Link>
+          <Link className={s.back} to="/artikel" aria-label="Back to articles">
+            <ArrowLeft size={16} />
+          </Link>
           <div className={s.crumbs}>
-            <span>Artikel</span><span aria-hidden="true">/</span>
-            <span className={s.crumbCurrent}>{title.trim() || "Artikel baru"}</span>
+            <span>Articles</span>
+            <span aria-hidden="true">/</span>
+            <span className={s.crumbCurrent}>
+              {title.trim() || "New article"}
+            </span>
           </div>
           <span className={s.saveState} role="status">
-            <span className={dirty || saveDraft.isPending ? s.savingDot : s.savedDot} />
-            {saveError ? "Belum tersimpan" : dirty || saveDraft.isPending ? "Menyimpan…" : lastSaved ? `Tersimpan ${lastSaved.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}` : "Draf kerja"}
+            <span
+              className={
+                dirty || saveDraft.isPending ? s.savingDot : s.savedDot
+              }
+            />
+            {saveError
+              ? "Unsaved"
+              : dirty || saveDraft.isPending
+                ? "Saving…"
+                : lastSaved
+                  ? `Saved ${lastSaved.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
+                  : "Working draft"}
           </span>
         </div>
         <div className={s.actions}>
@@ -450,238 +576,465 @@ export function PostFormPage() {
             <button
               type="button"
               className={s.button}
-              onClick={() => showLivePreview ? setShowLivePreview(false) : void openLivePreview()}
+              onClick={() =>
+                showLivePreview
+                  ? setShowLivePreview(false)
+                  : void openLivePreview()
+              }
               disabled={isPreparingPreview}
               aria-pressed={showLivePreview}
             >
-              {isPreparingPreview ? <LoaderCircle size={14} className="animate-spin" /> : showLivePreview ? <X size={14} /> : <Eye size={14} />}
-              {showLivePreview ? "Tutup pratinjau" : "Pratinjau"}
+              {isPreparingPreview ? (
+                <LoaderCircle size={14} className="animate-spin" />
+              ) : showLivePreview ? (
+                <X size={14} />
+              ) : (
+                <Eye size={14} />
+              )}
+              {showLivePreview ? "Close preview" : "Preview"}
             </button>
           )}
-          <button type="button" className={s.button} onClick={saveAsDraft} disabled={!ready || busy}><Save size={14} /> Simpan draf</button>
-          <button type="button" className={s.publish} onClick={publish} disabled={!ready || busy}><Send size={14} /> Terbitkan</button>
+          <button
+            type="button"
+            className={s.button}
+            onClick={saveAsDraft}
+            disabled={!ready || busy}
+          >
+            <Save size={14} /> Save draft
+          </button>
+          <button
+            type="button"
+            className={s.publish}
+            onClick={publish}
+            disabled={!ready || busy}
+          >
+            <Send size={14} /> Publish
+          </button>
         </div>
       </header>
 
       <main
         ref={splitPaneRef}
         className={`${s.content}${showLivePreview ? ` ${s.livePreviewContent}` : ""}`}
-        style={showLivePreview ? { "--editor-share": `${splitPercent}%` } as CSSProperties : undefined}
+        style={
+          showLivePreview
+            ? ({ "--editor-share": `${splitPercent}%` } as CSSProperties)
+            : undefined
+        }
       >
-        <div id={showLivePreview ? "live-editor-pane" : undefined} className={showLivePreview ? s.liveEditorPane : undefined}>
-        <div className={showLivePreview ? s.liveEditorInner : undefined}>
-        <div className={s.intro}>
-          <p className={s.eyebrow}>BPR Gunung Rizki · Ruang redaksi</p>
-          <h1 className={s.heading}>{isPublished ? "Sunting artikel" : "Tulis artikel"}</h1>
-          <p className={s.summary}>
-            {isPublished
-              ? "Perubahan tersimpan sebagai draf kerja. Versi terbit tetap tayang sampai kamu menerbitkan perubahan ini."
-              : "Artikel disimpan otomatis sebagai draf kerja dan dapat dilanjutkan editor lain."}
-          </p>
-        </div>
+        <div
+          id={showLivePreview ? "live-editor-pane" : undefined}
+          className={showLivePreview ? s.liveEditorPane : undefined}
+        >
+          <div className={showLivePreview ? s.liveEditorInner : undefined}>
+            <div className={s.intro}>
+              <h1 className={s.heading}>
+                {isPublished ? "Edit article" : "New article"}
+              </h1>
+              <p className={s.summary}>
+                {isPublished
+                  ? "Perubahan tersimpan sebagai draf kerja. Versi terbit tetap tayang sampai kamu menerbitkan perubahan ini."
+                  : "Artikel disimpan otomatis sebagai draf kerja dan dapat dilanjutkan editor lain."}
+              </p>
+            </div>
 
-        {saveError && <p className={s.error} role="alert">Draf belum tersimpan: {saveError}</p>}
-
-        <div className={s.grid}>
-          <div className={s.mainColumn}>
-            <section className={`${s.surface} ${s.writing}`} aria-label="Isi artikel">
-              <input
-                className={s.titleInput}
-                value={title}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setTitle(value);
-                  if (!slugManuallyEdited) setSlug(slugify(value));
-                  markDirty();
-                }}
-                placeholder="Judul artikel"
-                aria-label="Judul artikel"
-              />
-              <div className={s.slugLine}>
-                <span className={s.slugPrefix}>{import.meta.env.VITE_SITE_URL?.replace(/^https?:\/\//, "") || "gunungrizki.co.id"}/artikel/</span>
-                <input className={s.slugInput} value={slug} onChange={(event) => { setSlugManuallyEdited(true); setSlug(event.target.value); markDirty(); }} aria-label="Slug artikel" />
-              </div>
-
-              <div className={`${s.field} ${s.summaryField}`}>
-                <label className={s.label} htmlFor="post-excerpt">Ringkasan</label>
-                <textarea
-                  id="post-excerpt"
-                  className={s.textarea}
-                  value={excerpt}
-                  onChange={(event) => { setExcerpt(event.target.value); markDirty(); }}
-                  rows={3}
-                  maxLength={300}
-                  placeholder="Ringkasan singkat untuk daftar dan pratinjau artikel."
-                />
-                <span className={s.counter}>{excerpt.length}/300 karakter</span>
-              </div>
-
-              <div className={s.bodyLabel}>
-                <label className={s.label}>Isi artikel</label>
-                <span className={s.helper}>Perubahan otomatis tersimpan di draf kerja</span>
-              </div>
-              <div className={s.editorFrame}>
-                <RichTextEditor value={content} onChange={(value) => { setContent(value); markDirty(); }} enableImageAlignment />
-              </div>
-            </section>
-
-            <section className={s.surface}>
-              <header className={s.panelHeader}><h2 className={s.panelTitle}>Optimasi mesin pencari</h2></header>
-              <div className={s.panelBody}>
-                <p className={s.helper}>Kosongkan agar metadata mengikuti judul dan ringkasan artikel.</p>
-                <label className={s.field}>
-                  <span className={s.label}>Meta title</span>
-                  <input className={s.input} value={metaTitle} maxLength={60} onChange={(event) => { setMetaTitle(event.target.value); markDirty(); }} />
-                  <span className={`${s.counter} ${metaTitle.length > 60 ? s.counterError : metaTitle.length > 55 ? s.counterWarning : ""}`}>{metaTitle.length}/60 karakter</span>
-                </label>
-                <label className={s.field}>
-                  <span className={s.label}>Meta description</span>
-                  <textarea className={s.textarea} rows={3} value={metaDescription} maxLength={160} onChange={(event) => { setMetaDescription(event.target.value); markDirty(); }} />
-                  <span className={`${s.counter} ${metaDescription.length > 160 ? s.counterError : metaDescription.length > 145 ? s.counterWarning : ""}`}>{metaDescription.length}/160 karakter</span>
-                </label>
-                <div className={s.seoPreview}>
-                  <span className={s.seoUrl}>gunungrizki.co.id › artikel › {slug || "slug-artikel"}</span>
-                  <span className={s.seoTitle}>{metaTitle || title || "Judul artikel"}</span>
-                  <span className={s.seoDescription}>{metaDescription || excerpt || "Ringkasan artikel akan tampil di sini."}</span>
-                </div>
-              </div>
-            </section>
-
-            {id && (
-              <section className={s.surface}>
-                <header className={s.panelHeader}><h2 className={s.panelTitle}>Riwayat revisi</h2></header>
-                <div className={s.panelBody}>
-                  <RevisionPanel postId={id} isiSekarang={content} onRestored={restoreDraft} />
-                </div>
-              </section>
+            {saveError && (
+              <p className={s.error} role="alert">
+                Draf belum tersimpan: {saveError}
+              </p>
             )}
-          </div>
 
-          <aside className={s.sideColumn}>
-            <section className={`${s.panel} ${s.publicationPanel}`}>
-              <header className={s.panelHeader}><h2 className={s.panelTitle}>Publikasi</h2></header>
-              <div className={s.panelBody}>
-                <p className={s.publishedState}>
-                  <span className={`${s.stateMark} ${!isPublished ? s.stateMarkDraft : ""}`} />
-                  {isPublished ? "Versi terbit masih aktif" : "Draf belum terbit"}
-                </p>
-                <p className={s.publicationCopy}>
-                  {isPublished
-                    ? "Perubahan di editor tidak mengubah artikel publik sebelum diterbitkan."
-                    : "Artikel ini hanya tersimpan di CMS sampai diterbitkan."}
-                </p>
-                {post?.workingDraft?.updatedBy && (
-                  <p className={s.lastEditor}>Terakhir diubah oleh <strong>{post.workingDraft.updatedBy.name}</strong></p>
-                )}
-
-                <label className={s.scheduleLabel} htmlFor="post-schedule">Jadwalkan terbit</label>
-                <input id="post-schedule" className={s.input} type="datetime-local" value={scheduleInput} onChange={(event) => setScheduleInput(event.target.value)} />
-                <span className={s.zone}>Waktu mengikuti Asia/Jakarta (WIB).</span>
-                <button type="button" className={s.button} onClick={schedule} disabled={!ready || busy || !scheduleInput}>
-                  {schedulePost.isPending ? <LoaderCircle size={14} className="animate-spin" /> : <Check size={14} />}
-                  Jadwalkan terbit
-                </button>
-                {isScheduled && (
-                  <div className={s.notice}>
-                    {isPublished ? "Versi terbit tetap tayang. Perubahan baru diterapkan" : "Artikel akan terbit"} pada {formatWib(post?.workingDraft?.scheduledAt)} WIB.
-                    <button type="button" className={`${s.button} ${s.outlineDanger}`} onClick={cancelScheduled} disabled={busy}>
-                      <X size={13} /> Batalkan jadwal
-                    </button>
-                  </div>
-                )}
-                <button type="button" className={s.button} onClick={saveAsDraft} disabled={!ready || busy}>
-                  <Save size={14} /> Simpan perubahan
-                </button>
-              </div>
-            </section>
-
-            <section className={s.panel}>
-              <header className={s.panelHeader}><h2 className={s.panelTitle}>Gambar utama</h2></header>
-              <div className={s.panelBody}>
-                <p className={s.helper}>Pilih gambar dari pustaka aset bersama atau unggah yang baru.</p>
-                <FeaturedImagePicker
-                  value={featuredImage}
-                  onChange={(value) => {
-                    if (value?.id !== featuredImage?.id) {
-                      setFeaturedImageFocalX(50);
-                      setFeaturedImageFocalY(50);
-                    }
-                    setFeaturedImage(value);
-                    markDirty();
-                  }}
-                />
-                {featuredImage && (
-                  <FeaturedImageFocalPoint
-                    media={featuredImage}
-                    focalX={featuredImageFocalX}
-                    focalY={featuredImageFocalY}
-                    onChange={(x, y) => {
-                      setFeaturedImageFocalX(x);
-                      setFeaturedImageFocalY(y);
+            <div className={s.grid}>
+              <div className={s.mainColumn}>
+                <section
+                  className={`${s.surface} ${s.writing}`}
+                  aria-label="Content"
+                >
+                  <input
+                    className={s.titleInput}
+                    value={title}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setTitle(value);
+                      if (!slugManuallyEdited) setSlug(slugify(value));
                       markDirty();
                     }}
+                    placeholder="Title"
+                    aria-label="Title"
                   />
-                )}
-                <Link className={s.helper} to="/media" target="_blank" rel="noreferrer">Kelola metadata di pustaka aset</Link>
-              </div>
-            </section>
+                  <div className={s.slugLine}>
+                    <span className={s.slugPrefix}>
+                      {import.meta.env.VITE_SITE_URL?.replace(
+                        /^https?:\/\//,
+                        "",
+                      ) || "gunungrizki.co.id"}
+                      /artikel/
+                    </span>
+                    <input
+                      className={s.slugInput}
+                      value={slug}
+                      onChange={(event) => {
+                        setSlugManuallyEdited(true);
+                        setSlug(event.target.value);
+                        markDirty();
+                      }}
+                      aria-label="Slug"
+                    />
+                  </div>
 
-            <section className={s.panel}>
-              <header className={s.panelHeader}><h2 className={s.panelTitle}>Galeri</h2></header>
-              <div className={s.panelBody}><GalleryPicker value={gallery} onChange={(value) => { setGallery(value); markDirty(); }} /></div>
-            </section>
+                  <div className={`${s.field} ${s.summaryField}`}>
+                    <label className={s.label} htmlFor="post-excerpt">
+                      Excerpt
+                    </label>
+                    <textarea
+                      id="post-excerpt"
+                      className={s.textarea}
+                      value={excerpt}
+                      onChange={(event) => {
+                        setExcerpt(event.target.value);
+                        markDirty();
+                      }}
+                      rows={3}
+                      maxLength={300}
+                      placeholder="Ringkasan singkat untuk daftar dan pratinjau artikel."
+                    />
+                    <span className={s.counter}>
+                      {excerpt.length}/300 karakter
+                    </span>
+                  </div>
 
-            <section className={s.panel}>
-              <header className={s.panelHeader}><h2 className={s.panelTitle}>Kategori</h2></header>
-              <div className={s.panelBody}>
-                <fieldset className={s.categoryList}>
-                  <legend className={s.label}>Pilih satu atau beberapa kategori</legend>
-                  {categories?.map((category) => (
-                    <label className={s.categoryChoice} key={category.id}>
+                  <div className={s.bodyLabel}>
+                    <label className={s.label}>Content</label>
+                    <span className={s.helper}>
+                      Perubahan otomatis tersimpan di draf kerja
+                    </span>
+                  </div>
+                  <div className={s.editorFrame}>
+                    <RichTextEditor
+                      value={content}
+                      onChange={(value) => {
+                        setContent(value);
+                        markDirty();
+                      }}
+                      enableImageAlignment
+                    />
+                  </div>
+                </section>
+
+                <section className={s.surface}>
+                  <header className={s.panelHeader}>
+                    <h2 className={s.panelTitle}>SEO</h2>
+                  </header>
+                  <div className={s.panelBody}>
+                    <p className={s.helper}>
+                      Kosongkan agar metadata mengikuti judul dan ringkasan
+                      artikel.
+                    </p>
+                    <label className={s.field}>
+                      <span className={s.label}>Meta title</span>
                       <input
-                        type="checkbox"
-                        checked={categoryIds.includes(category.id)}
+                        className={s.input}
+                        value={metaTitle}
+                        maxLength={60}
                         onChange={(event) => {
-                          setCategoryIds((current) => event.target.checked
-                            ? [...new Set([...current, category.id])]
-                            : current.filter((id) => id !== category.id));
+                          setMetaTitle(event.target.value);
                           markDirty();
                         }}
                       />
-                      <span>{category.name}</span>
+                      <span
+                        className={`${s.counter} ${metaTitle.length > 60 ? s.counterError : metaTitle.length > 55 ? s.counterWarning : ""}`}
+                      >
+                        {metaTitle.length}/60 karakter
+                      </span>
                     </label>
-                  ))}
-                  {categories?.length === 0 && <p className={s.helper}>Artikel belum memiliki kategori.</p>}
-                </fieldset>
-                <p className={s.helper}>
-                  {categoryIds.length ? `${categoryIds.length} kategori dipilih.` : "Artikel dapat diterbitkan tanpa kategori."}
-                </p>
-                {categories?.length === 0 && <Link className={s.helper} to="/kategori">Buat kategori</Link>}
-              </div>
-            </section>
+                    <label className={s.field}>
+                      <span className={s.label}>Meta description</span>
+                      <textarea
+                        className={s.textarea}
+                        rows={3}
+                        value={metaDescription}
+                        maxLength={160}
+                        onChange={(event) => {
+                          setMetaDescription(event.target.value);
+                          markDirty();
+                        }}
+                      />
+                      <span
+                        className={`${s.counter} ${metaDescription.length > 160 ? s.counterError : metaDescription.length > 145 ? s.counterWarning : ""}`}
+                      >
+                        {metaDescription.length}/160 karakter
+                      </span>
+                    </label>
+                    <div className={s.seoPreview}>
+                      <span className={s.seoUrl}>
+                        gunungrizki.co.id › artikel › {slug || "slug-artikel"}
+                      </span>
+                      <span className={s.seoTitle}>
+                        {metaTitle || title || "Article title"}
+                      </span>
+                      <span className={s.seoDescription}>
+                        {metaDescription ||
+                          excerpt ||
+                          "Ringkasan artikel akan tampil di sini."}
+                      </span>
+                    </div>
+                    <NoindexToggle
+                      checked={noindex}
+                      onChange={(value) => {
+                        setNoindex(value);
+                        markDirty();
+                      }}
+                    />
+                    <SeoChecker
+                      title={title}
+                      metaTitle={metaTitle}
+                      metaDescription={metaDescription}
+                      excerpt={excerpt}
+                      contentHtml={content}
+                      slug={slug}
+                      featuredImage={featuredImage}
+                      ogImage={ogImage}
+                    />
+                  </div>
+                </section>
 
-            <section className={s.panel}>
-              <header className={s.panelHeader}><h2 className={s.panelTitle}>Gambar media sosial</h2></header>
-              <div className={s.panelBody}>
-                <p className={s.helper}>Dipakai sebagai gambar Open Graph saat artikel dibagikan.</p>
-                <FeaturedImagePicker value={ogImage} onChange={(value) => { setOgImage(value); markDirty(); }} />
+                {id && (
+                  <section className={s.surface}>
+                    <header className={s.panelHeader}>
+                      <h2 className={s.panelTitle}>Revisions</h2>
+                    </header>
+                    <div className={s.panelBody}>
+                      <RevisionPanel
+                        postId={id}
+                        isiSekarang={content}
+                        onRestored={restoreDraft}
+                      />
+                    </div>
+                  </section>
+                )}
               </div>
-            </section>
-          </aside>
-        </div>
-        </div>
+
+              <aside className={s.sideColumn}>
+                <div
+                  className={s.sideColumnScroll}
+                  role="region"
+                  aria-label="Article settings"
+                  tabIndex={0}
+                >
+                <section className={`${s.panel} ${s.publicationPanel}`}>
+                  <header className={s.panelHeader}>
+                    <h2 className={s.panelTitle}>Publishing</h2>
+                  </header>
+                  <div className={s.panelBody}>
+                    <p className={s.publishedState}>
+                      <span
+                        className={`${s.stateMark} ${!isPublished ? s.stateMarkDraft : ""}`}
+                      />
+                      {isPublished
+                        ? "Published version is live"
+                        : "Draft not published"}
+                    </p>
+                    <p className={s.publicationCopy}>
+                      {isPublished
+                        ? "Perubahan di editor tidak mengubah artikel publik sebelum diterbitkan."
+                        : "Artikel ini hanya tersimpan di CMS sampai diterbitkan."}
+                    </p>
+                    {post?.workingDraft?.updatedBy && (
+                      <p className={s.lastEditor}>
+                        Terakhir diubah oleh{" "}
+                        <strong>{post.workingDraft.updatedBy.name}</strong>
+                      </p>
+                    )}
+
+                    <label className={s.scheduleLabel} htmlFor="post-schedule">
+                      Schedule publication
+                    </label>
+                    <input
+                      id="post-schedule"
+                      className={s.input}
+                      type="datetime-local"
+                      value={scheduleInput}
+                      onChange={(event) => setScheduleInput(event.target.value)}
+                    />
+                    <span className={s.zone}>
+                      Waktu mengikuti Asia/Jakarta (WIB).
+                    </span>
+                    <button
+                      type="button"
+                      className={s.button}
+                      onClick={schedule}
+                      disabled={!ready || busy || !scheduleInput}
+                    >
+                      {schedulePost.isPending ? (
+                        <LoaderCircle size={14} className="animate-spin" />
+                      ) : (
+                        <Check size={14} />
+                      )}
+                      Schedule
+                    </button>
+                    {isScheduled && (
+                      <div className={s.notice}>
+                        {isPublished
+                          ? "Versi terbit tetap tayang. Perubahan baru diterapkan"
+                          : "Artikel akan terbit"}{" "}
+                        pada {formatWib(post?.workingDraft?.scheduledAt)} WIB.
+                        <button
+                          type="button"
+                          className={`${s.button} ${s.outlineDanger}`}
+                          onClick={cancelScheduled}
+                          disabled={busy}
+                        >
+                          <X size={13} /> Cancel schedule
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className={s.button}
+                      onClick={saveAsDraft}
+                      disabled={!ready || busy}
+                    >
+                      <Save size={14} /> Save changes
+                    </button>
+                  </div>
+                </section>
+
+                <section className={s.panel}>
+                  <header className={s.panelHeader}>
+                    <h2 className={s.panelTitle}>Featured image</h2>
+                  </header>
+                  <div className={s.panelBody}>
+                    <p className={s.helper}>
+                      Pilih gambar dari pustaka aset bersama atau unggah yang
+                      baru.
+                    </p>
+                    <FeaturedImagePicker
+                      value={featuredImage}
+                      onChange={(value) => {
+                        if (value?.id !== featuredImage?.id) {
+                          setFeaturedImageFocalX(50);
+                          setFeaturedImageFocalY(50);
+                        }
+                        setFeaturedImage(value);
+                        markDirty();
+                      }}
+                    />
+                    {featuredImage && (
+                      <FeaturedImageFocalPoint
+                        media={featuredImage}
+                        focalX={featuredImageFocalX}
+                        focalY={featuredImageFocalY}
+                        onChange={(x, y) => {
+                          setFeaturedImageFocalX(x);
+                          setFeaturedImageFocalY(y);
+                          markDirty();
+                        }}
+                      />
+                    )}
+                    <Link
+                      className={s.helper}
+                      to="/media"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Manage metadata in the asset library
+                    </Link>
+                  </div>
+                </section>
+
+                <section className={s.panel}>
+                  <header className={s.panelHeader}>
+                    <h2 className={s.panelTitle}>Gallery</h2>
+                  </header>
+                  <div className={s.panelBody}>
+                    <GalleryPicker
+                      value={gallery}
+                      onChange={(value) => {
+                        setGallery(value);
+                        markDirty();
+                      }}
+                    />
+                  </div>
+                </section>
+
+                <section className={s.panel}>
+                  <header className={s.panelHeader}>
+                    <h2 className={s.panelTitle}>Categories</h2>
+                  </header>
+                  <div className={s.panelBody}>
+                    <fieldset className={s.categoryList}>
+                      <legend className={s.label}>
+                        Select one or more categories
+                      </legend>
+                      {categories?.map((category) => (
+                        <label className={s.categoryChoice} key={category.id}>
+                          <input
+                            type="checkbox"
+                            checked={categoryIds.includes(category.id)}
+                            onChange={(event) => {
+                              setCategoryIds((current) =>
+                                event.target.checked
+                                  ? [...new Set([...current, category.id])]
+                                  : current.filter((id) => id !== category.id),
+                              );
+                              markDirty();
+                            }}
+                          />
+                          <span>{category.name}</span>
+                        </label>
+                      ))}
+                      {categories?.length === 0 && (
+                        <p className={s.helper}>
+                          Artikel belum memiliki kategori.
+                        </p>
+                      )}
+                    </fieldset>
+                    <p className={s.helper}>
+                      {categoryIds.length
+                        ? `${categoryIds.length} kategori dipilih.`
+                        : "Artikel dapat diterbitkan tanpa kategori."}
+                    </p>
+                    {categories?.length === 0 && (
+                      <Link className={s.helper} to="/kategori">
+                        Add category
+                      </Link>
+                    )}
+                  </div>
+                </section>
+
+                <section className={s.panel}>
+                  <header className={s.panelHeader}>
+                    <h2 className={s.panelTitle}>Social sharing image</h2>
+                  </header>
+                  <div className={s.panelBody}>
+                    <p className={s.helper}>
+                      Dipakai sebagai gambar Open Graph saat artikel dibagikan.
+                    </p>
+                    <FeaturedImagePicker
+                      value={ogImage}
+                      onChange={(value) => {
+                        setOgImage(value);
+                        markDirty();
+                      }}
+                    />
+                  </div>
+                </section>
+                </div>
+              </aside>
+            </div>
+          </div>
         </div>
         {showLivePreview && (
           <div
             className={s.previewDivider}
             role="separator"
-            aria-label="Ubah ukuran panel editor dan pratinjau"
+            aria-label="Resize editor and preview panes"
             aria-controls="live-editor-pane live-preview-pane"
             aria-orientation={isStackedPreview ? "horizontal" : "vertical"}
             aria-valuemin={28}
             aria-valuemax={72}
             aria-valuenow={Math.round(splitPercent)}
-            aria-valuetext={`Editor ${Math.round(splitPercent)}%, pratinjau ${Math.round(100 - splitPercent)}%`}
+            aria-valuetext={`Editor ${Math.round(splitPercent)}%, preview ${Math.round(100 - splitPercent)}%`}
             tabIndex={0}
             onPointerDown={startDividerDrag}
             onPointerMove={moveDivider}
@@ -693,10 +1046,14 @@ export function PostFormPage() {
           </div>
         )}
         {showLivePreview && (
-          <section id="live-preview-pane" className={s.livePreviewPane} aria-labelledby="live-preview-title">
+          <section
+            id="live-preview-pane"
+            className={s.livePreviewPane}
+            aria-labelledby="live-preview-title"
+          >
             <header className={s.livePreviewHeader}>
               <div className={s.livePreviewHeading}>
-                <h2 id="live-preview-title">Pratinjau langsung</h2>
+                <h2 id="live-preview-title">Live preview</h2>
                 <p role="status" aria-live="polite">
                   {previewError
                     ? "Pratinjau belum dapat dimuat."
@@ -708,11 +1065,21 @@ export function PostFormPage() {
               <div className={s.livePreviewActions}>
                 {previewUrl && (
                   <>
-                    <button type="button" className={s.previewAction} onClick={() => void copyPreviewLink()} disabled={isPreparingPreview}>
-                      <Copy size={13} /> Salin tautan
+                    <button
+                      type="button"
+                      className={s.previewAction}
+                      onClick={() => void copyPreviewLink()}
+                      disabled={isPreparingPreview}
+                    >
+                      <Copy size={13} /> Copy link
                     </button>
-                    <a className={s.previewAction} href={previewUrl} target="_blank" rel="noreferrer">
-                      <ExternalLink size={13} /> Buka tab
+                    <a
+                      className={s.previewAction}
+                      href={previewUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <ExternalLink size={13} /> Open in new tab
                     </a>
                   </>
                 )}
@@ -722,21 +1089,31 @@ export function PostFormPage() {
               {previewError ? (
                 <div className={s.previewMessage} role="alert">
                   <p>{previewError}</p>
-                  <button type="button" className={s.button} onClick={() => void openLivePreview()} disabled={isPreparingPreview}>
-                    Coba lagi
+                  <button
+                    type="button"
+                    className={s.button}
+                    onClick={() => void openLivePreview()}
+                    disabled={isPreparingPreview}
+                  >
+                    Retry
                   </button>
                 </div>
               ) : isPreparingPreview && !previewUrl ? (
-                <div className={s.previewMessage}><LoaderCircle size={20} className="animate-spin" /> Menyiapkan pratinjau draf…</div>
+                <div className={s.previewMessage}>
+                  <LoaderCircle size={20} className="animate-spin" /> Menyiapkan
+                  pratinjau draf…
+                </div>
               ) : previewUrl ? (
                 <iframe
                   key={`${previewUrl}-${previewVersion}`}
                   className={s.livePreviewFrame}
                   src={`${previewUrl}?v=${previewVersion}`}
-                  title="Pratinjau halaman artikel publik"
+                  title="Public article preview"
                 />
               ) : (
-                <div className={s.previewMessage}>Simpan draf untuk melihat pratinjau.</div>
+                <div className={s.previewMessage}>
+                  Save the draft to preview it.
+                </div>
               )}
             </div>
           </section>

@@ -76,9 +76,9 @@ export function KartuSlider({
 
   async function hapus() {
     const setuju = await confirm({
-      judul: "Hapus banner",
+      judul: "Delete banner",
       pesan: "Banner ini akan dihapus dari beranda secara permanen.",
-      teksSetuju: "Hapus",
+      teksSetuju: "Delete",
       berbahaya: true,
     });
 
@@ -94,10 +94,10 @@ export function KartuSlider({
 
   async function hapusGambarMobile() {
     const setuju = await confirm({
-      judul: "Hapus banner mobile",
+      judul: "Delete mobile banner",
       pesan:
         "Banner versi mobile akan dihapus dan tampilan di perangkat mobile akan otomatis kembali menggunakan banner desktop.",
-      teksSetuju: "Hapus",
+      teksSetuju: "Delete",
       berbahaya: true,
     });
 
@@ -125,7 +125,7 @@ export function KartuSlider({
     <li className={`${s.card} ${slider.isActive ? "" : s.cardInactive}`}>
       <div className={s.cardBody}>
         <div className={s.previewColumn}>
-          <div className={s.deviceTabs} role="tablist" aria-label="Pilih format banner">
+          <div className={s.deviceTabs} role="tablist" aria-label="Choose banner format">
             <button
               type="button"
               role="tab"
@@ -148,8 +148,8 @@ export function KartuSlider({
               {slider.mobileImage ? (
                 <span
                   className={s.deviceTabDot}
-                  title="Banner mobile aktif"
-                  aria-label="Banner mobile terpasang"
+                  title="Mobile banner active"
+                  aria-label="Mobile banner set"
                 />
               ) : null}
             </button>
@@ -169,7 +169,7 @@ export function KartuSlider({
                   }`}
                 >
                   <span aria-hidden="true" />
-                  {slider.isActive ? "Tayang" : "Disembunyikan"}
+                  {slider.isActive ? "Active" : "Hidden"}
                 </span>
                 <span className={s.deviceBadge}>Desktop 16:9</span>
               </div>
@@ -179,7 +179,7 @@ export function KartuSlider({
                 className={s.changeImageButton}
               >
                 <RefreshCw size={13} aria-hidden="true" />
-                Ganti gambar desktop
+                Change desktop image
               </button>
               <p className={s.filename} title={slider.image.filename}>
                 {slider.image.filename}
@@ -203,7 +203,7 @@ export function KartuSlider({
                       }`}
                     >
                       <span aria-hidden="true" />
-                      {slider.isActive ? "Tayang" : "Disembunyikan"}
+                      {slider.isActive ? "Active" : "Hidden"}
                     </span>
                     <span className={s.deviceBadge}>Mobile Portrait</span>
                   </div>
@@ -214,17 +214,17 @@ export function KartuSlider({
                       className={s.changeImageButton}
                     >
                       <RefreshCw size={13} aria-hidden="true" />
-                      Ganti gambar mobile
+                      Change mobile image
                     </button>
                     <button
                       type="button"
                       onClick={() => void hapusGambarMobile()}
                       disabled={sedangSimpan}
-                      title="Hapus banner mobile dan kembali ke banner desktop"
+                      title="Remove mobile banner and use desktop banner"
                       className={s.removeMobileButton}
                     >
                       <Trash2 size={13} aria-hidden="true" />
-                      <span>Hapus</span>
+                      <span>Remove</span>
                     </button>
                   </div>
                   <p className={s.filename} title={slider.mobileImage.filename}>
@@ -236,7 +236,7 @@ export function KartuSlider({
                   <div className={`${s.previewFrame} ${s.previewFrameEmptyMobile}`}>
                     <div className={s.emptyMobileContent}>
                       <Smartphone size={26} className={s.emptyMobileIcon} aria-hidden="true" />
-                      <strong>Belum ada banner mobile</strong>
+                      <strong>No mobile banner</strong>
                       <p>Otomatis memakai banner desktop saat dibuka di HP atau tablet.</p>
                     </div>
                     <span className={s.deviceBadge}>Fallback Desktop</span>
@@ -247,7 +247,7 @@ export function KartuSlider({
                     className={`${s.changeImageButton} ${s.addMobileButton}`}
                   >
                     <ImagePlus size={13} aria-hidden="true" />
-                    Pilih gambar mobile
+                    Choose mobile image
                   </button>
                   <p
                     className={s.filename}
@@ -264,22 +264,22 @@ export function KartuSlider({
         <div className={s.editorFields}>
           <div className={s.editorHeading}>
             <div>
-              <span className={s.editorEyebrow}>Konten banner</span>
-              <h3>Pesan dan tautan</h3>
+              <span className={s.editorEyebrow}>Banner content</span>
+              <h3>Text and links</h3>
             </div>
             <span className={s.saveState} role="status" aria-live="polite">
               {sedangSimpan ? (
                 <>
-                  <LoaderCircle size={12} className={s.spinner} aria-hidden="true" /> Menyimpan
+                  <LoaderCircle size={12} className={s.spinner} aria-hidden="true" /> Saving
                 </>
               ) : (
-                "Simpan saat keluar dari kolom"
+                "Saves when you leave the field"
               )}
             </span>
           </div>
 
           <label className={s.field} htmlFor={`slider-title-${slider.id}`}>
-            <span>Judul</span>
+            <span>Title</span>
             <input
               id={`slider-title-${slider.id}`}
               value={title}
@@ -291,7 +291,7 @@ export function KartuSlider({
           </label>
 
           <label className={s.field} htmlFor={`slider-subtitle-${slider.id}`}>
-            <span>Subjudul</span>
+            <span>Subtitle</span>
             <input
               id={`slider-subtitle-${slider.id}`}
               value={subtitle}
@@ -304,7 +304,7 @@ export function KartuSlider({
 
           <div className={s.linkFields}>
             <label className={s.field} htmlFor={`slider-link-${slider.id}`}>
-              <span>Tautan tombol</span>
+              <span>Button link</span>
               <input
                 id={`slider-link-${slider.id}`}
                 value={linkUrl}
@@ -316,7 +316,7 @@ export function KartuSlider({
             </label>
 
             <label className={s.field} htmlFor={`slider-link-text-${slider.id}`}>
-              <span>Teks tombol</span>
+              <span>Button text</span>
               <input
                 id={`slider-link-text-${slider.id}`}
                 value={linkText}
@@ -329,17 +329,17 @@ export function KartuSlider({
           </div>
         </div>
 
-        <aside className={s.controls} aria-label={`Aksi slide ${index + 1}`}>
+        <aside className={s.controls} aria-label={`Actions for slide ${index + 1}`}>
           <div className={s.orderGroup}>
-            <span className={s.orderLabel}>Urutan</span>
+            <span className={s.orderLabel}>Order</span>
             <strong className={s.orderNumber}>{nomorUrut}</strong>
             <div className={s.orderButtons}>
               <button
                 type="button"
                 onClick={() => onGeser(index, -1)}
                 disabled={index === 0 || isReordering}
-                title="Naikkan urutan"
-                aria-label={`Naikkan banner ${index + 1}`}
+                title="Move up"
+                aria-label={`Move banner ${index + 1} up`}
                 className={s.iconButton}
               >
                 <ChevronUp size={16} aria-hidden="true" />
@@ -348,8 +348,8 @@ export function KartuSlider({
                 type="button"
                 onClick={() => onGeser(index, 1)}
                 disabled={index === total - 1 || isReordering}
-                title="Turunkan urutan"
-                aria-label={`Turunkan banner ${index + 1}`}
+                title="Move down"
+                aria-label={`Move banner ${index + 1} down`}
                 className={s.iconButton}
               >
                 <ChevronDown size={16} aria-hidden="true" />
@@ -364,7 +364,7 @@ export function KartuSlider({
             onClick={() => void ubahStatus()}
             disabled={sedangSimpan}
             aria-pressed={slider.isActive}
-            aria-label={slider.isActive ? "Sembunyikan banner" : "Tampilkan banner"}
+            aria-label={slider.isActive ? "Hide banner" : "Show banner"}
             className={s.visibilityButton}
           >
             {slider.isActive ? (
@@ -372,7 +372,7 @@ export function KartuSlider({
             ) : (
               <Eye size={15} aria-hidden="true" />
             )}
-            <span>{slider.isActive ? "Sembunyikan" : "Tampilkan"}</span>
+            <span>{slider.isActive ? "Hide" : "Show"}</span>
           </button>
 
           <button
@@ -380,17 +380,17 @@ export function KartuSlider({
             onClick={() => void hapus()}
             disabled={deleteSlider.isPending}
             className={s.deleteButton}
-            aria-label={`Hapus banner ${index + 1}`}
+            aria-label={`Delete banner ${index + 1}`}
           >
             <Trash2 size={15} aria-hidden="true" />
-            <span>Hapus</span>
+            <span>Delete</span>
           </button>
         </aside>
       </div>
 
       <footer className={s.cardFooter}>
         <span>
-          <span className={s.footerDot} aria-hidden="true" /> Urutan {index + 1} dari {total}
+          <span className={s.footerDot} aria-hidden="true" /> Order {index + 1} of {total}
         </span>
         <span>
           {slider.mobileImage

@@ -83,14 +83,14 @@ export function MenuGroupDialog({
       >
         <header className="page-builder-dialog-header">
           <div>
-            <h2 id="menu-group-dialog-title">{isEditing ? "Ubah grup menu" : "Buat grup menu"}</h2>
+            <h2 id="menu-group-dialog-title">{isEditing ? "Edit menu group" : "Create menu group"}</h2>
             <p>
               {isEditing
                 ? "Ubah nama atau posisi grup menu di navbar."
                 : "Grup mengelompokkan tautan di navbar dan tidak memiliki halaman tujuan."}
             </p>
           </div>
-          <button type="button" aria-label="Tutup" onClick={onClose} disabled={isPending}>
+          <button type="button" aria-label="Close" onClick={onClose} disabled={isPending}>
             <X size={18} />
           </button>
         </header>
@@ -102,7 +102,7 @@ export function MenuGroupDialog({
         >
           <div className="page-builder-settings-content page-form-metadata-fields">
             <label>
-              Nama grup
+              Group name
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
@@ -114,7 +114,7 @@ export function MenuGroupDialog({
               />
             </label>
             <label>
-              Posisi di navbar
+              Navbar position
               <SelectControl
                 value={headerPosition}
                 onChange={(event) => setHeaderPosition(event.target.value as HeaderMenuPosition)}
@@ -129,8 +129,8 @@ export function MenuGroupDialog({
             <span className="page-builder-settings-note">
               <FolderTree size={14} />
               {isEditing
-                ? "Atur urutan grup dengan menyeretnya di daftar Halaman."
-                : "Grup baru otomatis ditempatkan di urutan akhir."}
+                ? "Drag the group in the Pages list to change its order."
+                : "New groups are placed at the end of the list."}
             </span>
             <span className="flex gap-2">
               <button
@@ -139,14 +139,14 @@ export function MenuGroupDialog({
                 onClick={() => void handleSave("DRAFT")}
                 disabled={isPending || title.trim().length < 3}
               >
-                Simpan draf
+                Save draft
               </button>
               <button type="submit" className="page-form-publish" disabled={isPending || title.trim().length < 3}>
                 {isPending
-                  ? "Menyimpan..."
+                  ? "Saving..."
                   : isEditing && group?.status === "PUBLISHED"
-                    ? "Simpan perubahan"
-                    : "Terbitkan"}
+                    ? "Save changes"
+                    : "Publish"}
               </button>
             </span>
           </footer>

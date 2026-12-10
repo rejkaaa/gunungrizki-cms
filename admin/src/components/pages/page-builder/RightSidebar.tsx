@@ -65,22 +65,22 @@ export function RightSidebar({
     <aside className="page-builder-right-sidebar" aria-label={title}>
       <header className="page-builder-right-sidebar-header">
         <h2>{title}</h2>
-        {closable && <button type="button" aria-label="Tutup panel" onClick={onClose}><X size={16} /></button>}
+        {closable && <button type="button" aria-label="Close panel" onClick={onClose}><X size={16} /></button>}
       </header>
       {children}
       {block && placement && onPlacementChange && (
         <details className="page-builder-right-sidebar-layout">
-          <summary>Posisi &amp; ukuran</summary>
+          <summary>Position &amp; size</summary>
           <p className="page-builder-right-sidebar-layout-hint">
             Nilai menggunakan satuan grid.
           </p>
           <div>
             {(
               [
-                ["x", "Kolom"],
-                ["y", "Baris"],
-                ["w", "Lebar"],
-                ["h", "Tinggi"],
+                ["x", "Column"],
+                ["y", "Row"],
+                ["w", "Width"],
+                ["h", "Height"],
               ] as ["x" | "y" | "w" | "h", string][]
             ).map(([key, label]) => (
               <label key={key}>

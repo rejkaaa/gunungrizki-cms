@@ -141,15 +141,15 @@ export function StaticMenuLinkDialog({
         className="page-builder-dialog max-w-xl"
       >
         <header className="page-builder-dialog-header">
-          <h2 id="static-link-dialog-title">{link ? "Ubah link statis" : "Tambah link statis"}</h2>
-          <button type="button" aria-label="Tutup" onClick={onClose}>
+          <h2 id="static-link-dialog-title">{link ? "Edit static link" : "Add static link"}</h2>
+          <button type="button" aria-label="Close" onClick={onClose}>
             <X size={18} />
           </button>
         </header>
         <form onSubmit={(event) => void handleSave(event)}>
           <div className="page-builder-settings-content page-form-metadata-fields">
             <label>
-              Link statis
+              Static link
               <SelectControl
                 value={key}
                 disabled={Boolean(link)}
@@ -164,10 +164,10 @@ export function StaticMenuLinkDialog({
                   <option key={item.key} value={item.key}>{item.defaultLabel} · {item.href}</option>
                 ))}
               </SelectControl>
-              {selectedLink && <small>URL tetap: {selectedLink.href}</small>}
+              {selectedLink && <small>Fixed URL: {selectedLink.href}</small>}
             </label>
             <label>
-              Tampilkan di
+              Show in
               <SelectControl
                 value={destination}
                 onChange={(event) => {
@@ -182,10 +182,10 @@ export function StaticMenuLinkDialog({
                 required
               >
                 {selectedLink?.originalLocation === "PRODUCTS" && (
-                  <option value="products">Dropdown Produk</option>
+                  <option value="products">Products dropdown</option>
                 )}
                 {selectedLink?.originalLocation !== "PRODUCTS" && (
-                  <optgroup label="Posisi navbar">
+                  <optgroup label="Navbar position">
                     {HEADER_POSITIONS.map((position) => (
                       <option key={position.value} value={`position:${position.value}`}>
                         {position.label}
@@ -193,7 +193,7 @@ export function StaticMenuLinkDialog({
                     ))}
                   </optgroup>
                 )}
-                <optgroup label="Grup menu">
+                <optgroup label="Menu group">
                 {groups.map((group) => (
                   <option key={group.id} value={`group:${group.id}`}>{group.title}</option>
                 ))}
@@ -202,7 +202,7 @@ export function StaticMenuLinkDialog({
               <small>Link dapat ditampilkan di posisi navbar atau dimasukkan ke grup menu.</small>
             </label>
             <label>
-              Label di header
+              Header label
               <input
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
@@ -212,7 +212,7 @@ export function StaticMenuLinkDialog({
               <small>Kosongkan untuk memakai label asli.</small>
             </label>
             <label>
-              Urutan tampil
+              Display order
               <input
                 type="number"
                 min={1}
@@ -223,13 +223,13 @@ export function StaticMenuLinkDialog({
             </label>
           </div>
           <footer className="page-builder-dialog-footer flex justify-end gap-2">
-            <button type="button" className="page-form-settings-button" onClick={onClose}>Batal</button>
+            <button type="button" className="page-form-settings-button" onClick={onClose}>Cancel</button>
             <button
               type="submit"
               className="page-form-publish"
               disabled={saveLink.isPending || !availableLinks.some((item) => item.key === key)}
             >
-              {saveLink.isPending ? "Menyimpan..." : "Simpan link"}
+              {saveLink.isPending ? "Saving..." : "Save link"}
             </button>
           </footer>
         </form>

@@ -59,7 +59,7 @@ export function NewBlockInspector({
 
   return (
     <DialogShell title={label} onClose={onClose} mode="inspector" closable>
-      <div className="page-builder-context-tabs" role="tablist" aria-label={`Pengaturan ${label}`}>
+      <div className="page-builder-context-tabs" role="tablist" aria-label={`${label} settings`}>
         {tabs.map(([value, title]) => (
           <button type="button" role="tab" aria-selected={tab === value} key={value} onClick={() => setTab(value)}>
             {title}
@@ -70,41 +70,41 @@ export function NewBlockInspector({
       <div className="page-builder-settings-content page-builder-new-inspector">
         {tab === "content" && component === "accordion" && (
           <div className="page-builder-settings-fields">
-            <label>Judul section<input value={String(props.title ?? "")} onChange={(event) => onPropsChange({ title: event.target.value })} /></label>
+            <label>Section title<input value={String(props.title ?? "")} onChange={(event) => onPropsChange({ title: event.target.value })} /></label>
             <label>Perilaku buka
               <SelectControl value={String(props.mode ?? "single")} onChange={(event) => onPropsChange({ mode: event.target.value })}>
-                <option value="single">Satu pertanyaan</option><option value="multiple">Beberapa pertanyaan</option>
+                <option value="single">Single open item</option><option value="multiple">Multiple open items</option>
               </SelectControl>
             </label>
             {items.map((item, index) => (
               <fieldset className="page-builder-faq-item" key={String(item.id ?? index)}>
                 <legend>Pertanyaan {index + 1}</legend>
-                <label>Pertanyaan<input value={String(item.question ?? "")} onChange={(event) => patchItem(index, "question", event.target.value)} /></label>
-                <label>Jawaban<textarea rows={4} value={String(item.answer ?? "")} onChange={(event) => patchItem(index, "answer", event.target.value)} /></label>
-                <button type="button" className="page-builder-delete-button" onClick={() => onPropsChange({ items: items.filter((_, itemIndex) => itemIndex !== index) })}><Trash2 size={14} /> Hapus pertanyaan</button>
+                <label>Question<input value={String(item.question ?? "")} onChange={(event) => patchItem(index, "question", event.target.value)} /></label>
+                <label>Answer<textarea rows={4} value={String(item.answer ?? "")} onChange={(event) => patchItem(index, "answer", event.target.value)} /></label>
+                <button type="button" className="page-builder-delete-button" onClick={() => onPropsChange({ items: items.filter((_, itemIndex) => itemIndex !== index) })}><Trash2 size={14} /> Delete question</button>
               </fieldset>
             ))}
-            <button type="button" className="page-builder-add-item" disabled={items.length >= 30} onClick={() => onPropsChange({ items: [...items, { id: crypto.randomUUID(), question: "Pertanyaan baru", answer: "" }] })}><Plus size={15} /> Tambah pertanyaan</button>
+            <button type="button" className="page-builder-add-item" disabled={items.length >= 30} onClick={() => onPropsChange({ items: [...items, { id: crypto.randomUUID(), question: "Pertanyaan baru", answer: "" }] })}><Plus size={15} /> Add question</button>
           </div>
         )}
 
         {tab === "content" && component === "feature-card" && (
           <div className="page-builder-settings-fields">
-            <label>Judul<input value={String(props.title ?? "")} onChange={(event) => onPropsChange({ title: event.target.value })} /></label>
-            <label>Deskripsi<textarea rows={4} value={String(props.description ?? "")} onChange={(event) => onPropsChange({ description: event.target.value })} /></label>
+            <label>Title<input value={String(props.title ?? "")} onChange={(event) => onPropsChange({ title: event.target.value })} /></label>
+            <label>Description<textarea rows={4} value={String(props.description ?? "")} onChange={(event) => onPropsChange({ description: event.target.value })} /></label>
             <label>Badge<input value={String(props.badge ?? "")} onChange={(event) => onPropsChange({ badge: event.target.value })} /></label>
-            <label>Label tombol<input value={String(props.ctaLabel ?? "")} onChange={(event) => onPropsChange({ ctaLabel: event.target.value })} /></label>
-            <label>Tautan tombol<input value={String(props.href ?? "")} onChange={(event) => onPropsChange({ href: event.target.value })} placeholder="/produk/tabungan" /></label>
-            <button type="button" className="page-builder-media-button" onClick={onOpenMedia}>Pilih gambar dari pustaka media</button>
+            <label>Button label<input value={String(props.ctaLabel ?? "")} onChange={(event) => onPropsChange({ ctaLabel: event.target.value })} /></label>
+            <label>Button URL<input value={String(props.href ?? "")} onChange={(event) => onPropsChange({ href: event.target.value })} placeholder="/produk/tabungan" /></label>
+            <button type="button" className="page-builder-media-button" onClick={onOpenMedia}>Choose image from Media Library</button>
           </div>
         )}
 
         {tab === "content" && component === "callout" && (
           <div className="page-builder-settings-fields">
-            <label>Judul<input value={String(props.title ?? "")} onChange={(event) => onPropsChange({ title: event.target.value })} /></label>
-            <label>Pesan<textarea rows={5} value={String(props.message ?? "")} onChange={(event) => onPropsChange({ message: event.target.value })} /></label>
-            <label>Label tindakan<input value={String(props.actionLabel ?? "")} onChange={(event) => onPropsChange({ actionLabel: event.target.value })} /></label>
-            <label>Tautan tindakan<input value={String(props.href ?? "")} onChange={(event) => onPropsChange({ href: event.target.value })} placeholder="/kontak" /></label>
+            <label>Title<input value={String(props.title ?? "")} onChange={(event) => onPropsChange({ title: event.target.value })} /></label>
+            <label>Message<textarea rows={5} value={String(props.message ?? "")} onChange={(event) => onPropsChange({ message: event.target.value })} /></label>
+            <label>Action label<input value={String(props.actionLabel ?? "")} onChange={(event) => onPropsChange({ actionLabel: event.target.value })} /></label>
+            <label>Action URL<input value={String(props.href ?? "")} onChange={(event) => onPropsChange({ href: event.target.value })} placeholder="/kontak" /></label>
           </div>
         )}
 
@@ -116,7 +116,7 @@ export function NewBlockInspector({
           <div className="page-builder-settings-fields">
             <label>Tampilan
               <SelectControl value={String(props.style ?? "bordered")} onChange={(event) => onPropsChange({ style: event.target.value })}>
-                <option value="bordered">Bergaris</option><option value="card">Kartu</option>
+                <option value="bordered">Bordered</option><option value="card">Card</option>
               </SelectControl>
             </label>
           </div>
@@ -130,7 +130,7 @@ export function NewBlockInspector({
             </label>
             <label>Elevasi kartu
               <SelectControl value={String(props.elevation ?? "subtle")} onChange={(event) => onPropsChange({ elevation: event.target.value })}>
-                <option value="none">Tanpa bayangan</option><option value="subtle">Halus</option><option value="raised">Tinggi</option>
+                <option value="none">No shadow</option><option value="subtle">Subtle</option><option value="raised">Raised</option>
               </SelectControl>
             </label>
           </div>
@@ -139,7 +139,7 @@ export function NewBlockInspector({
           <div className="page-builder-settings-fields">
             <label>Varian
               <SelectControl value={String(props.variant ?? "info")} onChange={(event) => onPropsChange({ variant: event.target.value })}>
-                <option value="info">Informasi</option><option value="warning">Peringatan</option><option value="success">Berhasil</option><option value="promo">Promosi / brand</option>
+                <option value="info">Info</option><option value="warning">Warning</option><option value="success">Success</option><option value="promo">Promotion / brand</option>
               </SelectControl>
             </label>
             <label>Ikon
@@ -161,7 +161,7 @@ export function NewBlockInspector({
       </div>
 
       <footer className="page-builder-dialog-footer">
-        <button type="button" className="page-builder-delete-button" onClick={onDelete}><Trash2 size={14} /> Hapus blok</button>
+        <button type="button" className="page-builder-delete-button" onClick={onDelete}><Trash2 size={14} /> Delete block</button>
       </footer>
     </DialogShell>
   );

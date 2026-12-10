@@ -36,11 +36,11 @@ import s from "./PostListPage.module.css";
 type View = "ALL" | "PUBLISHED" | "DRAFT" | "SCHEDULED" | "TRASH";
 
 const TABS: { id: View; label: string }[] = [
-  { id: "ALL", label: "Semua" },
-  { id: "PUBLISHED", label: "Terbit" },
-  { id: "DRAFT", label: "Draf" },
-  { id: "SCHEDULED", label: "Terjadwal" },
-  { id: "TRASH", label: "Sampah" },
+  { id: "ALL", label: "All" },
+  { id: "PUBLISHED", label: "Published" },
+  { id: "DRAFT", label: "Drafts" },
+  { id: "SCHEDULED", label: "Scheduled" },
+  { id: "TRASH", label: "Trash" },
 ];
 
 type CategoryOption = { id: string; name: string };
@@ -144,10 +144,10 @@ function PostCategoryDropdown({
         aria-label={label}
         disabled={disabled || saving}
         onClick={() => open ? closeMenu() : openMenu()}
-        title={saving ? "Menyimpan kategori..." : "Ubah kategori"}
+        title={saving ? "Saving categories..." : "Edit categories"}
       >
         <span className={s.categoryTriggerLabel}>
-          {selectedNames.length === 0 ? "Tanpa kategori" : selectedNames.length === 1 ? selectedNames[0] : `${selectedNames.length} kategori`}
+          {selectedNames.length === 0 ? "Uncategorized" : selectedNames.length === 1 ? selectedNames[0] : `${selectedNames.length} categories`}
         </span>
         {saving ? <LoaderCircle className={s.categorySpinner} size={15} aria-hidden="true" /> : null}
       </button>
@@ -172,7 +172,7 @@ function PostCategoryDropdown({
             ))}
           </div>
           <div className={s.categoryMenuActions}>
-            <button type="button" onClick={() => closeMenu(true)}>Batal</button>
+            <button type="button" onClick={() => closeMenu(true)}>Cancel</button>
             <button
               type="button"
               className={s.categoryMenuSave}
@@ -181,7 +181,7 @@ function PostCategoryDropdown({
                 closeMenu(true);
                 if (changed) onSelect(draftIds);
               }}
-            >Simpan</button>
+            >Save</button>
           </div>
         </div>
       )}
@@ -210,15 +210,15 @@ function formatJadwal(value?: string | null) {
 }
 
 function rowStatus(post: Post, view: View) {
-  if (view === "TRASH") return { label: "Sampah", className: s.statusTrash };
+  if (view === "TRASH") return { label: "Trash", className: s.statusTrash };
   if (post.workingDraft?.scheduledAt) {
     return {
-      label: post.status === "PUBLISHED" ? "Pembaruan terjadwal" : "Terjadwal",
+      label: post.status === "PUBLISHED" ? "Scheduled update" : "Scheduled",
       className: s.statusScheduled,
     };
   }
-  if (post.status === "PUBLISHED") return { label: "Terbit", className: s.statusPublished };
-  return { label: "Draf", className: s.statusDraft };
+  if (post.status === "PUBLISHED") return { label: "Published", className: s.statusPublished };
+  return { label: "Draft", className: s.statusDraft };
 }
 
 export function PostListPage() {
@@ -273,10 +273,10 @@ export function PostListPage() {
     (post) => post.status === "DRAFT" || Boolean(post.workingDraft),
   );
   const sortLabel = effectiveSort === "UPDATED_DESC"
-    ? "Terakhir diubah"
+    ? "Recently updated"
     : effectiveSort === "PUBLISHED_DESC"
-      ? "Terbit terbaru"
-      : "Terbit terlama";
+      ? "Publish date (newest first)"
+      : "Publish date (oldest first)";
 
   function switchSection(next: "ARTICLES" | "CATEGORIES") {
     const nextParams = new URLSearchParams(searchParams);
@@ -355,7 +355,7 @@ export function PostListPage() {
       <section className={s.sheet} aria-labelledby="article-list-title">
         <header className={s.header}>
           <div>
-            <h1 id="article-list-title" className={s.title}>Artikel</h1>
+            <h1 id="article-list-title" className={s.title}>Articles</h1>
             <p className={s.subtitle}>
               {section === "ARTICLES"
                 ? "Kelola artikel, draf bersama, dan jadwal terbit."
@@ -365,19 +365,19 @@ export function PostListPage() {
           {section === "ARTICLES" && (
             <Link to="/artikel/baru" className={s.primary}>
               <Plus size={16} aria-hidden="true" />
-              Tulis artikel
+              New article
             </Link>
           )}
         </header>
 
-        <nav className={s.sectionTabs} aria-label="Bagian artikel">
+        <nav className={s.sectionTabs} aria-label="Article sections">
           <button
             type="button"
             aria-pressed={section === "ARTICLES"}
             className={s.sectionTab}
             onClick={() => switchSection("ARTICLES")}
           >
-            Artikel
+            Articles
           </button>
           <button
             type="button"
@@ -385,7 +385,7 @@ export function PostListPage() {
             className={s.sectionTab}
             onClick={() => switchSection("CATEGORIES")}
           >
-            Kategori
+            Categories
             {categories && <span className={s.tabCount}>{categories.length}</span>}
           </button>
         </nav>
@@ -395,7 +395,7 @@ export function PostListPage() {
             <CategoryManagementPanel />
           ) : (
             <>
-              <div className={s.tabs} role="group" aria-label="Filter status artikel">
+              <div className={s.tabs} role="group" aria-label="Filter articles by status">
                 {TABS.map((tab) => {
                   const count = tab.id === "TRASH"
                     ? view === "TRASH" ? total : undefined
@@ -422,17 +422,17 @@ export function PostListPage() {
                     <input
                       value={search}
                       onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                      placeholder="Cari judul atau slug"
-                      aria-label="Cari artikel"
+                      placeholder="Search by title or slug"
+                      aria-label="Search articles"
                     />
                   </label>
                   <SelectControl
                     className={s.filter}
                     value={categoryId}
                     onChange={(event) => { setCategoryId(event.target.value); setPage(1); }}
-                    aria-label="Filter kategori"
+                    aria-label="Filter by category"
                   >
-                    <option value="">Semua kategori</option>
+                    <option value="">All categories</option>
                     {categories?.map((category) => (
                       <option key={category.id} value={category.id}>{category.name}</option>
                     ))}
@@ -449,12 +449,12 @@ export function PostListPage() {
                       triggerIcon={sortBy === "PUBLISHED_ASC"
                         ? <ArrowUpNarrowWide size={17} />
                         : <ArrowDownWideNarrow size={17} />}
-                      aria-label={`Urutkan artikel. Urutan saat ini: ${sortLabel}`}
-                      title={`Urutkan artikel: ${sortLabel}`}
+                      aria-label={`Sort articles. Current order: ${sortLabel}`}
+                      title={`Sort articles: ${sortLabel}`}
                     >
-                      <option value="UPDATED_DESC">Terakhir diubah</option>
-                      <option value="PUBLISHED_DESC">Terbit terbaru</option>
-                      <option value="PUBLISHED_ASC">Terbit terlama</option>
+                      <option value="UPDATED_DESC">Recently updated</option>
+                      <option value="PUBLISHED_DESC">Publish date (newest first)</option>
+                      <option value="PUBLISHED_ASC">Publish date (oldest first)</option>
                     </SelectControl>
                   )}
                   {view === "PUBLISHED" && (
@@ -465,9 +465,9 @@ export function PostListPage() {
                         setPublishedYear(event.target.value);
                         setPage(1);
                       }}
-                      aria-label="Filter tahun terbit"
+                      aria-label="Filter by publication year"
                     >
-                      <option value="">Semua tahun terbit</option>
+                      <option value="">All publication years</option>
                       {postsQuery.data?.meta.years.map((year) => (
                         <option key={year} value={year}>{year}</option>
                       ))}
@@ -475,43 +475,41 @@ export function PostListPage() {
                   )}
                 </div>
                 <div className={s.toolbarMeta}>
-                  <span className={s.count}>{total} artikel</span>
+                  <span className={s.count}>{total} {total === 1 ? "article" : "articles"}</span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    Urutan: {view === "TRASH"
-                      ? "terbaru dipindahkan"
-                      : sortLabel.toLocaleLowerCase("id-ID")}
+                    Sort: {view === "TRASH" ? "Recently moved to trash" : sortLabel}
                   </span>
                 </div>
               </div>
 
               {selected.length > 0 && (
                 <div className={s.bulkBar}>
-                  <span className={s.bulkLabel}>{selected.length} dipilih</span>
+                  <span className={s.bulkLabel}>{selected.length} selected</span>
                   <div className={s.bulkActions}>
                     {view === "TRASH" ? (
                       <button className={s.secondary} onClick={() => runBulk("RESTORE")} disabled={bulkAction.isPending}>
-                        <RotateCcw size={14} /> Pulihkan
+                        <RotateCcw size={14} /> Restore
                       </button>
                     ) : (
                       <>
                         {hasPublishable && (
                           <button className={s.secondary} onClick={() => runBulk("PUBLISH")} disabled={bulkAction.isPending}>
-                            Terbitkan yang dipilih
+                            Publish selected
                           </button>
                         )}
                         <button className={`${s.secondary} ${s.danger}`} onClick={() => runBulk("TRASH")} disabled={bulkAction.isPending}>
-                          <Trash2 size={14} /> Pindahkan ke sampah
+                          <Trash2 size={14} /> Move to trash
                         </button>
                       </>
                     )}
-                    <button className={s.textButton} onClick={() => setSelected([])}>Batal</button>
+                    <button className={s.textButton} onClick={() => setSelected([])}>Cancel</button>
                   </div>
                 </div>
               )}
 
               {activeQuery.isLoading ? (
-                <div className={s.skeleton} role="status" aria-live="polite" aria-label="Memuat artikel">
+                <div className={s.skeleton} role="status" aria-live="polite" aria-label="Loading articles">
                   {Array.from({ length: 6 }, (_, index) => <div className={s.skeletonRow} key={index} />)}
                 </div>
               ) : error ? (
@@ -519,7 +517,7 @@ export function PostListPage() {
                   <span>{error}</span>
                   <button className={s.secondary} type="button" onClick={() => void activeQuery.refetch()}>
                     <RotateCcw size={14} aria-hidden="true" />
-                    Coba lagi
+                    Retry
                   </button>
                 </div>
               ) : items.length === 0 ? (
@@ -536,7 +534,7 @@ export function PostListPage() {
                             ? "Belum ada draf artikel."
                             : "Belum ada artikel."}
                   {view !== "TRASH" && !query && !categoryId && (
-                    <div><Link className={s.emptyAction} to="/artikel/baru">Tulis artikel pertama</Link></div>
+                    <div><Link className={s.emptyAction} to="/artikel/baru">Create your first article</Link></div>
                   )}
                 </div>
               ) : (
@@ -545,18 +543,18 @@ export function PostListPage() {
                     <table className={s.table}>
                       <thead>
                         <tr>
-                          <th><input className={s.rowCheck} type="checkbox" aria-label="Pilih semua artikel" checked={items.length > 0 && selected.length === items.length} onChange={(event) => toggleAll(event.target.checked)} /></th>
-                          <th>Artikel</th>
-                          <th>Kategori</th>
+                          <th><input className={s.rowCheck} type="checkbox" aria-label="Select all articles" checked={items.length > 0 && selected.length === items.length} onChange={(event) => toggleAll(event.target.checked)} /></th>
+                          <th>Article</th>
+                          <th>Categories</th>
                           <th>Status</th>
-                          <th>Penulis · terakhir diubah · tanggal terbit</th>
-                          <th><span className="sr-only">Aksi</span></th>
+                          <th>Author · last updated · published</th>
+                          <th><span className="sr-only">Actions</span></th>
                         </tr>
                       </thead>
                       <tbody>
                         {items.map((post) => {
                           const draft = post.workingDraft;
-                          const title = draft ? draft.title || "Tanpa judul" : post.title;
+                          const title = draft ? draft.title || "Untitled" : post.title;
                           const slug = draft ? draft.slug : post.slug;
                           const articleCategories = draft
                             ? draft.categories ?? (draft.category ? [draft.category] : [])
@@ -567,7 +565,7 @@ export function PostListPage() {
                           const selectedCategoryName = (categories ?? articleCategories)
                             .filter((category) => selectedCategoryIds.includes(category.id))
                             .map((category) => category.name)
-                            .join(", ") || "Tanpa kategori";
+                            .join(", ") || "Uncategorized";
                           const categoryOptions: CategoryOption[] = (categories ?? articleCategories)
                             .map(({ id, name }) => ({ id, name }));
                           const featuredImage = draft ? draft.featuredImage : post.featuredImage;
@@ -578,7 +576,7 @@ export function PostListPage() {
                           return (
                             <tr className={s.row} data-selected={selected.includes(post.id)} key={post.id}>
                               <td>
-                                <input className={s.rowCheck} type="checkbox" aria-label={`Pilih ${title}`} checked={selected.includes(post.id)} onChange={(event) => toggleOne(post.id, event.target.checked)} />
+                                <input className={s.rowCheck} type="checkbox" aria-label={`Select ${title}`} checked={selected.includes(post.id)} onChange={(event) => toggleOne(post.id, event.target.checked)} />
                               </td>
                               <td>
                                 <div className={s.articleCell}>
@@ -586,24 +584,24 @@ export function PostListPage() {
                                     {featuredImage ? (
                                       <img className={s.thumb} src={mediaUrl(featuredImage, "thumb")} alt={featuredImage.alt || ""} />
                                     ) : (
-                                      <div className={`${s.thumb} ${s.noThumb}`} role="img" aria-label="Belum ada gambar utama">
+                                      <div className={`${s.thumb} ${s.noThumb}`} role="img" aria-label="No featured image">
                                         <ImageIcon size={16} aria-hidden="true" />
                                       </div>
                                     )}
                                   </div>
                                   <div className={s.articleText}>
-                                    <Link className={s.articleTitle} to={`/artikel/${post.id}`}>{title || "Tanpa judul"}</Link>
+                                    <Link className={s.articleTitle} to={`/artikel/${post.id}`}>{title || "Untitled"}</Link>
                                     <div className={s.articleMeta}>
                                       <span className={s.slug}>/artikel/{slug}</span>
-                                      {draft && post.status === "PUBLISHED" && <span className={s.categoryTag}>· Ada perubahan draf</span>}
+                                      {draft && post.status === "PUBLISHED" && <span className={s.categoryTag}>· Draft changes</span>}
                                     </div>
                                     <span className={s.mobileMeta}>
                                       {[
                                         selectedCategoryName,
                                         status.label,
                                         draft?.updatedBy?.name ?? post.author?.name,
-                                        `Terakhir diubah ${formatTanggal(draft?.updatedAt ?? post.updatedAt)}`,
-                                        post.publishedAt ? `Tanggal terbit ${formatTanggal(post.publishedAt)}` : "Belum pernah terbit",
+                                        `Last updated ${formatTanggal(draft?.updatedAt ?? post.updatedAt)}`,
+                                        post.publishedAt ? `Published ${formatTanggal(post.publishedAt)}` : "Never published",
                                         scheduledAt ? `${formatJadwal(scheduledAt)} WIB` : null,
                                       ].filter(Boolean).join(" · ")}
                                     </span>
@@ -617,7 +615,7 @@ export function PostListPage() {
                                   <PostCategoryDropdown
                                     options={categoryOptions}
                                     selectedIds={selectedCategoryIds}
-                                    label={`Kategori untuk ${title}`}
+                                    label={`Categories for ${title}`}
         disabled={!categories || categories.length === 0 || (savePostCategory.isPending && !savingCategory)}
                                     saving={savingCategory}
                                     onSelect={(ids) => { void updatePostCategory(post, ids); }}
@@ -629,25 +627,25 @@ export function PostListPage() {
                                   <span className={s.statusDot} aria-hidden="true" />{status.label}
                                 </span>
                                 {scheduledAt && post.status === "PUBLISHED" && (
-                                  <span className={s.secondaryLine}>Pembaruan {formatJadwal(scheduledAt)} WIB</span>
+                                  <span className={s.secondaryLine}>Update {formatJadwal(scheduledAt)} WIB</span>
                                 )}
                               </td>
                               <td>
                                 <span className={s.lastEdited}>{draft?.updatedBy?.name ?? post.author?.name ?? "—"}</span>
                                 <span className={s.secondaryLine}>
-                                  Terakhir diubah {formatTanggal(draft?.updatedAt ?? post.updatedAt)}
+                                  Last updated {formatTanggal(draft?.updatedAt ?? post.updatedAt)}
                                 </span>
                                 <span className={s.secondaryLine}>
-                                  {post.publishedAt ? `Tanggal terbit ${formatTanggal(post.publishedAt)}` : "Belum pernah terbit"}
+                                  {post.publishedAt ? `Published ${formatTanggal(post.publishedAt)}` : "Never published"}
                                 </span>
                               </td>
                               <td>
                                 {view === "TRASH" ? (
-                                  <button className={s.iconButton} title="Pulihkan artikel" onClick={() => runOne(post.id, "RESTORE")} aria-label={`Pulihkan ${title}`}>
+                                  <button className={s.iconButton} title="Restore article" onClick={() => runOne(post.id, "RESTORE")} aria-label={`Restore ${title}`}>
                                     <RotateCcw size={15} />
                                   </button>
                                 ) : (
-                                  <Link className={s.iconButton} title="Ubah artikel" to={`/artikel/${post.id}`} aria-label={`Ubah ${title}`}>
+                                  <Link className={s.iconButton} title="Edit article" to={`/artikel/${post.id}`} aria-label={`Edit ${title}`}>
                                     <FileText size={15} />
                                   </Link>
                                 )}
@@ -659,17 +657,17 @@ export function PostListPage() {
                     </table>
                   </div>
                   <footer className={s.footer}>
-                    <span>{total === 0 ? "0 artikel" : `${(page - 1) * 20 + 1}–${Math.min(page * 20, total)} dari ${total} artikel`}</span>
+                    <span>{total === 0 ? "0 articles" : `${(page - 1) * 20 + 1}–${Math.min(page * 20, total)} of ${total} articles`}</span>
                     <div className={s.pager}>
-                      <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1}>Sebelumnya</button>
-                      <button type="button" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={page >= totalPages}>Berikutnya</button>
+                      <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1}>Previous</button>
+                      <button type="button" onClick={() => setPage((value) => Math.min(totalPages, value + 1))} disabled={page >= totalPages}>Next</button>
                     </div>
                   </footer>
                 </>
               )}
 
               {bulkAction.isPending && (
-                <span className="sr-only" role="status"><LoaderCircle className="animate-spin" /> Memproses artikel yang dipilih</span>
+                <span className="sr-only" role="status"><LoaderCircle className="animate-spin" /> Processing selected articles</span>
               )}
             </>
           )}

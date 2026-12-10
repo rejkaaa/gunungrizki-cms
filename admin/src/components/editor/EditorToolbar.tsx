@@ -69,7 +69,7 @@ export function EditorToolbar({
 
   function aturTautan() {
     const sekarang = editor.getAttributes('link').href ?? '';
-    const url = prompt('Alamat tautan:', sekarang);
+    const url = prompt('Link URL:', sekarang);
 
     if (url === null) return;
 
@@ -86,28 +86,28 @@ export function EditorToolbar({
       <Tombol
         aktif={editor.isActive('bold')}
         onClick={() => editor.chain().focus().toggleMark('bold').run()}
-        title="Tebal"
+        title="Bold"
       >
         <Bold size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('italic')}
         onClick={() => editor.chain().focus().toggleMark('italic').run()}
-        title="Miring"
+        title="Italic"
       >
         <Italic size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('underline')}
         onClick={() => editor.chain().focus().toggleMark('underline').run()}
-        title="Garis bawah"
+        title="Underline"
       >
         <Underline size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('strike')}
         onClick={() => editor.chain().focus().toggleMark('strike').run()}
-        title="Coret"
+        title="Strikethrough"
       >
         <Strikethrough size={16} />
       </Tombol>
@@ -123,7 +123,7 @@ export function EditorToolbar({
             .toggleNode('heading', 'paragraph', { level: 2 })
             .run()
         }
-        title="Judul bagian"
+        title="Heading 2"
       >
         <Heading2 size={16} />
       </Tombol>
@@ -136,7 +136,7 @@ export function EditorToolbar({
             .toggleNode('heading', 'paragraph', { level: 3 })
             .run()
         }
-        title="Subjudul"
+        title="Heading 3"
       >
         <Heading3 size={16} />
       </Tombol>
@@ -149,7 +149,7 @@ export function EditorToolbar({
             .toggleNode('heading', 'paragraph', { level: 4 })
             .run()
         }
-        title="Subjudul kecil"
+        title="Heading 4"
       >
         <Heading4 size={16} />
       </Tombol>
@@ -159,28 +159,28 @@ export function EditorToolbar({
       <Tombol
         aktif={editor.isActive('bulletList')}
         onClick={() => editor.chain().focus().toggleList('bulletList', 'listItem').run()}
-        title="Daftar"
+        title="Bulleted list"
       >
         <List size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('orderedList')}
         onClick={() => editor.chain().focus().toggleList('orderedList', 'listItem').run()}
-        title="Daftar bernomor"
+        title="Numbered list"
       >
         <ListOrdered size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('blockquote')}
         onClick={() => editor.chain().focus().toggleWrap('blockquote').run()}
-        title="Kutipan"
+        title="Blockquote"
       >
         <Quote size={16} />
       </Tombol>
       <Tombol
         aktif={editor.isActive('codeBlock')}
         onClick={() => editor.chain().focus().toggleNode('codeBlock', 'paragraph').run()}
-        title="Blok kode"
+        title="Code block"
       >
         <Code size={16} />
       </Tombol>
@@ -188,7 +188,7 @@ export function EditorToolbar({
         onClick={() =>
           editor.chain().focus().insertContent({ type: 'horizontalRule' }).run()
         }
-        title="Garis pemisah"
+        title="Horizontal rule"
       >
         <Minus size={16} />
       </Tombol>
@@ -198,28 +198,28 @@ export function EditorToolbar({
       <Tombol
         aktif={alignmentIsActive('left')}
         onClick={() => editor.chain().focus().setTextAlign('left').run()}
-        title="Rata kiri"
+        title="Align left"
       >
         <AlignLeft size={16} />
       </Tombol>
       <Tombol
         aktif={alignmentIsActive('center')}
         onClick={() => editor.chain().focus().setTextAlign('center').run()}
-        title="Rata tengah"
+        title="Align center"
       >
         <AlignCenter size={16} />
       </Tombol>
       <Tombol
         aktif={alignmentIsActive('right')}
         onClick={() => editor.chain().focus().setTextAlign('right').run()}
-        title="Rata kanan"
+        title="Align right"
       >
         <AlignRight size={16} />
       </Tombol>
       <Tombol
         aktif={alignmentIsActive('justify')}
         onClick={() => editor.chain().focus().setTextAlign('justify').run()}
-        title="Rata kanan-kiri"
+        title="Justify"
         nonaktif={selectedImage}
       >
         <AlignJustify size={16} />
@@ -230,7 +230,7 @@ export function EditorToolbar({
       <div className="relative">
         <Tombol
           onClick={() => setBukaWarna(bukaWarna === 'teks' ? null : 'teks')}
-          title="Warna teks"
+          title="Text color"
         >
           <Palette size={16} />
         </Tombol>
@@ -252,7 +252,7 @@ export function EditorToolbar({
             ))}
             <button
               type="button"
-              title="Hapus warna"
+              title="Remove color"
               onClick={() => {
                 editor.chain().focus().unsetColor().run();
                 setBukaWarna(null);
@@ -269,7 +269,7 @@ export function EditorToolbar({
         <Tombol
           aktif={editor.isActive('highlight')}
           onClick={() => setBukaWarna(bukaWarna === 'sorot' ? null : 'sorot')}
-          title="Sorot"
+          title="Highlight"
         >
           <Highlighter size={16} />
         </Tombol>
@@ -291,7 +291,7 @@ export function EditorToolbar({
             ))}
             <button
               type="button"
-              title="Hapus sorotan"
+              title="Remove highlight"
               onClick={() => {
                 editor.chain().focus().unsetHighlight().run();
                 setBukaWarna(null);
@@ -309,22 +309,22 @@ export function EditorToolbar({
       <Tombol
         aktif={editor.isActive('link')}
         onClick={aturTautan}
-        title="Tautan"
+        title="Link"
       >
         <LinkIcon size={16} />
       </Tombol>
       <Tombol
         onClick={() => editor.chain().focus().unsetLink().run()}
-        title="Hapus tautan"
+        title="Remove link"
         nonaktif={!editor.isActive('link')}
       >
         <Unlink size={16} />
       </Tombol>
-      <Tombol onClick={onSisipGambar} title="Sisipkan gambar">
+      <Tombol onClick={onSisipGambar} title="Insert image">
         <ImagePlus size={16} />
       </Tombol>
       {enablePdf && onSisipPdf && (
-        <Tombol onClick={onSisipPdf} title="Sisipkan dokumen PDF">
+        <Tombol onClick={onSisipPdf} title="Insert PDF document">
           <FileText size={16} />
         </Tombol>
       )}
@@ -336,7 +336,7 @@ export function EditorToolbar({
             .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
             .run()
         }
-        title="Sisipkan tabel"
+        title="Insert table"
       >
         <TableIcon size={16} />
       </Tombol>
@@ -345,20 +345,20 @@ export function EditorToolbar({
 
       <Tombol
         onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
-        title="Bersihkan format"
+        title="Clear formatting"
       >
         <Eraser size={16} />
       </Tombol>
       <Tombol
         onClick={() => editor.chain().focus().undo().run()}
-        title="Batalkan"
+        title="Undo"
         nonaktif={!editor.can().undo()}
       >
         <Undo size={16} />
       </Tombol>
       <Tombol
         onClick={() => editor.chain().focus().redo().run()}
-        title="Ulangi"
+        title="Redo"
         nonaktif={!editor.can().redo()}
       >
         <Redo size={16} />

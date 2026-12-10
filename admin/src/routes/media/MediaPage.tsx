@@ -194,15 +194,15 @@ export function MediaPage() {
       <main className={styles.workspace} aria-busy={isLoading}>
         <header className={styles.header}>
           <div className={styles.headerCopy}>
-            <p className={styles.eyebrow}><span className={styles.eyebrowMark} /> PUSTAKA BERSAMA <span className={styles.eyebrowDivider}>/</span> BPR GUNUNG RIZKI</p>
-            <h1>Aset media</h1>
+            <p className={styles.eyebrow}><span className={styles.eyebrowMark} /> SHARED LIBRARY <span className={styles.eyebrowDivider}>/</span> BPR GUNUNG RIZKI</p>
+            <h1>Media Library</h1>
             <p className={styles.headerDescription}>Temukan, unggah, dan rapikan gambar yang digunakan di konten.</p>
           </div>
           <div className={styles.assetCount} aria-live="polite">
             <span className={styles.assetCountIcon}><Images size={19} aria-hidden="true" /></span>
             <span className={styles.assetCountText}>
               <strong>{data ? data.meta.total : "—"}</strong>
-              <span>aset tersimpan</span>
+              <span>assets stored</span>
             </span>
           </div>
           <span className={styles.headerAccent} aria-hidden="true" />
@@ -213,7 +213,7 @@ export function MediaPage() {
             <div className={styles.uploadHeading}>
               <span className={styles.uploadIcon}><ImagePlus size={17} aria-hidden="true" /></span>
               <div>
-                <h2 id="upload-heading">Unggah aset baru</h2>
+                <h2 id="upload-heading">Upload assets</h2>
                 <p>Tambahkan gambar ke pustaka media.</p>
               </div>
             </div>
@@ -224,8 +224,8 @@ export function MediaPage() {
         <section className={styles.libraryPanel} aria-labelledby="library-heading">
           <div className={styles.libraryHeading}>
             <div>
-              <p className={styles.sectionKicker}>KONTEN MEDIA</p>
-              <h2 id="library-heading">Semua aset</h2>
+              <p className={styles.sectionKicker}>MEDIA</p>
+              <h2 id="library-heading">All assets</h2>
             </div>
             <span className={styles.libraryHint}>Pilih gambar untuk melihat detail dan penggunaannya</span>
           </div>
@@ -236,27 +236,27 @@ export function MediaPage() {
               <input
                 value={search}
                 onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                placeholder="Cari judul, nama berkas, alt, atau tag"
-                aria-label="Cari aset media"
+                placeholder="Search by title, filename, alt text, or tag"
+                aria-label="Search media assets"
                 disabled={isInlineEditing}
               />
               {search && !isInlineEditing && (
-                <button type="button" onClick={() => { setSearch(""); setPage(1); }} aria-label="Hapus pencarian" className={styles.clearSearch}>
+                <button type="button" onClick={() => { setSearch(""); setPage(1); }} aria-label="Clear search" className={styles.clearSearch}>
                   <X size={15} aria-hidden="true" />
                 </button>
               )}
             </div>
             <div className={styles.toolbarActions}>
               <span className={styles.resultCount} aria-live="polite">
-                {data ? <><strong>{data.meta.total}</strong> aset</> : "Memuat aset…"}
+                {data ? <><strong>{data.meta.total}</strong> assets</> : "Loading assets…"}
               </span>
-              <div className={styles.viewToggle} role="group" aria-label="Tampilan pustaka aset">
+              <div className={styles.viewToggle} role="group" aria-label="Asset library view">
                 <button
                   type="button"
                   onClick={() => setViewMode("grid")}
                   disabled={isInlineEditing}
                   aria-pressed={viewMode === "grid"}
-                  aria-label="Tampilan kisi"
+                  aria-label="Grid view"
                   className={viewMode === "grid" ? styles.viewButtonActive : styles.viewButton}
                 ><Grid2x2 size={16} aria-hidden="true" /></button>
                 <button
@@ -264,7 +264,7 @@ export function MediaPage() {
                   onClick={() => setViewMode("table")}
                   disabled={isInlineEditing}
                   aria-pressed={viewMode === "table"}
-                  aria-label="Tampilan tabel"
+                  aria-label="Table view"
                   className={viewMode === "table" ? styles.viewButtonActive : styles.viewButton}
                 ><Table2 size={16} aria-hidden="true" /></button>
               </div>
@@ -279,33 +279,33 @@ export function MediaPage() {
           )}
 
           {isLoading ? (
-            <div className={styles.mediaGrid} aria-label="Memuat aset media" aria-live="polite">
+            <div className={styles.mediaGrid} aria-label="Loading media assets" aria-live="polite">
               {Array.from({ length: 12 }, (_, index) => <div key={index} className={styles.skeletonCard} />)}
             </div>
           ) : isError ? (
             <div className={styles.errorState} role="alert">
               <div>
-                <h3>Aset belum dapat dimuat</h3>
+                <h3>Unable to load assets</h3>
                 <p>Periksa koneksi ke server, lalu coba muat ulang pustaka media.</p>
               </div>
-              <button type="button" onClick={() => void refetch()} className={styles.secondaryButton}>Coba lagi</button>
+              <button type="button" onClick={() => void refetch()} className={styles.secondaryButton}>Retry</button>
             </div>
           ) : visibleMedia.length === 0 ? (
             <div className={styles.emptyState}>
               <span className={styles.emptyIcon}><Images size={21} aria-hidden="true" /></span>
-              <h3>{search ? "Belum ada hasil yang cocok" : "Pustaka media masih kosong"}</h3>
+              <h3>{search ? "No matching results" : "Media library is empty"}</h3>
               <p>{search ? "Coba kata pencarian lain atau hapus pencarian untuk melihat semua aset." : "Unggah gambar di atas untuk mulai membangun pustaka media."}</p>
-              {search && <button type="button" onClick={() => { setSearch(""); setPage(1); }} className={styles.textButton}>Hapus pencarian</button>}
+              {search && <button type="button" onClick={() => { setSearch(""); setPage(1); }} className={styles.textButton}>Clear search</button>}
             </div>
           ) : viewMode === "grid" ? (
-            <div className={styles.mediaGrid} aria-label="Aset dalam pustaka">
+            <div className={styles.mediaGrid} aria-label="Assets in library">
               {visibleMedia.map((media) => (
                 <button
                   type="button"
                   key={media.id}
                   onClick={() => setSelectedMedia(media)}
                   className={styles.mediaCard}
-                  aria-label={`Buka informasi aset ${media.title || media.filename}`}
+                  aria-label={`Open asset details for ${media.title || media.filename}`}
                 >
                   <span className={styles.imageFrame}>
                     <img src={mediaUrl(media, "medium")} alt={media.alt ?? ""} className={styles.mediaImage} loading="lazy" decoding="async" />
@@ -329,14 +329,14 @@ export function MediaPage() {
               <table className={styles.mediaTable}>
                 <thead>
                   <tr>
-                    <th className={styles.assetColumn}>Aset</th>
-                    <th className={styles.filenameColumn}>Nama berkas</th>
-                    <th className={styles.altColumn}>Teks alternatif</th>
-                    <th className={styles.captionColumn}>Keterangan</th>
-                    <th className={styles.creditColumn}>Kredit / sumber</th>
-                    <th className={styles.tagColumn}>Tag</th>
-                    <th className={styles.dimensionColumn}>Dimensi</th>
-                    <th className={styles.sizeColumn}>Ukuran</th>
+                    <th className={styles.assetColumn}>Asset</th>
+                    <th className={styles.filenameColumn}>Filename</th>
+                    <th className={styles.altColumn}>Alt text</th>
+                    <th className={styles.captionColumn}>Caption</th>
+                    <th className={styles.creditColumn}>Credit / source</th>
+                    <th className={styles.tagColumn}>Tags</th>
+                    <th className={styles.dimensionColumn}>Dimensions</th>
+                    <th className={styles.sizeColumn}>Size</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -350,22 +350,22 @@ export function MediaPage() {
                             <img src={mediaUrl(media, "thumb")} alt="" loading="lazy" />
                             {isInlineEditing ? (
                               <div className={styles.tableAssetText}>
-                                {renderInlineField(media, "title", "Judul aset")}
-                                {changed && <span className={styles.unsavedLabel}>Belum disimpan</span>}
+                                {renderInlineField(media, "title", "Asset title")}
+                                {changed && <span className={styles.unsavedLabel}>Unsaved</span>}
                               </div>
                             ) : (
                               <button type="button" onClick={() => setSelectedMedia(media)} className={styles.tableAssetButton}>
                                 <span>{media.title || media.filename}</span>
-                                <small>{media.uploadedBy?.name ?? "Pustaka aset"}</small>
+                                <small>{media.uploadedBy?.name ?? "Asset library"}</small>
                               </button>
                             )}
                           </div>
                         </td>
                         <td className={styles.filenameCell} title={media.filename}>{media.filename}</td>
-                        <td>{isInlineEditing ? renderInlineField(media, "alt", "Teks alternatif", true) : <span className={styles.cellText}>{media.alt || <em>Belum diisi</em>}</span>}</td>
-                        <td>{isInlineEditing ? renderInlineField(media, "caption", "Keterangan", true) : <span className={styles.cellText}>{media.caption || <em>—</em>}</span>}</td>
-                        <td>{isInlineEditing ? renderInlineField(media, "credit", "Kredit atau sumber") : <span className={styles.cellText}>{media.credit || <em>—</em>}</span>}</td>
-                        <td>{isInlineEditing ? renderInlineField(media, "tags", "Tag aset") : <span className={styles.cellText}>{media.tags?.length ? media.tags.join(", ") : <em>—</em>}</span>}</td>
+                        <td>{isInlineEditing ? renderInlineField(media, "alt", "Alt text", true) : <span className={styles.cellText}>{media.alt || <em>Not set</em>}</span>}</td>
+                        <td>{isInlineEditing ? renderInlineField(media, "caption", "Caption", true) : <span className={styles.cellText}>{media.caption || <em>—</em>}</span>}</td>
+                        <td>{isInlineEditing ? renderInlineField(media, "credit", "Credit or source") : <span className={styles.cellText}>{media.credit || <em>—</em>}</span>}</td>
+                        <td>{isInlineEditing ? renderInlineField(media, "tags", "Asset tags") : <span className={styles.cellText}>{media.tags?.length ? media.tags.join(", ") : <em>—</em>}</span>}</td>
                         <td className={styles.numericCell}>{media.width && media.height ? `${media.width} × ${media.height}px` : "—"}</td>
                         <td className={styles.numericCell}>{formatBytes(media.size)}</td>
                       </tr>
@@ -380,34 +380,34 @@ export function MediaPage() {
             <footer className={styles.libraryFooter}>
               <span className={styles.pageSummary}>
                 {isInlineEditing
-                  ? `${dirtyRows.length} dari ${visibleMedia.length} aset berubah di halaman ini`
+                  ? `${dirtyRows.length} of ${visibleMedia.length} assets changed on this page`
                   : data.meta.total === 0
-                    ? "0 aset"
-                    : `${(page - 1) * 24 + 1}–${Math.min(page * 24, data.meta.total)} dari ${data.meta.total} aset`}
+                    ? "0 assets"
+                    : `${(page - 1) * 24 + 1}–${Math.min(page * 24, data.meta.total)} of ${data.meta.total} assets`}
               </span>
               <div className={styles.footerActions}>
                 {viewMode === "table" && (
                   isInlineEditing ? (
                     <>
                       <button type="button" onClick={cancelInlineEditing} disabled={isSavingInline} className={styles.secondaryButton}>
-                        <X size={15} aria-hidden="true" /> Batal
+                        <X size={15} aria-hidden="true" /> Cancel
                       </button>
                       <button type="button" onClick={saveInlineChanges} disabled={dirtyRows.length === 0 || isSavingInline} className={styles.primaryButton}>
                         {isSavingInline ? <LoaderCircle size={15} className={styles.spinner} /> : <Save size={15} aria-hidden="true" />}
-                        Simpan perubahan
+                        Save changes
                       </button>
                     </>
                   ) : (
                     <button type="button" onClick={startInlineEditing} disabled={visibleMedia.length === 0} className={styles.secondaryButton}>
-                      <Pencil size={15} aria-hidden="true" /> Edit semua baris
+                      <Pencil size={15} aria-hidden="true" /> Edit all rows
                     </button>
                   )
                 )}
                 {!isInlineEditing && data.meta.totalPages > 1 && (
-                  <div className={styles.pagination} aria-label="Navigasi halaman aset">
-                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Sebelumnya</button>
-                    <span>Halaman {page} dari {data.meta.totalPages}</span>
-                    <button type="button" disabled={page >= data.meta.totalPages} onClick={() => setPage((value) => Math.min(data.meta.totalPages, value + 1))}>Berikutnya</button>
+                  <div className={styles.pagination} aria-label="Asset pagination">
+                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button>
+                    <span>Page {page} of {data.meta.totalPages}</span>
+                    <button type="button" disabled={page >= data.meta.totalPages} onClick={() => setPage((value) => Math.min(data.meta.totalPages, value + 1))}>Next</button>
                   </div>
                 )}
               </div>

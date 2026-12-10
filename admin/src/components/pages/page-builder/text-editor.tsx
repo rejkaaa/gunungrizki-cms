@@ -77,7 +77,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
     >
       <TextFormatButton
         editor={editor}
-        title="Judul H1"
+        title="Heading 1"
         active={editor.isActive("heading", { level: 1 })}
         onClick={() =>
           editor
@@ -91,7 +91,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
       </TextFormatButton>
       <TextFormatButton
         editor={editor}
-        title="Judul H2"
+        title="Heading 2"
         active={editor.isActive("heading", { level: 2 })}
         onClick={() =>
           editor
@@ -105,7 +105,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
       </TextFormatButton>
       <TextFormatButton
         editor={editor}
-        title="Paragraf"
+        title="Paragraph"
         active={editor.isActive("paragraph")}
         onClick={() => editor.chain().focus().setNode("paragraph").run()}
       >
@@ -114,7 +114,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
       <span className="page-builder-text-format-divider" />
       <TextFormatButton
         editor={editor}
-        title="Tebal"
+        title="Bold"
         active={editor.isActive("bold")}
         onClick={() => editor.chain().focus().toggleMark("bold").run()}
       >
@@ -122,7 +122,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
       </TextFormatButton>
       <TextFormatButton
         editor={editor}
-        title="Miring"
+        title="Italic"
         active={editor.isActive("italic")}
         onClick={() => editor.chain().focus().toggleMark("italic").run()}
       >
@@ -130,7 +130,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
       </TextFormatButton>
       <TextFormatButton
         editor={editor}
-        title="Garis bawah"
+        title="Underline"
         active={editor.isActive("underline")}
         onClick={() => editor.chain().focus().toggleMark("underline").run()}
       >
@@ -138,7 +138,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
       </TextFormatButton>
       <TextFormatButton
         editor={editor}
-        title="Coret"
+        title="Strikethrough"
         active={editor.isActive("strike")}
         onClick={() => editor.chain().focus().toggleMark("strike").run()}
       >
@@ -147,7 +147,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
       <span className="page-builder-text-format-divider" />
       <TextFormatButton
         editor={editor}
-        title="Daftar bullet"
+        title="Bulleted list"
         active={editor.isActive("bulletList")}
         onClick={() =>
           editor.chain().focus().toggleList("bulletList", "listItem").run()
@@ -157,7 +157,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
       </TextFormatButton>
       <TextFormatButton
         editor={editor}
-        title="Daftar bernomor"
+        title="Numbered list"
         active={editor.isActive("orderedList")}
         onClick={() =>
           editor.chain().focus().toggleList("orderedList", "listItem").run()
@@ -213,7 +213,7 @@ function PageTextToolbar({ editor }: { editor: Editor }) {
                 type="button"
                 key={color.nilai}
                 title={color.nama}
-                aria-label={`Warna ${color.nama}`}
+                aria-label={`Color ${color.nama}`}
                 style={{ backgroundColor: color.nilai }}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {

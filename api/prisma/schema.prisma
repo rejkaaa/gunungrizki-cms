@@ -109,6 +109,7 @@ model Post {
   metaTitle       String?
   metaDescription String?
   ogImageId       String?
+  noindex         Boolean @default(false)
 
   deletedAt   DateTime?
   deletedById String?
@@ -158,6 +159,9 @@ model Media {
   inPostDraftGalleries PostWorkingDraftMedia[]
 
   featuredForPages    Page[]    @relation("PageFeaturedImage")
+  ogForPages          Page[]    @relation("PageOgImage")
+  ogForProductCategories ProductCategory[] @relation("ProductCategoryOgImage")
+  ogForSiteSettings   SiteSetting[] @relation("SiteSettingOgImage")
   featuredForProducts Product[] @relation("ProductImage")
   categoryImages      ProductCategory[] @relation("ProductCategoryImage")
   sliders             Slider[]  @relation("SliderImage")
@@ -187,6 +191,7 @@ model PostWorkingDraft {
   content        String   @default("") @db.Text
   metaTitle      String?
   metaDescription String?
+  noindex        Boolean  @default(false)
   scheduledAt    DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -254,6 +259,9 @@ model Page {
 
   metaTitle       String?
   metaDescription String?
+  noindex         Boolean @default(false)
+  ogImageId       String?
+  ogImage         Media?  @relation("PageOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
 
   deletedAt   DateTime?
   deletedById String?
@@ -274,6 +282,7 @@ model Page {
   author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([status, order, deletedAt])
+  @@index([ogImageId])
   @@map("pages")
 }
 
@@ -360,6 +369,26 @@ model Product {
   @@map("products")
 }
 
+model Redirect {
+  id        String   @id @default(uuid())
+  fromPath  String   @unique
+  toPath    String
+  auto      Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("redirects")
+}
+
+model SiteSetting {
+  id                 String   @id @default("default")
+  defaultOgImageId   String?
+  defaultOgImage     Media?   @relation("SiteSettingOgImage", fields: [defaultOgImageId], references: [id], onDelete: SetNull)
+  siteDescription    String?
+  updatedAt          DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
 model ProductCategory {
   id          String      @id @default(uuid())
   name        String      @unique
@@ -371,12 +400,17 @@ model ProductCategory {
   image       Media?      @relation("ProductCategoryImage", fields: [imageId], references: [id], onDelete: SetNull)
   imageFocalX Float       @default(50)
   imageFocalY Float       @default(50)
+  metaTitle       String?
+  metaDescription String?
+  ogImageId       String?
+  ogImage         Media?  @relation("ProductCategoryOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
   products Product[]
 
   @@index([imageId])
+  @@index([ogImageId])
   @@index([order, name])
   @@map("product_categories")
 }

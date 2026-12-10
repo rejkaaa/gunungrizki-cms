@@ -24,12 +24,12 @@ export function SessionsPage() {
   }, []);
 
   if (loading) {
-    return <p className="p-6">Memuat sesi...</p>;
+    return <p className="p-6">Loading sessions...</p>;
   }
 
   return (
     <section className="p-6">
-      <h1 className="text-2xl font-bold text-slate-800">Sesi Aktif</h1>
+      <h1 className="text-2xl font-bold text-slate-800">Active sessions</h1>
 
       <p className="mt-2 text-sm text-slate-500">
         Kelola perangkat yang sedang menggunakan akun Anda.
@@ -37,7 +37,7 @@ export function SessionsPage() {
 
       <div className="mt-6 space-y-3">
         {sessions.length === 0 ? (
-          <p className="text-slate-500">Tidak ada sesi aktif.</p>
+          <p className="text-slate-500">No active sessions.</p>
         ) : (
           sessions.map((session) => (
             <div
@@ -46,7 +46,7 @@ export function SessionsPage() {
             >
               <div>
                 <p className="font-medium text-slate-800">
-                  {session.userAgent ?? "Perangkat tidak diketahui"}
+                  {session.userAgent ?? "Unknown device"}
                 </p>
 
                 <p className="mt-1 text-sm text-slate-500">
@@ -54,7 +54,7 @@ export function SessionsPage() {
                 </p>
 
                 <p className="text-sm text-slate-500">
-                  Login: {new Date(session.createdAt).toLocaleString("id-ID")}
+                  Signed in: {new Date(session.createdAt).toLocaleString("id-ID")}
                 </p>
               </div>
 
@@ -63,7 +63,7 @@ export function SessionsPage() {
                 onClick={() => cabut(session.id)}
                 className="rounded-md border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
               >
-                Cabut
+                Revoke session
               </button>
             </div>
           ))

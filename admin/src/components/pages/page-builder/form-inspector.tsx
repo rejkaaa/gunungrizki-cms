@@ -274,16 +274,16 @@ function FieldRow({
             onChange={(event: ChangeEvent<HTMLInputElement>) => onPatch({ required: event.target.checked })}
           />
           <span className={styles.track} aria-hidden="true" />
-          <span>Wajib diisi</span>
+              <span>Required</span>
         </label>
         <button
           type="button"
           className={cx(styles.delete, confirming && styles.deleteConfirm)}
-          aria-label={confirming ? `Konfirmasi hapus kolom ${shown}` : `Hapus kolom ${shown}`}
+          aria-label={confirming ? `Confirm delete field ${shown}` : `Delete field ${shown}`}
           onClick={onDelete}
         >
           <Trash2 size={14} aria-hidden="true" />
-          <span>{confirming ? "Yakin hapus?" : "Hapus"}</span>
+          <span>{confirming ? "Confirm delete?" : "Delete"}</span>
         </button>
       </div>
     </li>
@@ -433,7 +433,7 @@ export function FormInspector({
   return (
     <div className={styles.root}>
       <header className={styles.intro}>
-        <h2>Formulir</h2>
+        <h2>Form</h2>
         <p>
           Pengunjung mengisi kolom di bawah, lalu data dikirim ke alamat tujuan yang Anda atur. Kiriman tidak
           disimpan di CMS ini.
@@ -443,14 +443,14 @@ export function FormInspector({
       {/* ---------------- Pengiriman ---------------- */}
       <section className={styles.group} aria-labelledby={`${uid}-h-send`}>
         <div className={styles.groupHead}>
-          <h3 id={`${uid}-h-send`}>Pengiriman</h3>
-          <span className={styles.method} title="Metode pengiriman tetap">
+          <h3 id={`${uid}-h-send`}>Submission</h3>
+          <span className={styles.method} title="Fixed submission method">
             POST
           </span>
         </div>
         <TextField
           id={`${uid}-url`}
-          label="Alamat tujuan"
+          label="Destination URL"
           value={actionUrl}
           max={LIMITS.actionUrl}
           inputMode="url"
@@ -508,7 +508,7 @@ export function FormInspector({
       {/* ---------------- Kolom ---------------- */}
       <section className={styles.group} aria-labelledby={`${uid}-h-fields`}>
         <div className={styles.groupHead}>
-          <h3 id={`${uid}-h-fields`}>Kolom formulir</h3>
+          <h3 id={`${uid}-h-fields`}>Form fields</h3>
           <span className={cx(styles.count, full && styles.countFull)}>
             {fields.length}/{MAX_FIELDS}
             <span className={styles.visuallyHidden}> kolom</span>
@@ -518,7 +518,7 @@ export function FormInspector({
 
         {fields.length === 0 ? (
           <div className={styles.empty}>
-            <strong>Belum ada kolom</strong>
+            <strong>No fields yet</strong>
             <p>Formulir tidak akan tampil di website publik sampai ada setidaknya satu kolom.</p>
           </div>
         ) : (
@@ -550,7 +550,7 @@ export function FormInspector({
 
         <div>
           <button type="button" className={styles.add} ref={addButton} disabled={full} onClick={addField}>
-            <Plus size={15} aria-hidden="true" /> Tambah kolom
+            <Plus size={15} aria-hidden="true" /> Add field
           </button>
           {full && <p className={styles.limit}>Batas {MAX_FIELDS} kolom tercapai. Hapus satu untuk menambah.</p>}
         </div>
@@ -559,14 +559,14 @@ export function FormInspector({
       {/* ---------------- Tombol kirim ---------------- */}
       <section className={styles.group} aria-labelledby={`${uid}-h-submit`}>
         <div className={styles.groupHead}>
-          <h3 id={`${uid}-h-submit`}>Tombol kirim</h3>
+          <h3 id={`${uid}-h-submit`}>Submit button</h3>
         </div>
         <TextField
           id={`${uid}-submit`}
-          label="Teks tombol"
+          label="Button label"
           value={str(props.submitLabel)}
           max={LIMITS.submitLabel}
-          placeholder="Kirim"
+          placeholder="Submit"
           onChange={(v) => onPropsChange({ submitLabel: v })}
         />
       </section>

@@ -63,7 +63,7 @@ function PanelHeader({
   title,
   detail,
   to,
-  linkLabel = "Lihat semua",
+  linkLabel = "View all",
 }: {
   id?: string;
   title: string;
@@ -89,17 +89,17 @@ function PanelHeader({
 
 function DashboardSkeleton({ isAdmin }: { isAdmin: boolean }) {
   return (
-    <main className={styles.dashboard} aria-busy="true" aria-label="Memuat beranda">
+    <main className={styles.dashboard} aria-busy="true" aria-label="Loading dashboard">
       <DashboardHeader isAdmin={isAdmin} />
 
       <div className={`${styles.recentGrid} ${!isAdmin ? styles.singleColumn : ""}`}>
         <section className={styles.panel}>
-          <PanelHeader id="loading-artikel-terakhir" title="Artikel terbaru" detail="Terakhir diperbarui" />
+          <PanelHeader id="loading-artikel-terakhir" title="Recent articles" detail="Terakhir diperbarui" />
           <SkeletonRows count={5} />
         </section>
         {isAdmin && (
           <section className={styles.panel}>
-            <PanelHeader id="loading-aktivitas-terakhir" title="Aktivitas admin" detail="Perubahan terbaru di CMS" />
+            <PanelHeader id="loading-aktivitas-terakhir" title="Admin activity" detail="Perubahan terbaru di CMS" />
             <SkeletonRows count={5} />
           </section>
         )}
@@ -109,7 +109,7 @@ function DashboardSkeleton({ isAdmin }: { isAdmin: boolean }) {
         <section className={styles.panel}>
           <PanelHeader
             id="loading-ringkasan-konten"
-            title="Ringkasan konten"
+            title="Content overview"
             detail="Jumlah konten yang sudah terbit dan draf artikel"
           />
           <div className={styles.metricsGrid}>
@@ -123,7 +123,7 @@ function DashboardSkeleton({ isAdmin }: { isAdmin: boolean }) {
         </section>
 
         <section className={styles.panel}>
-          <PanelHeader id="loading-aset-situs" title="Aset situs" detail="Media, dokumen, dan banner" />
+          <PanelHeader id="loading-aset-situs" title="Site assets" detail="Media, dokumen, dan banner" />
           <div className={styles.assetSkeletons}>
             {Array.from({ length: 3 }, (_, index) => (
               <div className={styles.assetSkeleton} key={index}>
@@ -158,7 +158,7 @@ function DashboardHeader({ isAdmin }: { isAdmin: boolean }) {
   return (
     <header className={styles.header}>
       <div className={styles.welcome}>
-        <h1>{firstName ? `Selamat datang, ${firstName}` : "Beranda"}</h1>
+        <h1>{firstName ? `Welcome, ${firstName}` : "Dashboard"}</h1>
         <p>Kelola konten dan lihat pembaruan situs dari satu tempat.</p>
         <span className={styles.roleLabel}>
           {isAdmin ? "Administrator" : "Editor"}
@@ -167,11 +167,11 @@ function DashboardHeader({ isAdmin }: { isAdmin: boolean }) {
       <div className={styles.headerActions}>
         <Link className={styles.secondaryAction} to="/halaman/baru">
           <Plus size={17} aria-hidden="true" />
-          Buat halaman
+          New page
         </Link>
         <Link className={styles.primaryAction} to="/artikel/baru">
           <Plus size={17} aria-hidden="true" />
-          Tulis artikel
+          New article
         </Link>
       </div>
     </header>
@@ -191,7 +191,7 @@ export function DashboardPage() {
         <DashboardHeader isAdmin={isAdmin} />
         <div className={styles.errorPanel} role="alert">
           <div>
-            <h2>Ringkasan belum dapat dimuat</h2>
+            <h2>Unable to load overview</h2>
             <p>{getApiErrorMessage(error)}</p>
           </div>
           <button
@@ -200,7 +200,7 @@ export function DashboardPage() {
             onClick={() => void refetch()}
           >
             <RotateCw size={16} aria-hidden="true" />
-            Coba lagi
+            Retry
           </button>
         </div>
       </main>
@@ -213,7 +213,7 @@ export function DashboardPage() {
         <DashboardHeader isAdmin={isAdmin} />
         <div className={styles.errorPanel} role="status">
           <div>
-            <h2>Ringkasan belum tersedia</h2>
+            <h2>Overview unavailable</h2>
             <p>Coba muat ulang data dashboard.</p>
           </div>
           <button
@@ -222,7 +222,7 @@ export function DashboardPage() {
             onClick={() => void refetch()}
           >
             <RotateCw size={16} aria-hidden="true" />
-            Muat ulang
+            Reload
           </button>
         </div>
       </main>
@@ -239,10 +239,10 @@ export function DashboardPage() {
         <section className={styles.panel} aria-labelledby="artikel-terakhir">
           <PanelHeader
             id="artikel-terakhir"
-            title="Artikel terbaru"
+            title="Recent articles"
             detail={`${artikelTerbaru.length} artikel terakhir diperbarui`}
             to="/artikel"
-            linkLabel="Semua artikel"
+            linkLabel="All articles"
           />
 
           {artikelTerbaru.length === 0 ? (
@@ -250,7 +250,7 @@ export function DashboardPage() {
               <p>Belum ada artikel. Mulai dengan membuat artikel pertama.</p>
               <Link className={styles.emptyAction} to="/artikel/baru">
                 <Plus size={15} aria-hidden="true" />
-                Tulis artikel
+                New article
               </Link>
             </div>
           ) : (
@@ -267,7 +267,7 @@ export function DashboardPage() {
                         post.status === "PUBLISHED" ? styles.published : styles.draft
                       }`}
                     >
-                      {post.status === "PUBLISHED" ? "Terbit" : "Draf"}
+                      {post.status === "PUBLISHED" ? "Published" : "Draft"}
                     </span>
                   </Link>
                 </li>
@@ -280,7 +280,7 @@ export function DashboardPage() {
           <section className={styles.panel} aria-labelledby="aktivitas-terakhir">
             <PanelHeader
               id="aktivitas-terakhir"
-              title="Aktivitas admin"
+              title="Admin activity"
               detail={`${Math.min(aktivitas.length, 5)} perubahan terbaru di CMS`}
               to="/aktivitas"
             />
@@ -313,30 +313,30 @@ export function DashboardPage() {
         <section className={styles.panel} aria-labelledby="ringkasan-konten">
           <PanelHeader
             id="ringkasan-konten"
-            title="Ringkasan konten"
+            title="Content overview"
             detail="Jumlah konten terbit dan draf artikel"
           />
           <div className={styles.metricsGrid}>
             <KartuAngka
-              label="Artikel terbit"
+              label="Published articles"
               angka={ringkasan.artikelTerbit}
               to="/artikel"
               tone="published"
             />
             <KartuAngka
-              label="Draf artikel"
+              label="Draft articles"
               angka={ringkasan.artikelDraf}
               to="/artikel"
               tone="draft"
             />
             <KartuAngka
-              label="Halaman terbit"
+              label="Published pages"
               angka={ringkasan.halaman}
               to="/halaman"
               tone="published"
             />
             <KartuAngka
-              label="Produk terbit"
+              label="Published products"
               angka={ringkasan.produk}
               to="/produk"
               tone="published"
@@ -345,11 +345,11 @@ export function DashboardPage() {
         </section>
 
         <section className={styles.panel} aria-labelledby="aset-situs">
-          <PanelHeader id="aset-situs" title="Aset situs" detail="Media, dokumen, dan banner" />
+          <PanelHeader id="aset-situs" title="Site assets" detail="Media, dokumen, dan banner" />
           <ul className={styles.assetList}>
-            <AssetLink label="Media tersimpan" count={ringkasan.media} to="/media" />
-            <AssetLink label="Dokumen terbit" count={ringkasan.dokumen} to="/laporan" />
-            <AssetLink label="Banner aktif" count={ringkasan.sliderAktif} to="/slider" />
+            <AssetLink label="Saved media" count={ringkasan.media} to="/media" />
+            <AssetLink label="Published documents" count={ringkasan.dokumen} to="/laporan" />
+            <AssetLink label="Active banners" count={ringkasan.sliderAktif} to="/slider" />
           </ul>
         </section>
       </div>

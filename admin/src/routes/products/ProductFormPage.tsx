@@ -342,7 +342,7 @@ export function ProductFormPage() {
       <main className={s.page} data-ui="product-form">
         <div className={s.statePage} role="status" aria-live="polite">
           <LoaderCircle className={s.loadingIcon} size={20} aria-hidden="true" />
-          <span>Memuat data produk...</span>
+          <span>Loading product...</span>
         </div>
       </main>
     );
@@ -352,16 +352,16 @@ export function ProductFormPage() {
     return (
       <main className={s.page} data-ui="product-form">
         <div className={s.statePage} role="alert">
-          <h1>Produk belum dapat dimuat</h1>
+          <h1>Unable to load product</h1>
           <p>{getApiErrorMessage(error)}</p>
           <div className={s.stateActions}>
             <button className={s.secondaryButton} type="button" onClick={kembali}>
               <ArrowLeft size={15} aria-hidden="true" />
-              Kembali ke daftar
+              Back to products
             </button>
             <button className={s.secondaryButton} type="button" onClick={() => void refetch()}>
               <RotateCcw size={15} aria-hidden="true" />
-              Coba lagi
+              Retry
             </button>
           </div>
         </div>
@@ -373,26 +373,26 @@ export function ProductFormPage() {
     <main className={s.page} data-ui="product-form">
       <header className={s.topbar}>
         <div className={s.topbarLead}>
-          <button className={s.backButton} type="button" onClick={kembali} aria-label="Kembali ke daftar produk">
+          <button className={s.backButton} type="button" onClick={kembali} aria-label="Back to products">
             <ArrowLeft size={16} aria-hidden="true" />
           </button>
           <div className={s.topbarCopy}>
-            <span className={s.topbarEyebrow}>Produk</span>
-            <span className={s.topbarName}>{name || (isEdit ? "Produk tanpa nama" : "Produk baru")}</span>
+            <span className={s.topbarEyebrow}>Products</span>
+            <span className={s.topbarName}>{name || (isEdit ? "Untitled product" : "New product")}</span>
           </div>
           <span className={`${s.statusBadge} ${status === "PUBLISHED" ? s.statusPublished : s.statusDraft}`}>
             <span className={s.statusDot} aria-hidden="true" />
-            {status === "PUBLISHED" ? "Terbit" : "Draf"}
+            {status === "PUBLISHED" ? "Published" : "Draft"}
           </span>
         </div>
         <div className={s.topbarActions}>
           <span className={s.autosaveState} role="status" aria-live="polite">
             <span className={`${s.savedDot} ${adaPerubahan && !terakhirSimpan ? s.pendingDot : ""}`} aria-hidden="true" />
             {terakhirSimpan
-              ? `Tersimpan otomatis ${terakhirSimpan.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
+              ? `Saved ${terakhirSimpan.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`
               : adaPerubahan
-                ? "Menunggu simpan otomatis"
-                : "Semua perubahan tersimpan"}
+                ? "Waiting to save"
+                : "All changes saved"}
           </span>
           <button
             type="button"
@@ -401,7 +401,7 @@ export function ProductFormPage() {
             className={s.secondaryButton}
           >
             <Save size={15} aria-hidden="true" />
-            Simpan draf
+            Save draft
           </button>
           <button
             type="button"
@@ -410,7 +410,7 @@ export function ProductFormPage() {
             className={s.publishButton}
           >
             {saving ? <LoaderCircle className={s.loadingIcon} size={15} aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
-            {saving ? "Menyimpan..." : "Terbitkan"}
+            {saving ? "Saving..." : "Publish"}
           </button>
         </div>
       </header>
@@ -418,7 +418,7 @@ export function ProductFormPage() {
       <div className={s.content}>
         <header className={s.pageIntro}>
           <div>
-            <h1 className={s.title}>{isEdit ? "Ubah produk" : "Tambah produk"}</h1>
+            <h1 className={s.title}>{isEdit ? "Edit product" : "Add product"}</h1>
             <p className={s.subtitle}>
               {isEdit
                 ? `Perbarui informasi${name ? ` untuk ${name}` : ""} yang tampil di website.`
@@ -431,9 +431,9 @@ export function ProductFormPage() {
         <div className={s.layout}>
           <div className={s.mainColumn}>
             {tawaranDraft && (
-              <section className={s.restoreNotice} aria-label="Draf tersedia">
+            <section className={s.restoreNotice} aria-label="Draft available">
                 <div>
-                  <h2>Ada perubahan tersimpan otomatis</h2>
+                  <h2>Autosaved changes found</h2>
                   <p>Pulihkan draf untuk melanjutkan perubahan terakhir.</p>
                 </div>
                 <div className={s.noticeActions}>
@@ -445,7 +445,7 @@ export function ProductFormPage() {
                       setTawaranDraft(null);
                     }}
                   >
-                    Abaikan
+                    Discard
                   </button>
                   <button
                     type="button"
@@ -453,7 +453,7 @@ export function ProductFormPage() {
                     onClick={pulihkanDraft}
                     disabled={categoriesLoading || !categories?.length}
                   >
-                    Pulihkan draf
+                    Restore draft
                   </button>
                 </div>
               </section>
@@ -462,12 +462,12 @@ export function ProductFormPage() {
             <section className={s.panel} aria-labelledby="product-basics-heading">
               <header className={s.panelHeader}>
                 <div>
-                  <h2 id="product-basics-heading" className={s.panelTitle}>Informasi dasar</h2>
+                  <h2 id="product-basics-heading" className={s.panelTitle}>Basics</h2>
                   <p className={s.panelDescription}>Nama dan ringkasan yang dikenali calon nasabah.</p>
                 </div>
               </header>
               <div className={s.panelBody}>
-                <Field id="product-name" label="Nama produk">
+                <Field id="product-name" label="Product name">
                   <input
                     id="product-name"
                     className={s.input}
@@ -478,7 +478,7 @@ export function ProductFormPage() {
                   />
                 </Field>
 
-                <Field id="product-slug" label="Alamat halaman" hint="Bagian setelah /produk/ dapat disesuaikan.">
+                <Field id="product-slug" label="Page URL" hint="Bagian setelah /produk/ dapat disesuaikan.">
                   <div className={s.slugField}>
                     <span>/produk/</span>
                     <input
@@ -492,7 +492,7 @@ export function ProductFormPage() {
                   </div>
                 </Field>
 
-                <Field id="product-summary" label="Ringkasan" hint="Tampil pada daftar dan bagian ringkasan produk.">
+                <Field id="product-summary" label="Summary" hint="Tampil pada daftar dan bagian ringkasan produk.">
                   <textarea
                     id="product-summary"
                     className={s.textarea}
@@ -513,7 +513,7 @@ export function ProductFormPage() {
             <section className={s.panel} aria-labelledby="product-data-heading">
               <header className={s.panelHeader}>
                 <div>
-                  <h2 id="product-data-heading" className={s.panelTitle}>Informasi produk</h2>
+                  <h2 id="product-data-heading" className={s.panelTitle}>Product details</h2>
                   <p className={s.panelDescription}>
                     Data terstruktur ini digunakan pada tabel informasi dan perbandingan di website.
                   </p>
@@ -521,7 +521,7 @@ export function ProductFormPage() {
               </header>
               <div className={s.panelBody}>
                 <div className={s.fieldGrid}>
-                  <Field id="interest-rate" label="Suku bunga (%)">
+                  <Field id="interest-rate" label="Interest rate (%)">
                     <input
                       id="interest-rate"
                       className={s.input}
@@ -532,7 +532,7 @@ export function ProductFormPage() {
                     />
                   </Field>
 
-                  <Field id="interest-note" label="Keterangan bunga">
+                  <Field id="interest-note" label="Interest note">
                     <input
                       id="interest-note"
                       className={s.input}
@@ -542,7 +542,7 @@ export function ProductFormPage() {
                     />
                   </Field>
 
-                  <Field id="minimum-amount" label="Setoran minimum">
+                  <Field id="minimum-amount" label="Minimum deposit">
                     <div className={s.amountField}>
                       <span>Rp</span>
                       <input
@@ -555,7 +555,7 @@ export function ProductFormPage() {
                     </div>
                   </Field>
 
-                  <Field id="admin-fee" label="Biaya admin">
+                  <Field id="admin-fee" label="Admin fee">
                     <div className={s.amountField}>
                       <span>Rp</span>
                       <input
@@ -568,7 +568,7 @@ export function ProductFormPage() {
                     </div>
                   </Field>
 
-                  <Field id="tenor-min" label="Tenor minimum (bulan)">
+                  <Field id="tenor-min" label="Minimum term (months)">
                     <input
                       id="tenor-min"
                       className={s.input}
@@ -580,7 +580,7 @@ export function ProductFormPage() {
                     />
                   </Field>
 
-                  <Field id="tenor-max" label="Tenor maksimum (bulan)">
+                  <Field id="tenor-max" label="Maximum term (months)">
                     <input
                       id="tenor-max"
                       className={s.input}
@@ -594,8 +594,8 @@ export function ProductFormPage() {
                 </div>
 
                 <div className={s.listGrid}>
-                  <DaftarTerurut label="Syarat" items={requirements} onChange={setRequirements} />
-                  <DaftarTerurut label="Keunggulan" items={benefits} onChange={setBenefits} />
+                  <DaftarTerurut label="Requirements" items={requirements} onChange={setRequirements} />
+                  <DaftarTerurut label="Benefits" items={benefits} onChange={setBenefits} />
                 </div>
               </div>
             </section>
@@ -618,7 +618,7 @@ export function ProductFormPage() {
             <section className={s.panel} aria-labelledby="product-description-heading">
               <header className={s.panelHeader}>
                 <div>
-                  <h2 id="product-description-heading" className={s.panelTitle}>Keterangan tambahan (opsional)</h2>
+                  <h2 id="product-description-heading" className={s.panelTitle}>Additional content (optional)</h2>
                   <p className={s.panelDescription}>
                     Penjelasan panjang yang tampil sebagai bagian &quot;Keterangan&quot; di halaman produk. Boleh dikosongkan.
                   </p>
@@ -630,16 +630,16 @@ export function ProductFormPage() {
             </section>
           </div>
 
-          <aside className={s.sideColumn} aria-label="Pengaturan produk">
+          <aside className={s.sideColumn} aria-label="Product settings">
             <section className={s.panel} aria-labelledby="product-placement-heading">
               <header className={s.panelHeader}>
                 <div>
-                  <h2 id="product-placement-heading" className={s.panelTitle}>Penempatan</h2>
+                  <h2 id="product-placement-heading" className={s.panelTitle}>Placement</h2>
                   <p className={s.panelDescription}>Atur kategori dan posisi produk.</p>
                 </div>
               </header>
               <div className={s.panelBody}>
-                <Field id="product-category" label="Kategori produk">
+                <Field id="product-category" label="Product category">
                   <SelectControl
                     id="product-category"
                     className={s.select}
@@ -648,13 +648,13 @@ export function ProductFormPage() {
                     disabled={categoriesLoading || categoriesError || !categories?.length}
                     onChange={(event) => setCategoryId(event.target.value)}
                   >
-                    {!categoryIdForForm && <option value="">Pilih kategori</option>}
+                    {!categoryIdForForm && <option value="">Select a category</option>}
                     {(categories ?? []).map((category) => (
                       <option key={category.id} value={category.id}>{category.name}</option>
                     ))}
                   </SelectControl>
                 </Field>
-                {categoriesLoading && <p className={s.panelDescription}>Memuat kategori produk...</p>}
+                {categoriesLoading && <p className={s.panelDescription}>Loading product categories...</p>}
                 {categoriesError && (
                   <p className={s.panelDescription} role="alert">
                     Kategori tidak dapat dimuat. Muat ulang halaman atau coba lagi.
@@ -665,7 +665,7 @@ export function ProductFormPage() {
                     Buat kategori terlebih dahulu di tab Kategori pada daftar produk.
                   </p>
                 )}
-                <Field id="product-order" label="Urutan tampil" hint="Angka kecil tampil lebih dulu dalam kategori.">
+                <Field id="product-order" label="Display order" hint="Angka kecil tampil lebih dulu dalam kategori.">
                   <input
                     id="product-order"
                     className={s.input}
@@ -681,7 +681,7 @@ export function ProductFormPage() {
             <section className={`${s.panel} ${s.imagePanel}`} aria-labelledby="product-image-heading">
               <header className={s.panelHeader}>
                 <div>
-                  <h2 id="product-image-heading" className={s.panelTitle}>Gambar utama</h2>
+                  <h2 id="product-image-heading" className={s.panelTitle}>Featured image</h2>
                   <p className={s.panelDescription}>Gambar ini mewakili produk di halaman publik.</p>
                 </div>
               </header>
@@ -754,13 +754,13 @@ function DaftarTerurut({
           className={s.addButton}
         >
           <Plus size={15} aria-hidden="true" />
-          Tambah
+          Add item
         </button>
       </div>
 
       <div className={s.listItems}>
         {items.length === 0 && (
-          <p className={s.listEmpty}>Belum ada {label.toLowerCase()}.</p>
+          <p className={s.listEmpty}>No {label.toLowerCase()} yet.</p>
         )}
 
         {items.map((item, index) => (
@@ -778,8 +778,8 @@ function DaftarTerurut({
               onClick={() => geser(index, -1)}
               disabled={index === 0}
               className={s.reorderButton}
-              title="Naikkan urutan"
-              aria-label={`Naikkan ${label.toLowerCase()} ${index + 1}`}
+              title="Move up"
+              aria-label={`Move ${label.toLowerCase()} ${index + 1} up`}
             >
               <ChevronUp size={16} />
             </button>
@@ -788,8 +788,8 @@ function DaftarTerurut({
               onClick={() => geser(index, 1)}
               disabled={index === items.length - 1}
               className={s.reorderButton}
-              title="Turunkan urutan"
-              aria-label={`Turunkan ${label.toLowerCase()} ${index + 1}`}
+              title="Move down"
+              aria-label={`Move ${label.toLowerCase()} ${index + 1} down`}
             >
               <ChevronDown size={16} />
             </button>
@@ -797,8 +797,8 @@ function DaftarTerurut({
               type="button"
               onClick={() => onChange(items.filter((_, i) => i !== index))}
               className={`${s.reorderButton} ${s.removeButton}`}
-              title={`Hapus ${label.toLowerCase()}`}
-              aria-label={`Hapus ${label.toLowerCase()} ${index + 1}`}
+              title={`Remove ${label.toLowerCase()}`}
+              aria-label={`Remove ${label.toLowerCase()} ${index + 1}`}
             >
               <Trash2 size={15} />
             </button>

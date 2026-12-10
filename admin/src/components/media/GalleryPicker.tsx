@@ -48,7 +48,7 @@ export function GalleryPicker({ value, onChange }: Props) {
                 onClick={() => geser(i, -1)}
                 disabled={i === 0}
                 className="grid h-7 w-7 shrink-0 place-items-center rounded p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
-                aria-label="Naikkan urutan"
+                aria-label={`Move ${media.title || media.filename} up`}
               >
                 <ChevronLeft size={14} className="rotate-90" />
               </button>
@@ -57,7 +57,7 @@ export function GalleryPicker({ value, onChange }: Props) {
                 onClick={() => geser(i, 1)}
                 disabled={i === value.length - 1}
                 className="grid h-7 w-7 shrink-0 place-items-center rounded p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
-                aria-label="Turunkan urutan"
+                aria-label={`Move ${media.title || media.filename} down`}
               >
                 <ChevronRight size={14} className="rotate-90" />
               </button>
@@ -65,7 +65,7 @@ export function GalleryPicker({ value, onChange }: Props) {
                 type="button"
                 onClick={() => onChange(value.filter((m) => m.id !== media.id))}
                 className="grid h-7 w-7 shrink-0 place-items-center rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                aria-label="Hapus dari galeri"
+                aria-label={`Remove ${media.title || media.filename} from gallery`}
               >
                 <X size={14} />
               </button>
@@ -80,7 +80,7 @@ export function GalleryPicker({ value, onChange }: Props) {
         className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 py-3 text-sm text-slate-500 hover:border-brand-500 hover:text-brand-600"
       >
         <ImagePlus size={16} />
-        {value.length > 0 ? "Tambah foto" : "Pilih foto"}
+        {value.length > 0 ? "Add photos" : "Choose photos"}
       </button>
 
       {buka && (

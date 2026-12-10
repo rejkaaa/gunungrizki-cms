@@ -14,6 +14,8 @@ import {
   useUpdateProductCategory,
   type ProductCategory,
 } from "@/features/products/useProductCategories";
+import { SeoChecker } from "@/components/seo/SeoChecker";
+import { SeoPreview } from "@/components/seo/SeoPreview";
 import s from "./ProductCategoryManagementPanel.module.css";
 
 function CategoryImageField({
@@ -43,7 +45,7 @@ function CategoryImageField({
           mode="category"
         />
       ) : (
-        <p className={s.fallbackNote}>Tanpa gambar, homepage memakai ilustrasi kontur.</p>
+        <p className={s.fallbackNote}>The homepage uses contour art when no image is selected.</p>
       )}
     </div>
   );
@@ -59,6 +61,9 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
   const [image, setImage] = useState<Media | null>(category.image ?? null);
   const [imageFocalX, setImageFocalX] = useState(category.imageFocalX ?? 50);
   const [imageFocalY, setImageFocalY] = useState(category.imageFocalY ?? 50);
+  const [metaTitle, setMetaTitle] = useState(category.metaTitle ?? "");
+  const [metaDescription, setMetaDescription] = useState(category.metaDescription ?? "");
+  const [ogImage, setOgImage] = useState<Media | null>(category.ogImage ?? null);
   const productsCount = category._count?.products ?? 0;
 
   function cancelEdit() {
@@ -67,6 +72,9 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
     setImage(category.image ?? null);
     setImageFocalX(category.imageFocalX ?? 50);
     setImageFocalY(category.imageFocalY ?? 50);
+    setMetaTitle(category.metaTitle ?? "");
+    setMetaDescription(category.metaDescription ?? "");
+    setOgImage(category.ogImage ?? null);
     setEditing(false);
   }
 
@@ -88,6 +96,9 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
         imageId: image?.id ?? null,
         imageFocalX,
         imageFocalY,
+        metaTitle: metaTitle.trim(),
+        metaDescription: metaDescription.trim(),
+        ogImageId: ogImage?.id ?? null,
       });
       toast.success("Kategori produk diperbarui");
       setEditing(false);
@@ -115,6 +126,7 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
   }
 
   return (
+    <>
     <tr>
       <td className={s.categoryCell}>
         {editing ? (
@@ -144,7 +156,7 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
             placeholder="Deskripsi singkat (opsional)"
           />
         ) : (
-          category.description || <span className={s.muted}>Belum ada deskripsi</span>
+          category.description || <span className={s.muted}>No description</span>
         )}
       </td>
       <td className={s.imageCell}>
@@ -165,12 +177,12 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
             <span>{category.image.title || category.image.filename}</span>
           </div>
         ) : (
-          <span className={s.defaultImage}>Ilustrasi kontur</span>
+          <span className={s.defaultImage}>Contour art</span>
         )}
       </td>
       <td className={s.countCell}>
         <span className={s.productCount}>{productsCount}</span>
-        <span className={s.countLabel}>produk terkait</span>
+        <span className={s.countLabel}>related products</span>
       </td>
       <td className={s.actionsCell}>
         {editing ? (
@@ -180,8 +192,8 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
               className={s.actionButton}
               onClick={() => void saveEdit()}
               disabled={updateCategory.isPending || !name.trim()}
-              aria-label={`Simpan kategori ${category.name}`}
-              title="Simpan perubahan"
+              aria-label={`Save category ${category.name}`}
+              title="Save changes"
             >
               <Check size={16} aria-hidden="true" />
             </button>
@@ -189,8 +201,8 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
               type="button"
               className={s.actionButton}
               onClick={cancelEdit}
-              aria-label="Batalkan perubahan"
-              title="Batal"
+              aria-label="Discard changes"
+              title="Cancel"
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -201,8 +213,8 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
               type="button"
               className={s.actionButton}
               onClick={() => setEditing(true)}
-              aria-label={`Ubah kategori ${category.name}`}
-              title="Ubah kategori"
+              aria-label={`Edit category ${category.name}`}
+              title="Edit category"
             >
               <Pencil size={15} aria-hidden="true" />
             </button>
@@ -213,13 +225,13 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
               disabled={productsCount > 0 || deleteCategory.isPending}
               aria-label={
                 productsCount > 0
-                  ? `Pindahkan ${productsCount} produk dari ${category.name} sebelum kategori dapat dihapus`
-                  : `Hapus kategori ${category.name}`
+                  ? `Move ${productsCount} products out of ${category.name} before deleting this category`
+                  : `Delete category ${category.name}`
               }
               title={
                 productsCount > 0
-                  ? `Pindahkan ${productsCount} produk terkait sebelum menghapus kategori`
-                  : "Hapus kategori"
+                  ? `Move ${productsCount} related products before deleting this category`
+                  : "Delete category"
               }
             >
               <Trash2 size={15} aria-hidden="true" />
@@ -228,6 +240,56 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
         )}
       </td>
     </tr>
+    {editing && (
+      <tr>
+        <td colSpan={5}>
+          <div style={{ display: "grid", gap: 10, maxWidth: 640, padding: "4px 0 12px" }}>
+            <strong>SEO kategori “{category.name}”</strong>
+            <label style={{ display: "grid", gap: 4 }}>
+              Judul Google ({metaTitle.length}/70)
+              <input
+                className={s.input}
+                value={metaTitle}
+                maxLength={70}
+                placeholder={name || "Mengikuti nama kategori"}
+                onChange={(event) => setMetaTitle(event.target.value)}
+              />
+            </label>
+            <label style={{ display: "grid", gap: 4 }}>
+              Deskripsi Google ({metaDescription.length}/160)
+              <textarea
+                className={s.input}
+                rows={3}
+                value={metaDescription}
+                maxLength={160}
+                placeholder={description || "Mengikuti deskripsi kategori"}
+                onChange={(event) => setMetaDescription(event.target.value)}
+              />
+            </label>
+            <SeoPreview
+              breadcrumb={`gunungrizki.co.id › produk › ${category.slug}`}
+              title={metaTitle || name || "Nama kategori"}
+              description={metaDescription || description || "Deskripsi kategori"}
+              image={ogImage ?? image}
+            />
+            <div>
+              <span style={{ display: "block", marginBottom: 6 }}>Gambar media sosial</span>
+              <FeaturedImagePicker value={ogImage} onChange={setOgImage} />
+              <small>Kosong = memakai gambar kategori.</small>
+            </div>
+            <SeoChecker
+              title={name}
+              metaTitle={metaTitle}
+              metaDescription={metaDescription}
+              excerpt={description}
+              featuredImage={image}
+              ogImage={ogImage}
+            />
+          </div>
+        </td>
+      </tr>
+    )}
+    </>
   );
 }
 
@@ -275,13 +337,13 @@ export function ProductCategoryManagementPanel() {
     <section className={s.panel} aria-labelledby="product-categories-heading">
       <header className={s.header}>
         <div>
-          <h2 id="product-categories-heading" className={s.title}>Kategori produk</h2>
+              <h2 id="product-categories-heading" className={s.title}>Product categories</h2>
           <p className={s.subtitle}>
             Kategori menentukan halaman publik dan tempat produk ditampilkan.
           </p>
         </div>
         <span className={s.total}>
-          {categories ? `${categories.length} kategori` : "Kategori"}
+          {categories ? `${categories.length} categories` : "Categories"}
         </span>
       </header>
 
@@ -293,7 +355,7 @@ export function ProductCategoryManagementPanel() {
         }}
       >
         <label className={s.field}>
-          <span>Nama kategori</span>
+          <span>Category name</span>
           <input
             className={s.input}
             value={name}
@@ -304,7 +366,7 @@ export function ProductCategoryManagementPanel() {
           />
         </label>
         <label className={s.field}>
-          <span>Deskripsi <span className={s.optional}>(opsional)</span></span>
+          <span>Description <span className={s.optional}>(optional)</span></span>
           <input
             className={s.input}
             value={description}
@@ -314,7 +376,7 @@ export function ProductCategoryManagementPanel() {
           />
         </label>
         <div className={s.field}>
-          <span>Gambar kartu homepage <span className={s.optional}>(opsional)</span></span>
+          <span>Homepage card image <span className={s.optional}>(optional)</span></span>
           <CategoryImageField
             value={image}
             onChange={changeNewImage}
@@ -328,7 +390,7 @@ export function ProductCategoryManagementPanel() {
         </div>
         <button className={s.addButton} type="submit" disabled={createCategory.isPending || !name.trim()}>
           <Plus size={16} aria-hidden="true" />
-          {createCategory.isPending ? "Menyimpan..." : "Tambah kategori"}
+            {createCategory.isPending ? "Saving..." : "Add category"}
         </button>
         <p className={s.formHint}>
           Alamat dibuat dari nama kategori. Mengubah nama nanti juga mengubah alamat halamannya.
@@ -336,13 +398,13 @@ export function ProductCategoryManagementPanel() {
       </form>
 
       {isLoading ? (
-        <div className={s.loading} role="status">Memuat kategori produk...</div>
+        <div className={s.loading} role="status">Loading product categories...</div>
       ) : isError ? (
         <div className={s.state} role="alert">
           <p>{getApiErrorMessage(error)}</p>
           <button className={s.retryButton} type="button" onClick={() => void refetch()}>
             <RotateCcw size={14} aria-hidden="true" />
-            Coba lagi
+            Retry
           </button>
         </div>
       ) : categories?.length ? (
@@ -350,11 +412,11 @@ export function ProductCategoryManagementPanel() {
           <table className={s.table}>
             <thead>
               <tr>
-                <th scope="col">Kategori</th>
-                <th scope="col">Deskripsi</th>
-                <th scope="col">Gambar homepage</th>
-                <th scope="col">Produk</th>
-                <th scope="col"><span className="sr-only">Aksi</span></th>
+                <th scope="col">Category</th>
+                <th scope="col">Description</th>
+                <th scope="col">Homepage image</th>
+                <th scope="col">Products</th>
+                <th scope="col"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -365,7 +427,7 @@ export function ProductCategoryManagementPanel() {
       ) : (
         <div className={s.empty}>
           <span className={s.emptyMark} aria-hidden="true"><ExternalLink size={18} /></span>
-          <p>Belum ada kategori. Tambahkan kategori agar produk bisa ditampilkan di website.</p>
+          <p>No categories yet. Add a category to organize products on the website.</p>
         </div>
       )}
     </section>

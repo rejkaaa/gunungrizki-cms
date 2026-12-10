@@ -1,0 +1,152 @@
+import { useState, type FormEvent } from "react";
+import { LoaderCircle, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { getApiErrorMessage } from "@/lib/api";
+import {
+  useCreateRedirect,
+  useDeleteRedirect,
+  useRedirects,
+} from "@/features/redirects/useRedirects";
+import base from "./SiteSettingsPage.module.css";
+import s from "./RedirectsPage.module.css";
+
+const DATE = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
+
+export function RedirectsPage() {
+  const { data, isLoading, isError, error, refetch } = useRedirects();
+  const create = useCreateRedirect();
+  const remove = useDeleteRedirect();
+  const [fromPath, setFromPath] = useState("");
+  const [toPath, setToPath] = useState("");
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    try {
+      await create.mutateAsync({ fromPath: fromPath.trim(), toPath: toPath.trim() });
+      setFromPath("");
+      setToPath("");
+      toast.success("Pengalihan ditambahkan");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
+  }
+
+  async function hapus(id: string) {
+    try {
+      await remove.mutateAsync(id);
+      toast.success("Pengalihan dihapus");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
+  }
+
+  return (
+    <div className={base.page}>
+      <div className={base.workspace}>
+        <header>
+          <h1 className={base.heading}>Pengalihan alamat (redirect)</h1>
+          <p className={base.summary}>
+            Pengunjung dan Google yang membuka alamat lama otomatis dibawa ke alamat baru
+            (pengalihan permanen). Pengalihan dibuat otomatis saat alamat (slug) artikel
+            atau halaman yang sudah terbit diubah. Kamu juga bisa menambahkannya sendiri,
+            misalnya untuk alamat lama dari WordPress.
+          </p>
+        </header>
+
+        <section className={base.panel} aria-label="Tambah pengalihan">
+          <div className={base.panelHeader}>
+            <h2 className={base.panelTitle}>Tambah pengalihan manual</h2>
+          </div>
+          <form className={`${base.panelBody} ${s.form}`} onSubmit={(event) => void submit(event)}>
+            <label className={s.field}>
+              Dari alamat lama
+              <input
+                className={s.input}
+                value={fromPath}
+                onChange={(event) => setFromPath(event.target.value)}
+                placeholder="/artikel/judul-lama"
+                required
+              />
+            </label>
+            <label className={s.field}>
+              Ke alamat baru
+              <input
+                className={s.input}
+                value={toPath}
+                onChange={(event) => setToPath(event.target.value)}
+                placeholder="/artikel/judul-baru"
+                required
+              />
+            </label>
+            <button type="submit" className={base.save} disabled={create.isPending}>
+              {create.isPending ? <LoaderCircle size={14} className="animate-spin" /> : <Plus size={14} />}
+              Tambah
+            </button>
+          </form>
+          <p className={base.helper} style={{ padding: "0 16px 14px" }}>
+            Tulis alamat di dalam situs saja, diawali “/”, tanpa nama domain.
+          </p>
+        </section>
+
+        <section className={base.panel} aria-label="Daftar pengalihan">
+          <div className={base.panelHeader}>
+            <h2 className={base.panelTitle}>Daftar pengalihan {data ? `(${data.length})` : ""}</h2>
+          </div>
+          {isLoading ? (
+            <p className={s.empty}>
+              <LoaderCircle size={14} className="animate-spin" /> Memuat…
+            </p>
+          ) : isError ? (
+            <div className={s.empty} role="alert">
+              {getApiErrorMessage(error)}{" "}
+              <button type="button" className={s.remove} onClick={() => void refetch()}>
+                Coba lagi
+              </button>
+            </div>
+          ) : !data?.length ? (
+            <p className={s.empty}>Belum ada pengalihan.</p>
+          ) : (
+            <div className={s.scroll}>
+              <table className={s.table}>
+                <thead>
+                  <tr>
+                    <th>Dari</th>
+                    <th>Ke</th>
+                    <th>Dibuat</th>
+                    <th>
+                      <span className="sr-only">Tindakan</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.map((row) => (
+                    <tr key={row.id}>
+                      <td>{row.fromPath}</td>
+                      <td>{row.toPath}</td>
+                      <td>
+                        <span className={`${s.badge} ${row.auto ? s.badgeAuto : ""}`}>
+                          {row.auto ? "Otomatis" : "Manual"}
+                        </span>{" "}
+                        {DATE.format(new Date(row.createdAt))}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={s.remove}
+                          onClick={() => void hapus(row.id)}
+                          disabled={remove.isPending}
+                        >
+                          Hapus
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

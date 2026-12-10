@@ -14,6 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
 import { slugify } from '../../common/utils/slug.util';
+import { RedirectsService } from '../redirects/redirects.service';
 import { cleanHtml } from '../../common/utils/sanitize.util';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -47,6 +48,7 @@ const RINGKAS = {
   order: true,
   parentId: true,
   updatedAt: true,
+  noindex: true,
 };
 
 const PRODUCT_CATEGORY_LINK_TYPE = {
@@ -62,6 +64,7 @@ export class PagesService {
   constructor(
     private prisma: PrismaService,
     private audit: AuditService,
+    private redirects: RedirectsService,
   ) {}
 
   private async nextPageOrder(where: Prisma.PageWhereInput) {
@@ -299,7 +302,7 @@ export class PagesService {
     if (
       isMenuGroup &&
       (dto.content?.trim() || dto.layoutData || dto.slug || dto.featuredImageId ||
-        dto.metaTitle || dto.metaDescription)
+        dto.metaTitle || dto.metaDescription || dto.ogImageId)
     ) {
       throw new BadRequestException(
         'Grup menu hanya memiliki judul dan pengaturan navigasi',
@@ -374,6 +377,8 @@ export class PagesService {
         featuredImageId: dto.featuredImageId ?? null,
         metaTitle: dto.metaTitle,
         metaDescription: dto.metaDescription,
+        ogImageId: dto.ogImageId ?? null,
+        noindex: dto.noindex ?? false,
         authorId: userId,
       },
     });
@@ -935,6 +940,7 @@ export class PagesService {
       where: { id },
       include: {
         featuredImage: true,
+        ogImage: true,
         parent: { select: { id: true, title: true, slug: true } },
       },
     });
@@ -951,6 +957,7 @@ export class PagesService {
       where: { slug },
       include: {
         featuredImage: true,
+        ogImage: true,
         parent: { select: { id: true, title: true, slug: true } },
         children: {
           where: {
@@ -1002,7 +1009,8 @@ export class PagesService {
       dto.layoutData !== undefined ||
       dto.featuredImageId !== undefined ||
       dto.metaTitle !== undefined ||
-      dto.metaDescription !== undefined
+      dto.metaDescription !== undefined ||
+      dto.ogImageId !== undefined
     )) {
       throw new BadRequestException(
         'Grup menu hanya memiliki judul dan pengaturan navigasi',
@@ -1046,6 +1054,10 @@ export class PagesService {
     if (dto.metaDescription !== undefined) {
       data.metaDescription = dto.metaDescription;
     }
+    if (dto.ogImageId !== undefined) {
+      data.ogImageId = dto.ogImageId || null;
+    }
+    if (dto.noindex !== undefined) data.noindex = dto.noindex;
 
     if (dto.order === undefined) {
       const parentChanged =
@@ -1083,7 +1095,19 @@ export class PagesService {
       }
     }
 
-    const hasil = await this.prisma.page.update({ where: { id }, data });
+    const hasil = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.page.update({ where: { id }, data });
+      // Halaman yang sudah tayang berganti alamat: alihkan alamat lama secara permanen.
+      if (
+        page.status === PostStatus.PUBLISHED &&
+        page.slug &&
+        updated.slug &&
+        page.slug !== updated.slug
+      ) {
+        await this.redirects.recordMove(`/${page.slug}`, `/${updated.slug}`, tx);
+      }
+      return updated;
+    });
 
     await this.audit.catat({
       action: AuditAction.UPDATE,

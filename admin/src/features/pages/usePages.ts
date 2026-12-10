@@ -70,6 +70,8 @@ export type PageDetail = PageSummary & {
   metaTitle: string | null;
   metaDescription: string | null;
   featuredImage: Media | null;
+  ogImage?: Media | null;
+  noindex?: boolean;
 };
 
 export type PagePayload = {
@@ -85,6 +87,8 @@ export type PagePayload = {
   featuredImageId?: string | null;
   metaTitle?: string;
   metaDescription?: string;
+  ogImageId?: string | null;
+  noindex?: boolean;
 };
 
 export type PageMenuOrderUpdate =

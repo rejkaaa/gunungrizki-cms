@@ -48,8 +48,8 @@ export function SliderListPage() {
             <Layers3 size={21} />
           </div>
           <div className={s.headerCopy}>
-            <p className={s.eyebrow}>Konten beranda / Media</p>
-            <h1>Slider Beranda</h1>
+            <p className={s.eyebrow}>Home / Media</p>
+            <h1>Homepage slider</h1>
             <p>Atur banner, teks, tautan, dan urutan tampil di bagian atas website.</p>
           </div>
           <button
@@ -61,21 +61,21 @@ export function SliderListPage() {
             {createSlider.isPending
               ? <LoaderCircle size={16} className={s.spinner} aria-hidden="true" />
               : <ImagePlus size={16} aria-hidden="true" />}
-            {createSlider.isPending ? "Menambahkan..." : "Tambah banner"}
+            {createSlider.isPending ? "Adding..." : "Add banner"}
           </button>
         </header>
 
-        <section className={s.summary} aria-label="Ringkasan slider beranda">
+        <section className={s.summary} aria-label="Homepage slider overview">
           <div className={s.summaryItem}>
-            <span className={s.summaryLabel}>Total banner</span>
+          <span className={s.summaryLabel}>Total banners</span>
             <strong>{isLoading ? "—" : ANGKA.format(semuaSlider.length)}</strong>
           </div>
           <div className={s.summaryItem}>
-            <span className={s.summaryLabel}>Tayang</span>
+          <span className={s.summaryLabel}>Active</span>
             <strong className={s.activeValue}>{isLoading ? "—" : ANGKA.format(jumlahAktif)}</strong>
           </div>
           <div className={s.summaryItem}>
-            <span className={s.summaryLabel}>Disembunyikan</span>
+          <span className={s.summaryLabel}>Hidden</span>
             <strong className={s.hiddenValue}>{isLoading ? "—" : ANGKA.format(jumlahNonaktif)}</strong>
           </div>
           <p className={s.summaryNote}>Gunakan panah untuk mengubah urutan banner.</p>
@@ -84,25 +84,25 @@ export function SliderListPage() {
         {semuaSlider.length > 0 && jumlahAktif === 0 && !isLoading && !isError && (
           <aside className={s.warning} role="status">
             <CircleAlert size={17} aria-hidden="true" />
-            <p><strong>Semua banner disembunyikan.</strong> Slider tidak akan tampil di beranda sampai banner diaktifkan.</p>
+            <p><strong>All banners are hidden.</strong> Slider tidak akan tampil di beranda sampai banner diaktifkan.</p>
           </aside>
         )}
 
         <section className={s.bannerWorkspace} aria-labelledby="banner-list-heading">
           <div className={s.sectionHeader}>
             <div>
-              <span className={s.sectionEyebrow}>Susunan publik</span>
-              <h2 id="banner-list-heading">Banner aktif dan draf</h2>
+            <span className={s.sectionEyebrow}>Public layout</span>
+            <h2 id="banner-list-heading">Active banners and drafts</h2>
             </div>
             {sliders && sliders.length > 0 && (
-              <span className={s.countLabel}>{ANGKA.format(sliders.length)} banner</span>
+              <span className={s.countLabel}>{ANGKA.format(sliders.length)} banners</span>
             )}
           </div>
 
           {isLoading && (
             <div className={s.state} role="status" aria-live="polite">
               <span className={s.loadingMark} aria-hidden="true" />
-              <p>Memuat banner beranda...</p>
+              <p>Loading homepage banners...</p>
             </div>
           )}
 
@@ -111,7 +111,7 @@ export function SliderListPage() {
               <p>{getApiErrorMessage(error)}</p>
               <button type="button" onClick={() => void refetch()} className={s.retryButton}>
                 <RotateCcw size={14} aria-hidden="true" />
-                Coba lagi
+                Retry
               </button>
             </div>
           )}
@@ -119,11 +119,11 @@ export function SliderListPage() {
           {!isLoading && !isError && semuaSlider.length === 0 && (
             <div className={s.emptyState}>
               <div className={s.emptyIcon}><ImagePlus size={22} aria-hidden="true" /></div>
-              <h3>Belum ada banner beranda</h3>
+              <h3>No homepage banners yet</h3>
               <p>Tambahkan gambar dari pustaka media untuk mulai menyusun slider.</p>
               <button type="button" onClick={() => setBukaMedia(true)} className={s.emptyButton}>
                 <ImagePlus size={15} aria-hidden="true" />
-                Tambah banner pertama
+                Add first banner
               </button>
             </div>
           )}

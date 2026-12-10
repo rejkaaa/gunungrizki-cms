@@ -294,6 +294,12 @@
   overflow: visible;
 }
 
+@media (min-width: 1101px) {
+  .articleEditorContent {
+    overflow: visible;
+  }
+}
+
 @media (max-width: 800px) {
   .shell:not(.editorShell) {
     display: block;

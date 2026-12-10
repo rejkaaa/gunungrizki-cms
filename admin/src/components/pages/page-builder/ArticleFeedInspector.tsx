@@ -24,7 +24,7 @@ export function ArticleFeedInspector({
     <div className="page-builder-settings-content page-builder-new-inspector page-builder-article-feed-inspector">
       <div className="page-builder-settings-fields">
         <label>
-          Kategori artikel
+          Article category
           <SelectControl
             value={categorySlug}
             disabled={categories.isPending || !categories.data?.length}
@@ -36,8 +36,8 @@ export function ArticleFeedInspector({
               {categories.isPending
                 ? "Memuat kategori…"
                 : categories.data?.length
-                  ? "Pilih kategori"
-                  : "Belum ada kategori"}
+                  ? "Select a category"
+                  : "No categories available"}
             </option>
             {categorySlug &&
             !categories.data?.some((category) => category.slug === categorySlug) ? (
@@ -58,7 +58,7 @@ export function ArticleFeedInspector({
         ) : null}
 
         <label>
-          Judul section
+          Section title
           <input
             value={stringProp(block.props, "title")}
             maxLength={160}
@@ -68,7 +68,7 @@ export function ArticleFeedInspector({
         </label>
 
         <label>
-          Deskripsi <span>(opsional)</span>
+          Description <span>(optional)</span>
           <textarea
             rows={3}
             value={stringProp(block.props, "description")}
@@ -89,7 +89,7 @@ export function ArticleFeedInspector({
           className="page-builder-delete-button"
           onClick={onDelete}
         >
-          <Trash2 size={14} /> Hapus blok
+          <Trash2 size={14} /> Delete block
         </button>
       </div>
     </div>

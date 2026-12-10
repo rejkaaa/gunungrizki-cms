@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsEnum,
   IsOptional,
   IsString,
@@ -50,6 +51,10 @@ export class CreatePostDto {
   @IsOptional()
   @IsUUID()
   ogImageId?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  noindex?: boolean;
 
   @IsOptional()
   @IsArray()

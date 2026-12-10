@@ -200,6 +200,8 @@ export class RevisionsService {
       featuredImageFocalX: hasFullSnapshot ? data.featuredImageFocalX ?? 50 : 50,
       featuredImageFocalY: hasFullSnapshot ? data.featuredImageFocalY ?? 50 : 50,
       ogImageId: hasFullSnapshot ? data.ogImageId ?? null : revision.post.ogImageId,
+      // noindex tidak ikut riwayat revisi; pertahankan pilihan yang sedang berlaku.
+      noindex: activeDraft?.noindex ?? revision.post.noindex,
       updatedById: userId,
     };
 

@@ -278,11 +278,11 @@ function OfficeCard({
           <span className={styles.index}>{index + 1}</span>
           <span className={styles.meta}>
             <span className={cx(styles.name, !name.trim() && styles.nameEmpty)}>
-              {name.trim() || "Tanpa nama"}
+              {name.trim() || "Unnamed location"}
             </span>
             <span className={styles.chips}>
-              <Chip tone={addressTone} label="Alamat" />
-              <Chip tone={coordTone} label="Koordinat" />
+              <Chip tone={addressTone} label="Address" />
+              <Chip tone={coordTone} label="Coordinates" />
               <Chip tone={waTone} label="WA" />
             </span>
           </span>
@@ -292,7 +292,7 @@ function OfficeCard({
             type="button"
             className={styles.iconButton}
             ref={(el) => registerMoveButton("up", el)}
-            aria-label={`Naikkan ${label}`}
+            aria-label={`Move ${label} up`}
             disabled={index === 0}
             onClick={() => onMove(-1)}
           >
@@ -302,7 +302,7 @@ function OfficeCard({
             type="button"
             className={styles.iconButton}
             ref={(el) => registerMoveButton("down", el)}
-            aria-label={`Turunkan ${label}`}
+            aria-label={`Move ${label} down`}
             disabled={index === total - 1}
             onClick={() => onMove(1)}
           >
@@ -331,14 +331,14 @@ function OfficeCard({
 
             <TextField
               id={`${baseId}-name`}
-              label="Nama kantor"
+              label="Office name"
               value={name}
               max={LIMITS.name}
               onChange={(v) => onPatch({ name: v })}
             />
             <TextField
               id={`${baseId}-address`}
-              label="Alamat lengkap"
+              label="Full address"
               value={address}
               max={LIMITS.address}
               multiline
@@ -347,7 +347,7 @@ function OfficeCard({
 
             <div className={styles.coords}>
               <div className={styles.coordsHead}>
-                <strong>Titik di peta</strong>
+                <strong>Map location</strong>
                 {address.trim() ? (
                   <a className={styles.mapsLink} href={mapsHref} target="_blank" rel="noopener noreferrer">
                     Cari di Google Maps <ExternalLink size={12} aria-hidden="true" />
@@ -361,7 +361,7 @@ function OfficeCard({
 
               <div className={styles.field}>
                 <div className={styles.label}>
-                  <label htmlFor={`${baseId}-paste`}>Tempel koordinat</label>
+                  <label htmlFor={`${baseId}-paste`}>Paste coordinates</label>
                 </div>
                 <input
                   id={`${baseId}-paste`}
@@ -438,14 +438,14 @@ function OfficeCard({
                 {cs === "coords" && (
                   <div className={cx(styles.status, styles.statusOk)}>
                     <Check size={14} aria-hidden="true" />
-                    <span>Peta memakai koordinat</span>
+                    <span>Map uses coordinates</span>
                   </div>
                 )}
                 {cs === "address" && (
                   <div className={styles.status}>
                     <Info size={14} aria-hidden="true" />
                     <span>
-                      Peta memakai alamat (bisa ambigu)
+                      Map uses the address (may be ambiguous)
                       <small>Isi koordinat agar pin dan petunjuk arah tepat.</small>
                     </span>
                   </div>
@@ -454,7 +454,7 @@ function OfficeCard({
                   <div className={cx(styles.status, styles.statusWarn)}>
                     <TriangleAlert size={14} aria-hidden="true" />
                     <span>
-                      Salah satu koordinat kosong, keduanya diabaikan
+                      One coordinate is missing; both are ignored
                       <small>
                         {[
                           latitude !== "" && !latValid(latitude) && "Latitude harus −90 sampai 90.",
@@ -471,7 +471,7 @@ function OfficeCard({
 
             <TextField
               id={`${baseId}-hours`}
-              label="Jam layanan"
+              label="Business hours"
               optional
               value={hours}
               max={LIMITS.hours}
@@ -524,7 +524,7 @@ function OfficeCard({
                 onClick={onDelete}
               >
                 <Trash2 size={14} aria-hidden="true" />
-                <span>{confirming ? "Yakin hapus?" : "Hapus kantor"}</span>
+                <span>{confirming ? "Confirm delete?" : "Delete location"}</span>
               </button>
             </div>
           </div>
@@ -654,14 +654,14 @@ export function OfficeLocationsInspector({
     <div className={styles.root}>
       <TextField
         id={`${uid}-title`}
-        label="Judul tampilan"
+        label="Display title"
         value={str(props.title)}
         max={LIMITS.title}
         onChange={(v) => onPropsChange({ title: v })}
       />
       <TextField
         id={`${uid}-description`}
-        label="Deskripsi"
+        label="Description"
         value={str(props.description)}
         max={LIMITS.description}
         multiline
@@ -670,10 +670,10 @@ export function OfficeLocationsInspector({
 
       <div>
         <div className={styles.sectionHead}>
-          <h3>Daftar kantor</h3>
+          <h3>Office locations</h3>
           <span className={cx(styles.count, full && styles.countFull)}>
             {offices.length}/{MAX_OFFICES}
-            <span className={styles.visuallyHidden}> kantor</span>
+            <span className={styles.visuallyHidden}> locations</span>
           </span>
         </div>
         <p className={styles.help}>
@@ -710,7 +710,7 @@ export function OfficeLocationsInspector({
 
       <div>
         <button type="button" className={styles.add} disabled={full} onClick={addOffice}>
-          <MapPin size={15} aria-hidden="true" /> Tambah kantor
+          <MapPin size={15} aria-hidden="true" /> Add location
         </button>
         {full && <p className={styles.limit}>Batas {MAX_OFFICES} kantor tercapai. Hapus satu untuk menambah.</p>}
       </div>

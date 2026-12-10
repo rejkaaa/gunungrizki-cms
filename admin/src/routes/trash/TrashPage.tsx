@@ -18,10 +18,10 @@ import {
 import styles from "./TrashPage.module.css";
 
 const TABS: { key: TrashTab; label: string }[] = [
-  { key: "posts", label: "Artikel" },
-  { key: "pages", label: "Halaman" },
-  { key: "products", label: "Produk" },
-  { key: "documents", label: "Dokumen" },
+  { key: "posts", label: "Articles" },
+  { key: "pages", label: "Pages" },
+  { key: "products", label: "Products" },
+  { key: "documents", label: "Documents" },
 ];
 
 function formatWaktu(iso: string) {
@@ -88,9 +88,9 @@ export function TrashPage() {
 
     const nama = item.title ?? item.name ?? item.filename ?? "item ini";
     const setuju = await confirm({
-      judul: "Hapus permanen?",
+      judul: "Delete permanently?",
       pesan: `“${nama}” akan dihapus permanen dan tidak dapat dipulihkan.`,
-      teksSetuju: "Hapus permanen",
+      teksSetuju: "Delete permanently",
       berbahaya: true,
     });
 
@@ -119,19 +119,19 @@ export function TrashPage() {
       <div className={styles.workspace}>
         <header className={styles.header}>
           <div className={styles.headerCopy}>
-            <h1>Tempat sampah</h1>
+            <h1>Trash</h1>
             <p>Pulihkan konten yang terhapus sebelum masa simpannya berakhir.</p>
           </div>
-          <aside className={styles.retention} aria-label="Masa simpan item">
+          <aside className={styles.retention} aria-label="Item retention">
             <span className={styles.retentionIcon} aria-hidden="true"><Clock3 size={18} /></span>
             <span className={styles.retentionCopy}>
-              <strong>30 <span>hari</span></strong>
+              <strong>30 <span>days</span></strong>
               <span>masa simpan sebelum dihapus otomatis</span>
             </span>
           </aside>
         </header>
 
-        <nav className={styles.tabs} role="tablist" aria-label="Jenis item terhapus">
+        <nav className={styles.tabs} role="tablist" aria-label="Deleted item types">
           {TABS.map((item) => (
             <button
               key={item.key}
@@ -163,29 +163,29 @@ export function TrashPage() {
                 <p>Item terhapus akan dihapus otomatis setelah 30 hari.</p>
               </div>
             </div>
-            {!loading && !loadError && <span className={styles.resultCount}>{items.length} item</span>}
+            {!loading && !loadError && <span className={styles.resultCount}>{items.length} {items.length === 1 ? "item" : "items"}</span>}
           </div>
 
           {loading && (
             <div className={styles.loadingState} role="status">
               <span className={styles.spinner} aria-hidden="true" />
-              Memuat tempat sampah…
+              Loading trash…
             </div>
           )}
 
           {!loading && loadError && (
             <div className={styles.errorState} role="alert">
               <div>
-                <strong>Tempat sampah belum dapat dimuat</strong>
+                <strong>Unable to load trash</strong>
                 <p>{loadError}</p>
               </div>
-              <button type="button" onClick={() => void trashQuery.refetch()} className={styles.retryButton}>Coba lagi</button>
+              <button type="button" onClick={() => void trashQuery.refetch()} className={styles.retryButton}>Retry</button>
             </div>
           )}
           {!loading && !loadError && items.length === 0 && (
             <div className={styles.emptyState}>
               <span className={styles.emptyIcon} aria-hidden="true"><Trash2 size={22} /></span>
-              <h3>Tempat sampah kosong</h3>
+              <h3>Trash is empty</h3>
               <p>Item yang dihapus dari bagian ini akan muncul di sini.</p>
             </div>
           )}
@@ -193,7 +193,7 @@ export function TrashPage() {
           {!loading && !loadError && items.length > 0 && (
             <ul className={styles.itemList}>
               {items.map((item) => {
-                const nama = item.title ?? item.name ?? item.filename ?? "Tanpa judul";
+                const nama = item.title ?? item.name ?? item.filename ?? "Untitled";
                 const hariTersisa = sisaHari(item.deletedAt);
                 const persenTersisa = Math.max(0, Math.min(100, Math.round((hariTersisa / 30) * 100)));
                 const sedangDiproses = processingId === item.id;
@@ -207,14 +207,14 @@ export function TrashPage() {
                         <span className={styles.typeTag}>{TABS.find((entry) => entry.key === tab)?.label}</span>
                       </div>
                       <div className={styles.itemMeta}>
-                        {item.year && <span>Tahun {item.year}</span>}
-                        <span>Dihapus {formatWaktu(item.deletedAt)}</span>
+                        {item.year && <span>Year {item.year}</span>}
+                        <span>Deleted {formatWaktu(item.deletedAt)}</span>
                       </div>
                       <div className={styles.retentionMeter}>
                         <span
                           className={styles.meterTrack}
                           role="progressbar"
-                          aria-label={`${hariTersisa} hari masa simpan tersisa`}
+                          aria-label={`${hariTersisa} days of retention remaining`}
                           aria-valuemin={0}
                           aria-valuemax={30}
                           aria-valuenow={hariTersisa}
@@ -225,7 +225,7 @@ export function TrashPage() {
                           />
                         </span>
                         <span className={hariTersisa <= 3 ? styles.daysUrgent : styles.daysRemaining}>
-                          {hariTersisa === 0 ? "Masa simpan berakhir" : `${hariTersisa} hari tersisa`}
+                          {hariTersisa === 0 ? "Retention expired" : `${hariTersisa} days left`}
                         </span>
                       </div>
                     </div>
@@ -237,7 +237,7 @@ export function TrashPage() {
                         className={styles.restoreButton}
                       >
                         <RotateCcw size={15} aria-hidden="true" />
-                        {sedangDiproses ? "Memproses…" : "Pulihkan"}
+                        {sedangDiproses ? "Processing…" : "Restore"}
                       </button>
                       {user?.role === "ADMIN" && (
                         <button
@@ -247,7 +247,7 @@ export function TrashPage() {
                           className={styles.deleteButton}
                         >
                           <Trash2 size={15} aria-hidden="true" />
-                          Hapus permanen
+                          Delete permanently
                         </button>
                       )}
                     </div>

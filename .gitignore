@@ -3,6 +3,7 @@ dist/
 .env
 *.log
 *.md
+*.patch
 !docs/page-builder/*.md
 uploads/
 api/scripts/migrasi/data/*

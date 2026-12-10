@@ -31,7 +31,7 @@ export function RevisionPanel({ postId, isiSekarang, onRestored }: Props) {
   const [dipilih, setDipilih] = useState<string | null>(null);
 
   if (isLoading) {
-    return <p className="text-sm text-slate-500">Memuat riwayat...</p>;
+    return <p className="text-sm text-slate-500">Loading revision history...</p>;
   }
 
   if (!revisions || revisions.length === 0) {
@@ -56,12 +56,12 @@ export function RevisionPanel({ postId, isiSekarang, onRestored }: Props) {
                 {formatWaktu(rev.createdAt)}
                 {index === 0 && (
                   <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">
-                    terbaru
+                    Latest
                   </span>
                 )}
               </p>
               <p className="truncate text-xs text-slate-400">
-                {rev.editedBy?.name ?? "Pengguna dihapus"} &middot; {rev.title}
+                {rev.editedBy?.name ?? "Deleted user"} &middot; {rev.title}
               </p>
             </button>
           </li>
@@ -159,7 +159,7 @@ function RevisionDialog({
 
         <div className="flex-1 overflow-y-auto p-4">
           {isLoading && (
-            <p className="text-sm text-slate-500">Memuat versi...</p>
+            <p className="text-sm text-slate-500">Loading revision...</p>
           )}
 
           {revision && (
@@ -167,20 +167,20 @@ function RevisionDialog({
               <div className="mb-4 flex gap-4 text-xs">
                 <span className="flex items-center gap-1.5">
                   <span className="h-3 w-3 rounded bg-red-100" />
-                  Dihapus pada versi ini
+                  Removed in this revision
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="h-3 w-3 rounded bg-emerald-100" />
-                  Ditambahkan sesudahnya
+                  Added after this revision
                 </span>
               </div>
 
-              <p className="mb-1 text-xs font-medium text-slate-500">Judul</p>
+              <p className="mb-1 text-xs font-medium text-slate-500">Title</p>
               <p className="mb-4 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
                 {revision.title}
               </p>
 
-              <p className="mb-1 text-xs font-medium text-slate-500">Isi</p>
+              <p className="mb-1 text-xs font-medium text-slate-500">Content</p>
               <DiffView lama={revision.content} baru={isiSekarang} />
             </>
           )}
@@ -191,7 +191,7 @@ function RevisionDialog({
             onClick={onClose}
             className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
           >
-            Tutup
+            Close
           </button>
           <button
             onClick={handleRestore}
@@ -199,7 +199,7 @@ function RevisionDialog({
             className="flex items-center gap-2 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
           >
             <RotateCcw size={15} />
-            {restore.isPending ? "Memulihkan..." : "Pulihkan ke draf"}
+            {restore.isPending ? "Restoring..." : "Restore draft"}
           </button>
         </div>
       </div>

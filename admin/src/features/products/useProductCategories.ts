@@ -14,6 +14,9 @@ export type ProductCategory = {
   image: Media | null;
   imageFocalX: number;
   imageFocalY: number;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  ogImage?: Media | null;
   createdAt?: string;
   updatedAt?: string;
   _count?: { products: number };
@@ -26,6 +29,9 @@ export type ProductCategoryPayload = {
   imageId?: string | null;
   imageFocalX?: number;
   imageFocalY?: number;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImageId?: string | null;
 };
 
 function refreshProductCatalogue(queryClient: ReturnType<typeof useQueryClient>) {

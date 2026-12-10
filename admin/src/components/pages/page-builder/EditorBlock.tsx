@@ -51,7 +51,7 @@ function FormPreview({ props }: { props: PageBlockProps }) {
           </div>
         );
       })}
-      {!fields.length && <span>Formulir, atur kolom di pengaturan.</span>}
+      {!fields.length && <span>Form: configure fields in settings.</span>}
     </div>
   );
 }
@@ -477,7 +477,7 @@ export function EditorBlock({
                 onClick={onSettings}
               >
                 <ImageIcon size={20} />
-                <span>Pilih gambar</span>
+                <span>Select image</span>
               </button>
             )}
           </>
@@ -572,7 +572,7 @@ export function EditorBlock({
               <div>
                 <strong>{stringProp(props, "title", "Dokumen PDF")}</strong>
                 <span>
-                  {stringProp(props, "filename") || "Pilih dokumen di pengaturan"}
+                {stringProp(props, "filename") || "Select a document in settings"}
                 </span>
               </div>
             </div>
@@ -581,18 +581,18 @@ export function EditorBlock({
                 <iframe
                   className="page-builder-pdf-preview-frame"
                   src={pagePdfAssetUrl(stringProp(props, "assetId"))}
-                  title={stringProp(props, "title", "Pratinjau PDF")}
+                  title={stringProp(props, "title", "PDF preview")}
                   tabIndex={-1}
                   aria-hidden="true"
                   loading="lazy"
                 />
               ) : (
-                <span>Unggah PDF atau pilih dokumen yang sudah tersedia.</span>
+                <span>Upload a PDF or choose an existing document.</span>
               )}
             </div>
             <div className="page-builder-pdf-preview-controls" aria-hidden="true">
-              <span>Buka PDF</span>
-              <span>Unduh PDF</span>
+              <span>Open PDF</span>
+              <span>Download PDF</span>
             </div>
           </div>
         )}
@@ -624,7 +624,7 @@ export function EditorBlock({
               const item = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
               return <div className="page-builder-accordion-preview-item" key={String(item.id ?? index)}><span aria-hidden="true">+</span><b>{String(item.question ?? "Pertanyaan baru")}</b></div>;
             })}
-            {!Array.isArray(props.items) || props.items.length === 0 ? <span>Tambahkan pertanyaan melalui panel.</span> : null}
+            {!Array.isArray(props.items) || props.items.length === 0 ? <span>Add questions in the inspector.</span> : null}
           </div>
         )}
         {component === "feature-card" && (
@@ -695,7 +695,7 @@ export function EditorBlock({
                 />
               ))}
             {!mediaItemsProp(props).length && (
-              <span>Atur galeri dari pengaturan blok</span>
+              <span>Configure the gallery in block settings</span>
             )}
           </div>
         )}

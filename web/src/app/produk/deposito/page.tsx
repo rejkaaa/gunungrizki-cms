@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
 import DynamicProductCategoryPage from "@/components/products/DynamicProductCategoryPage";
-import { getProductCategoryBySlug, mediaUrl } from "@/lib/api";
+import { getProductCategoryBySlug } from "@/lib/api";
+import { shareImages } from "@/lib/site-settings";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const category = await getProductCategoryBySlug("deposito");
-  const title = category?.name ?? "Deposito";
-  const description = category?.description ?? "Daftar produk deposito BPR Gunung Rizki Pusaka Utama.";
+  const title = category?.metaTitle || category?.name || "Deposito";
+  const description = category?.metaDescription || category?.description || "Daftar produk deposito BPR Gunung Rizki Pusaka Utama.";
+  const images = await shareImages(category?.ogImage, category?.image);
   return {
     title,
     description,
     alternates: { canonical: "/produk/deposito" },
-    openGraph: {
+    openGraph: { title, description, images },
+    twitter: {
+      card: images.length ? "summary_large_image" : "summary",
       title,
       description,
-      images: category?.image ? [{ url: mediaUrl(category.image, "large") }] : [],
+      images: images.map((image) => image.url),
     },
   };
 }

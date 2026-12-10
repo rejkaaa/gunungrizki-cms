@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getCategories, getCategoryBySlug, searchPosts } from "@/lib/api";
+import { pageMetadata } from "@/lib/site-settings";
 import { AWARDS_CATEGORY_SLUG } from "@/lib/article-data";
 import { categoryDescriptionFallback, toPage } from "@/lib/arsip";
 import ArsipHasil from "@/components/artikel/ArsipHasil";
@@ -22,11 +23,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   const category = await getCategoryBySlug(slug);
   if (!category) return { title: "Kategori tidak ditemukan" };
-  return {
+  return pageMetadata({
     title: category.name,
     description: category.description ?? categoryDescriptionFallback(category.name),
-    alternates: { canonical: `/artikel/kategori/${category.slug}` },
-  };
+    path: `/artikel/kategori/${category.slug}`,
+  });
 }
 
 export default async function KategoriArtikelPage({ params, searchParams }: Props) {

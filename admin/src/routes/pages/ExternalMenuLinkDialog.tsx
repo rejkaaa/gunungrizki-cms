@@ -67,18 +67,18 @@ export function ExternalMenuLinkDialog({
         <header className="page-builder-dialog-header">
           <div>
             <h2 id="external-menu-link-title">
-              {link ? "Ubah tautan eksternal" : "Tambah tautan eksternal"}
+              {link ? "Edit external link" : "Add external link"}
             </h2>
             <p>Child ini tidak membuat halaman CMS. Tautan akan dibuka di tab baru.</p>
           </div>
-          <button type="button" aria-label="Tutup" onClick={onClose} disabled={isPending}>
+          <button type="button" aria-label="Close" onClick={onClose} disabled={isPending}>
             <X size={18} aria-hidden="true" />
           </button>
         </header>
         <form onSubmit={(event) => void handleSave(event)}>
           <div className="page-builder-settings-content page-form-metadata-fields">
             <label>
-              Judul di navbar
+              Navbar title
               <input
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
@@ -90,7 +90,7 @@ export function ExternalMenuLinkDialog({
               />
             </label>
             <label>
-              URL website
+              Website URL
               <input
                 type="url"
                 value={href}
@@ -105,7 +105,7 @@ export function ExternalMenuLinkDialog({
               <small>Gunakan alamat lengkap yang diawali https:// atau http://.</small>
             </label>
             <label>
-              Urutan tampil
+              Display order
               <input
                 type="number"
                 min={1}

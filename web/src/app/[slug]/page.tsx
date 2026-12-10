@@ -14,6 +14,7 @@ import { PageLayoutRenderer } from "@/components/page-layout/PageLayoutRenderer"
 import { PublicCanvasScale } from "@/components/page-layout/PublicCanvasScale";
 import type { HydratedPageLayoutData } from "@/lib/page-layout";
 import { toPage } from "@/lib/arsip";
+import { shareImages } from "@/lib/site-settings";
 import { ARTICLE_FEED_PAGE_SIZE } from "@/components/page-layout/blocks/article-feed/constants";
 
 type Props = {
@@ -68,15 +69,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!page) return { title: "Halaman tidak ditemukan" };
 
+  const title = page.metaTitle ?? page.title;
+  const description = page.metaDescription ??
+    (page.layoutData
+      ? layoutDescription(page.layoutData) || plainText(page.content).slice(0, 155) || page.title
+      : plainText(page.content).slice(0, 155));
+  const images = await shareImages(page.ogImage, page.featuredImage);
+
   return {
-    title: page.metaTitle ?? page.title,
-    description: page.metaDescription ??
-      (page.layoutData
-        ? layoutDescription(page.layoutData) || plainText(page.content).slice(0, 155) || page.title
-        : plainText(page.content).slice(0, 155)),
-    ...(slug === "penghargaan"
-      ? { alternates: { canonical: "/penghargaan" } }
-      : {}),
+    title,
+    description,
+    openGraph: { title, description, images },
+    twitter: {
+      card: images.length ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: images.map((image) => image.url),
+    },
+    alternates: { canonical: `/${page.slug}` },
+    ...(page.noindex ? { robots: { index: false, follow: true } } : {}),
   };
 }
 

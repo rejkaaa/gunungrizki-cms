@@ -16,7 +16,7 @@ export function CompanyHistoryPreview({ props }: { props: PageBlockProps }) {
     <div className={styles.root}>
       <p className={styles.title}>{title.trim() || "Sejarah Perusahaan"}</p>
       {shown.length === 0 ? (
-        <p className={styles.empty}>Belum ada tonggak. Buka pengaturan blok untuk menambahkan.</p>
+        <p className={styles.empty}>No milestones yet. Open block settings to add one.</p>
       ) : (
         <ol className={styles.list}>
           {shown.slice(0, 6).map((e) => (

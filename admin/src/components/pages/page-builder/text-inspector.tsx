@@ -47,7 +47,7 @@ export function PageTextInspector({
     <aside
       className="page-builder-image-inspector page-builder-text-inspector"
       role="dialog"
-      aria-label="Pengaturan desain teks"
+      aria-label="Text design settings"
     >
       <div className="page-builder-image-inspector-tabs" role="tablist">
         {(
@@ -69,7 +69,7 @@ export function PageTextInspector({
         <button
           type="button"
           className="page-builder-image-inspector-close"
-          aria-label="Tutup pengaturan teks"
+          aria-label="Close text settings"
           onClick={onClose}
         >
           <X size={15} />
@@ -80,9 +80,9 @@ export function PageTextInspector({
         {activeTab === "design" && (
           <div className="page-builder-text-design">
             <section className="page-builder-text-section">
-              <h3>Latar &amp; sudut</h3>
+              <h3>Background &amp; corners</h3>
             <label className="page-builder-image-toggle">
-              <span>Latar belakang</span>
+              <span>Background</span>
               <input
                 type="checkbox"
                 checked={props.backgroundEnabled === true}
@@ -109,16 +109,16 @@ export function PageTextInspector({
             )}
 
             <details className="page-builder-inspector-disclosure">
-              <summary>Radius sudut</summary>
+              <summary>Corner radius</summary>
               <BorderRadiusControl props={props} onChange={onPropsChange} />
             </details>
             </section>
 
             <section className="page-builder-text-section">
-              <h3>Garis tepi</h3>
+              <h3>Border</h3>
             <div className="page-builder-text-stroke-row">
-              <span>Gaya garis</span>
-              <div role="group" aria-label="Gaya garis tepi">
+              <span>Border style</span>
+              <div role="group" aria-label="Border style">
                 {(
                   [
                     ["none", "Ø", "None"],
@@ -190,7 +190,7 @@ export function PageTextInspector({
             </section>
 
             <section className="page-builder-text-section">
-              <h3>Efek</h3>
+              <h3>Effects</h3>
             <label className="page-builder-text-blend-row">
               Mode baur
               <SelectControl
@@ -210,7 +210,7 @@ export function PageTextInspector({
             </label>
 
             <label className="page-builder-image-toggle">
-              <span>Buramkan teks</span>
+              <span>Blur text</span>
               <input
                 type="checkbox"
                 checked={props.blurEnabled === true}
@@ -241,7 +241,7 @@ export function PageTextInspector({
             </section>
 
             <section className="page-builder-text-section">
-              <h3>Transformasi</h3>
+              <h3>Transform</h3>
             <div className="page-builder-image-transforms-heading">
               <span>Transforms</span>
               <span aria-hidden="true">···</span>
@@ -311,7 +311,7 @@ export function PageTextInspector({
         {activeTab === "animation" && (
           <div className="page-builder-text-design">
             <section className="page-builder-text-section">
-              <h3>Animasi masuk</h3>
+              <h3>Entrance animation</h3>
             <label>
               Gaya animasi
               <SelectControl
@@ -320,9 +320,9 @@ export function PageTextInspector({
                   onPropsChange({ animation: event.target.value })
                 }
               >
-                <option value="none">Tidak ada</option>
-                <option value="fade">Memudar</option>
-                <option value="rise">Naik</option>
+                <option value="none">None</option>
+                <option value="fade">Fade</option>
+                <option value="rise">Rise</option>
                 <option value="zoom">Zoom</option>
               </SelectControl>
             </label>

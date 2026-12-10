@@ -12,7 +12,9 @@ import {
   Menu as MenuIcon,
   Monitor,
   Package,
+  Route as RouteIcon,
   ScrollText,
+  Search,
   Trash2,
   Users,
   X,
@@ -36,30 +38,32 @@ type MenuGroup = {
 const menuGroups: MenuGroup[] = [
   {
     id: "utama",
-    label: "Utama",
-    items: [{ to: "/", label: "Beranda", icon: LayoutDashboard }],
+    label: "Main",
+    items: [{ to: "/", label: "Dashboard", icon: LayoutDashboard }],
   },
   {
     id: "konten",
-    label: "Kelola konten",
+    label: "Content",
     items: [
-      { to: "/artikel", label: "Artikel", icon: FileText },
-      { to: "/media", label: "Aset media", icon: Images },
-      { to: "/halaman", label: "Halaman", icon: FileStack },
-      { to: "/produk", label: "Produk", icon: Package },
+      { to: "/artikel", label: "Articles", icon: FileText },
+      { to: "/media", label: "Media Library", icon: Images },
+      { to: "/halaman", label: "Pages", icon: FileStack },
+      { to: "/produk", label: "Products", icon: Package },
     ],
   },
   {
     id: "publikasi",
-    label: "Publikasi",
+    label: "Publishing",
     items: [
-      { to: "/laporan", label: "Laporan", icon: FileArchive },
-      { to: "/slider", label: "Slider", icon: GalleryHorizontal },
+      { to: "/laporan", label: "Reports", icon: FileArchive },
+      { to: "/slider", label: "Homepage Slider", icon: GalleryHorizontal },
+      { to: "/pengaturan-seo", label: "SEO Settings", icon: Search },
+      { to: "/pengalihan", label: "Redirects", icon: RouteIcon },
     ],
   },
   {
     id: "administrasi",
-    label: "Administrasi",
+    label: "Administration",
     items: [],
   },
 ];
@@ -68,6 +72,7 @@ export function AppLayout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const isPageEditor = /^\/halaman\/(?:baru|[^/]+)$/.test(pathname);
+  const isPostEditor = /^\/artikel\/(?:baru|[^/]+)$/.test(pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     utama: true,
@@ -93,16 +98,16 @@ export function AppLayout() {
     groups
       .find((group) => group.id === "administrasi")
       ?.items.push(
-        { to: "/sesi", label: "Sesi Aktif", icon: Monitor },
-        { to: "/pengguna", label: "Manajemen akun", icon: Users },
-        { to: "/tempat-sampah", label: "Tempat Sampah", icon: Trash2 },
-        { to: "/aktivitas", label: "Aktivitas", icon: ScrollText },
+        { to: "/sesi", label: "Active Sessions", icon: Monitor },
+        { to: "/pengguna", label: "User Management", icon: Users },
+        { to: "/tempat-sampah", label: "Trash", icon: Trash2 },
+        { to: "/aktivitas", label: "Activity", icon: ScrollText },
       );
   }
 
   const visibleGroups = groups.filter((group) => group.items.length > 0);
 
-  const userName = user?.name?.trim() || "Pengguna";
+  const userName = user?.name?.trim() || "User";
   const initials = userName
     .split(/\s+/)
     .slice(0, 2)
@@ -127,7 +132,7 @@ export function AppLayout() {
             <button
               className={styles.mobileMenuButton}
               type="button"
-              aria-label={mobileOpen ? "Tutup navigasi" : "Buka navigasi"}
+              aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
               aria-expanded={mobileOpen}
               aria-controls="admin-navigation"
               onClick={() => setMobileOpen((open) => !open)}
@@ -141,7 +146,7 @@ export function AppLayout() {
             <button
               className={styles.backdrop}
               type="button"
-              aria-label="Tutup navigasi"
+              aria-label="Close navigation"
               onClick={closeMobileMenu}
             />
           )}
@@ -160,7 +165,7 @@ export function AppLayout() {
               <span className={styles.brandAccent} aria-hidden="true" />
             </div>
 
-            <nav className={styles.navigation} aria-label="Navigasi utama CMS">
+            <nav className={styles.navigation} aria-label="CMS navigation">
               {visibleGroups.map((group) => {
                 const isExpanded = expandedGroups[group.id];
                 const groupPanelId = `admin-nav-${group.id}`;
@@ -218,14 +223,16 @@ export function AppLayout() {
               </div>
               <button className={styles.logoutButton} type="button" onClick={logout}>
                 <LogOut size={17} aria-hidden="true" />
-                <span>Keluar</span>
+                <span>Sign out</span>
               </button>
             </div>
           </aside>
         </>
       )}
 
-      <div className={`${styles.content} ${isPageEditor ? styles.editorContent : ""}`}>
+      <div
+        className={`${styles.content} ${isPageEditor ? styles.editorContent : ""} ${isPostEditor ? styles.articleEditorContent : ""}`}
+      >
         <Outlet />
       </div>
     </div>

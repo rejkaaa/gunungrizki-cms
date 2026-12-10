@@ -85,6 +85,18 @@ export class ProductCategoriesService {
         },
         imageFocalX: true,
         imageFocalY: true,
+        metaTitle: true,
+        metaDescription: true,
+        ogImage: {
+          select: {
+            id: true,
+            filename: true,
+            storedName: true,
+            alt: true,
+            width: true,
+            height: true,
+          },
+        },
       },
     });
   }
@@ -92,7 +104,7 @@ export class ProductCategoriesService {
   findAllForAdmin() {
     return this.prisma.productCategory.findMany({
       orderBy: [{ order: 'asc' }, { name: 'asc' }],
-      include: { image: true, _count: { select: { products: true } } },
+      include: { image: true, ogImage: true, _count: { select: { products: true } } },
     });
   }
 
@@ -101,6 +113,7 @@ export class ProductCategoriesService {
       where: { slug },
       include: {
         image: true,
+        ogImage: true,
         _count: {
           select: {
             products: {
@@ -122,6 +135,7 @@ export class ProductCategoriesService {
     const name = dto.name.trim();
     const slug = await this.slugTersedia(name);
     await this.validasiGambar(dto.imageId);
+    await this.validasiGambar(dto.ogImageId);
     const duplicateName = await this.prisma.productCategory.findFirst({
       where: { name: { equals: name, mode: 'insensitive' } },
       select: { id: true },
@@ -139,8 +153,11 @@ export class ProductCategoriesService {
         imageId: dto.imageId ?? null,
         imageFocalX: dto.imageFocalX ?? 50,
         imageFocalY: dto.imageFocalY ?? 50,
+        metaTitle: dto.metaTitle?.trim() || null,
+        metaDescription: dto.metaDescription?.trim() || null,
+        ogImageId: dto.ogImageId ?? null,
       },
-      include: { image: true, _count: { select: { products: true } } },
+      include: { image: true, ogImage: true, _count: { select: { products: true } } },
     });
 
     await this.audit.catat({
@@ -170,6 +187,9 @@ export class ProductCategoriesService {
       imageId?: string | null;
       imageFocalX?: number;
       imageFocalY?: number;
+      metaTitle?: string | null;
+      metaDescription?: string | null;
+      ogImageId?: string | null;
     } = {};
 
     if (dto.name !== undefined && dto.name.trim() !== category.name) {
@@ -205,11 +225,19 @@ export class ProductCategoriesService {
     }
     if (dto.imageFocalX !== undefined) data.imageFocalX = dto.imageFocalX;
     if (dto.imageFocalY !== undefined) data.imageFocalY = dto.imageFocalY;
+    if (dto.metaTitle !== undefined) data.metaTitle = dto.metaTitle.trim() || null;
+    if (dto.metaDescription !== undefined) {
+      data.metaDescription = dto.metaDescription.trim() || null;
+    }
+    if (dto.ogImageId !== undefined) {
+      await this.validasiGambar(dto.ogImageId);
+      data.ogImageId = dto.ogImageId;
+    }
 
     const updated = await this.prisma.productCategory.update({
       where: { id },
       data,
-      include: { image: true, _count: { select: { products: true } } },
+      include: { image: true, ogImage: true, _count: { select: { products: true } } },
     });
 
     await this.audit.catat({

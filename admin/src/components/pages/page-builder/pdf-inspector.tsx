@@ -74,7 +74,7 @@ export function PagePdfInspector({
           value={stringProp(block.props, "title")}
           maxLength={180}
           onChange={(event) => onPropsChange({ title: event.target.value })}
-          placeholder="Contoh: Kebijakan Keamanan Informasi"
+          placeholder="Example: Information Security Policy"
         />
       </label>
 
@@ -114,7 +114,7 @@ export function PagePdfInspector({
         className="sr-only"
         type="file"
         accept="application/pdf,.pdf"
-        aria-label="Unggah berkas PDF"
+        aria-label="Upload PDF file"
         onChange={(event) => {
           handleUpload(event.currentTarget.files?.[0]);
           event.currentTarget.value = "";

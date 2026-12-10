@@ -446,8 +446,8 @@ export function PageBuilder({
   });
 
   const settingsTitle = settingsBlock
-    ? `Pengaturan ${TOOL_BY_TYPE[settingsBlock.component].label.toLowerCase()}`
-    : "Pengaturan section";
+    ? `${TOOL_BY_TYPE[settingsBlock.component].label} settings`
+    : "Section settings";
 
   return (
     <div ref={shellRef} className={`page-builder-shell ${styles.builder}`}>
@@ -459,31 +459,31 @@ export function PageBuilder({
               onClick={addSection}
               className="page-builder-toolbar-button"
             >
-              <Plus size={15} /> Section baru
+              <Plus size={15} /> New section
             </button>
           )}
           {view === "canvas" && (
             <>
               <button type="button" className="page-builder-toolbar-button" onClick={() => openTools()}>
-                <Plus size={15} /> Tambah
+                <Plus size={15} /> Add
               </button>
-              <div className="page-builder-history-controls" role="group" aria-label="Riwayat perubahan">
-                <button type="button" aria-label="Urungkan" title="Urungkan (Ctrl+Z)" disabled={!canUndo} onClick={undo}><Undo2 size={15} /></button>
-                <button type="button" aria-label="Ulangi" title="Ulangi (Ctrl+Y)" disabled={!canRedo} onClick={redo}><Redo2 size={15} /></button>
+              <div className="page-builder-history-controls" role="group" aria-label="Change history">
+                <button type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={undo}><Undo2 size={15} /></button>
+                <button type="button" aria-label="Redo" title="Redo (Ctrl+Y)" disabled={!canRedo} onClick={redo}><Redo2 size={15} /></button>
               </div>
             </>
           )}
           <div
             className="page-builder-view-switch"
             role="group"
-            aria-label="Mode editor dan pratinjau"
+            aria-label="Editor and preview modes"
           >
             <button
               type="button"
               aria-pressed={view === "canvas"}
               onClick={() => session.enterView("canvas")}
             >
-              <Type size={14} /> Kanvas
+              <Type size={14} /> Canvas
             </button>
             <button
               type="button"
@@ -504,25 +504,25 @@ export function PageBuilder({
             <div
               className="page-builder-view-switch page-builder-theme-switch"
               role="group"
-              aria-label="Tema preview publik"
+            aria-label="Public preview theme"
             >
               <button
                 type="button"
-                aria-label="Preview tema terang"
-                title="Preview tema terang"
+                aria-label="Light theme preview"
+                title="Light theme preview"
                 aria-pressed={previewTheme === "light"}
                 onClick={() => setPreviewTheme("light")}
               >
-                <Sun size={14} /> Terang
+                <Sun size={14} /> Light
               </button>
               <button
                 type="button"
-                aria-label="Preview tema gelap"
-                title="Preview tema gelap"
+                aria-label="Dark theme preview"
+                title="Dark theme preview"
                 aria-pressed={previewTheme === "dark"}
                 onClick={() => setPreviewTheme("dark")}
               >
-                <Moon size={14} /> Gelap
+                <Moon size={14} /> Dark
               </button>
             </div>
           )}
@@ -530,7 +530,7 @@ export function PageBuilder({
             <div
               className="page-builder-view-switch page-builder-layout-switch"
               role="group"
-              aria-label="Pilih layout yang diedit"
+              aria-label="Select canvas layout"
             >
               <button
                 type="button"
@@ -551,7 +551,7 @@ export function PageBuilder({
           {view === "canvas" && (
             <label className="page-builder-zoom-control">
               <span>Zoom</span>
-              <SelectControl value={zoomPreset} onChange={(event) => setZoomPreset(event.target.value as CanvasZoomPreset)} aria-label="Skala kanvas">
+              <SelectControl value={zoomPreset} onChange={(event) => setZoomPreset(event.target.value as CanvasZoomPreset)} aria-label="Canvas zoom">
                 <option value="fit">Fit</option>
                 <option value="100">100%</option>
                 <option value="75">75%</option>
@@ -565,10 +565,10 @@ export function PageBuilder({
               onClick={onSave}
               disabled={isSaving || !canSave}
               className="page-builder-toolbar-button page-builder-save-button"
-              title="Simpan tanpa meninggalkan Page Builder"
+              title="Save without leaving Page Builder"
             >
               <Save size={15} />
-              {isSaving ? "Menyimpan..." : "Simpan"}
+              {isSaving ? "Saving..." : "Save"}
             </button>
           )}
         </div>
@@ -642,18 +642,18 @@ export function PageBuilder({
                           type="button"
                           onClick={() => openTools(section.id)}
                         >
-                          <Plus size={14} /> Tambah blok
+                          <Plus size={14} /> Add block
                         </button>
                         <button
                           type="button"
-                          aria-label="Pengaturan section"
+                          aria-label="Section settings"
                           onClick={() => openSettings(section.id)}
                         >
                           <Settings2 size={14} />
                         </button>
                         <button
                           type="button"
-                          aria-label="Pindahkan section ke atas"
+                          aria-label="Move section up"
                           disabled={index === 0}
                           onClick={() => moveSection(section.id, -1)}
                         >
@@ -661,7 +661,7 @@ export function PageBuilder({
                         </button>
                         <button
                           type="button"
-                          aria-label="Pindahkan section ke bawah"
+                          aria-label="Move section down"
                           disabled={index === value.sections.length - 1}
                           onClick={() => moveSection(section.id, 1)}
                         >
@@ -669,7 +669,7 @@ export function PageBuilder({
                         </button>
                         <button
                           type="button"
-                          aria-label="Hapus section"
+                          aria-label="Delete section"
                           onClick={() => removeSection(section.id)}
                         >
                           <Trash2 size={14} />
@@ -721,13 +721,13 @@ export function PageBuilder({
               )}
               {!value.sections.length && (
                 <div className="page-builder-empty-state">
-                  <p>Mulai susun halaman dengan section pertama.</p>
+                  <p>Start building your page with the first section.</p>
                   <button
                     type="button"
                     onClick={addSection}
                     className="page-builder-toolbar-button"
                   >
-                    <Plus size={15} /> Buat section
+                    <Plus size={15} /> Create section
                   </button>
                 </div>
               )}
@@ -748,12 +748,12 @@ export function PageBuilder({
               className="page-builder-floating-primary"
               onClick={() => openTools()}
             >
-              <Plus size={17} /> Tambah blok
+              <Plus size={17} /> Add block
             </button>
             <button
               type="button"
               className="page-builder-floating-icon"
-              aria-label="Pengaturan section terpilih"
+              aria-label="Selected section settings"
               disabled={!activeSectionId}
               onClick={() => activeSectionId && openSettings(activeSectionId)}
             >
@@ -771,7 +771,7 @@ export function PageBuilder({
         )}
 
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "image" && (
-          <RightSidebar title="Pengaturan gambar" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange}>
+          <RightSidebar title="Image settings" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange}>
             <PageImageInspector
               block={settingsBlock}
               activeTab={imageInspectorTab}
@@ -785,7 +785,7 @@ export function PageBuilder({
         )}
 
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "button" && (
-          <RightSidebar title="Pengaturan tombol" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange}>
+          <RightSidebar title="Button settings" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange}>
             <PageButtonInspector
               block={settingsBlock}
               activeTab={buttonInspectorTab}
@@ -798,7 +798,7 @@ export function PageBuilder({
         )}
 
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "text" && (
-          <RightSidebar title="Pengaturan teks" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange}>
+          <RightSidebar title="Text settings" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange}>
             <PageTextInspector
               block={settingsBlock}
               activeTab={textInspectorTab}
@@ -811,7 +811,7 @@ export function PageBuilder({
 
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "pdf-viewer" && (
           <RightSidebar
-            title="Pengaturan dokumen PDF"
+            title="PDF settings"
             onClose={() => showSectionSettings(settingsTarget.sectionId)}
             block={settingsBlock}
             layoutMode={layoutMode}
@@ -831,7 +831,7 @@ export function PageBuilder({
 
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "article-feed" && (
           <RightSidebar
-            title="Daftar artikel kategori"
+            title="Article feed settings"
             onClose={() => showSectionSettings(settingsTarget.sectionId)}
             block={settingsBlock}
             layoutMode={layoutMode}
@@ -852,7 +852,7 @@ export function PageBuilder({
 
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "company-history" && (
           <RightSidebar
-            title="Sejarah Perusahaan"
+            title="Company history settings"
             onClose={() => showSectionSettings(settingsTarget.sectionId)}
             block={settingsBlock}
             layoutMode={layoutMode}

@@ -41,7 +41,7 @@ function formatTanggal(value: string) {
 }
 
 function statusLabel(status: Product["status"]) {
-  return status === "PUBLISHED" ? "Terbit" : "Draf";
+  return status === "PUBLISHED" ? "Published" : "Draft";
 }
 
 function categoryClass(slug: string) {
@@ -154,31 +154,31 @@ export function ProductListPage() {
             </span>
             <div>
               <h1 id="product-list-title" className={s.title}>
-                Produk
+                Products
               </h1>
               <p className={s.subtitle}>
                 {section === "PRODUCTS"
-                  ? "Kelola informasi, status, kategori, dan urutan produk yang tampil di website."
-                  : "Atur kategori untuk mengelompokkan produk dan membuat halaman publiknya."}
+                  ? "Manage product details, status, categories, and display order."
+                  : "Create categories to group products and organize their public pages."}
               </p>
             </div>
           </div>
           {section === "PRODUCTS" && (
             <Link to="/produk/baru" className={s.primary}>
               <Plus size={17} aria-hidden="true" />
-              Tambah produk
+              Add product
             </Link>
           )}
         </header>
 
-        <nav className={s.sectionTabs} aria-label="Bagian produk">
+        <nav className={s.sectionTabs} aria-label="Product sections">
           <button
             type="button"
             aria-pressed={section === "PRODUCTS"}
             className={s.sectionTab}
             onClick={() => switchSection("PRODUCTS")}
           >
-            Produk <span>{products?.length ?? 0}</span>
+            Products <span>{products?.length ?? 0}</span>
           </button>
           <button
             type="button"
@@ -186,7 +186,7 @@ export function ProductListPage() {
             className={s.sectionTab}
             onClick={() => switchSection("CATEGORIES")}
           >
-            Kategori <span>{categories?.length ?? 0}</span>
+            Categories <span>{categories?.length ?? 0}</span>
           </button>
         </nav>
 
@@ -199,14 +199,14 @@ export function ProductListPage() {
                 Kategori lengkap belum dapat dimuat. Filter tetap menampilkan kategori dari produk yang tersedia. {getApiErrorMessage(categoriesLoadError)}
               </p>
             )}
-            <nav className={s.categoryTabs} aria-label="Filter kategori produk">
+            <nav className={s.categoryTabs} aria-label="Filter by product category">
             <button
                 type="button"
                 aria-pressed={category === "ALL"}
                 className={s.categoryTab}
                 onClick={() => setCategory("ALL")}
               >
-                <span>Semua</span>
+                <span>All</span>
                 <span className={s.count}>{products?.length ?? 0}</span>
               </button>
               {filterCategories.map((categoryItem) => (
@@ -229,14 +229,14 @@ export function ProductListPage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari nama atau ringkasan produk"
-              aria-label="Cari produk"
+              placeholder="Search product name or summary"
+              aria-label="Search products"
             />
             {search && (
               <button
                 className={s.clearSearch}
                 type="button"
-                aria-label="Hapus pencarian"
+                aria-label="Clear search"
                 onClick={() => setSearch("")}
               >
                 <X size={15} aria-hidden="true" />
@@ -250,36 +250,36 @@ export function ProductListPage() {
               <SelectControl
                 value={status}
                 onChange={(event) => setStatus(event.target.value as StatusFilter)}
-                aria-label="Filter status produk"
+                aria-label="Filter products by status"
               >
-                <option value="ALL">Semua</option>
-                <option value="PUBLISHED">Terbit</option>
-                <option value="DRAFT">Draf</option>
+                <option value="ALL">All</option>
+                <option value="PUBLISHED">Published</option>
+                <option value="DRAFT">Draft</option>
               </SelectControl>
             </label>
             <span className={s.resultCount} aria-live="polite">
-              {filteredProducts.length} dari {products?.length ?? 0} produk
+              {filteredProducts.length} of {products?.length ?? 0} products
             </span>
           </div>
         </div>
 
         {isLoading ? (
-          <div className={s.skeleton} role="status" aria-label="Memuat produk">
+          <div className={s.skeleton} role="status" aria-label="Loading products">
             {Array.from({ length: 5 }, (_, index) => (
               <div className={s.skeletonRow} key={index} />
             ))}
-            <span className="sr-only">Memuat produk</span>
+            <span className="sr-only">Loading products</span>
           </div>
         ) : isError ? (
           <div className={s.state} role="alert">
             <span className={s.stateIcon} aria-hidden="true">
               <RotateCcw size={19} />
             </span>
-            <h2>Produk belum dapat dimuat</h2>
+            <h2>Unable to load products</h2>
             <p>{getApiErrorMessage(error)}</p>
             <button className={s.secondary} type="button" onClick={() => void refetch()}>
               <RotateCcw size={15} aria-hidden="true" />
-              Coba lagi
+              Retry
             </button>
           </div>
         ) : products?.length === 0 ? (
@@ -287,11 +287,11 @@ export function ProductListPage() {
             <span className={s.stateIcon} aria-hidden="true">
               <Package size={20} />
             </span>
-            <h2>Belum ada produk</h2>
+            <h2>No products yet</h2>
             <p>Tambahkan produk pertama agar informasi layanan dapat dikelola di sini.</p>
             <Link to="/produk/baru" className={s.secondaryLink}>
               <Plus size={15} aria-hidden="true" />
-              Tambah produk pertama
+              Create your first product
             </Link>
           </div>
         ) : filteredProducts.length === 0 ? (
@@ -299,11 +299,11 @@ export function ProductListPage() {
             <span className={s.stateIcon} aria-hidden="true">
               <Search size={19} />
             </span>
-            <h2>Produk tidak ditemukan</h2>
+            <h2>No products found</h2>
             <p>Coba kata pencarian atau filter yang berbeda.</p>
             {hasFilters && (
               <button className={s.secondary} type="button" onClick={resetFilters}>
-                Hapus semua filter
+                Clear all filters
               </button>
             )}
           </div>
@@ -312,13 +312,13 @@ export function ProductListPage() {
             <table className={s.table}>
               <thead>
                 <tr>
-                  <th scope="col">Produk</th>
-                  <th scope="col">Kategori</th>
+                  <th scope="col">Product</th>
+                  <th scope="col">Category</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Urutan</th>
-                  <th scope="col">Terakhir diubah</th>
+                  <th scope="col">Order</th>
+                  <th scope="col">Last updated</th>
                   <th scope="col">
-                    <span className="sr-only">Aksi</span>
+                    <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>

@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsArray,
   ArrayUnique,
   IsDateString,
@@ -72,6 +73,10 @@ export class SavePostDraftDto {
   @IsOptional()
   @IsUUID()
   ogImageId?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  noindex?: boolean;
 
   @IsOptional()
   @IsArray()

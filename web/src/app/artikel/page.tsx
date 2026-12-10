@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getCategories, searchPosts } from "@/lib/api";
+import { pageMetadata } from "@/lib/site-settings";
 import { ARSIP_DESCRIPTION, ARSIP_META_DESCRIPTION, toPage } from "@/lib/arsip";
 import { AWARDS_CATEGORY_SLUG } from "@/lib/article-data";
 import ArsipHasil from "@/components/artikel/ArsipHasil";
@@ -11,12 +12,13 @@ type Props = { searchParams: Promise<{ q?: string; page?: string }> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { q } = await searchParams;
-  return {
+  return pageMetadata({
     title: "Artikel",
     description: ARSIP_META_DESCRIPTION,
+    path: "/artikel",
     // Variasi pencarian tidak masuk indeks mesin pencari.
-    ...(q?.trim() ? { robots: { index: false, follow: true } } : {}),
-  };
+    noindex: Boolean(q?.trim()),
+  });
 }
 
 export default async function ArtikelPage({ searchParams }: Props) {

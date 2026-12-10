@@ -64,7 +64,7 @@ export function SectionSettingsDialog({
                       tersedia di bawah.
                     </p>
                     <details className="page-builder-inspector-disclosure">
-                      <summary>Radius sudut</summary>
+                      <summary>Corner radius</summary>
                       <BorderRadiusControl
                         props={settingsBlock.props}
                         onChange={updateSelectedProps}
@@ -75,7 +75,7 @@ export function SectionSettingsDialog({
                 {settingsBlock.component === "heading" && (
                   <>
                     <label>
-                      Tingkat judul
+                      Heading level
                       <SelectControl
                         value={Number(settingsBlock.props.level ?? 2)}
                         onChange={(event) =>
@@ -140,11 +140,11 @@ export function SectionSettingsDialog({
                     >
                       <ImageIcon size={16} />
                       {mediaProp(settingsBlock.props)
-                        ? "Ganti gambar dari kanvas"
-                        : "Pilih gambar"}
+                        ? "Change image"
+                        : "Select image"}
                     </button>
                     <label>
-                      Teks alternatif
+                      Alt text
                       <input
                         value={stringProp(
                           settingsBlock.props,
@@ -173,7 +173,7 @@ export function SectionSettingsDialog({
                 )}
                 {settingsBlock.component === "video" && (
                   <label>
-                    URL video
+                    Video URL
                     <input
                       type="text"
                       value={stringProp(settingsBlock.props, "url")}
@@ -186,7 +186,7 @@ export function SectionSettingsDialog({
                 )}
                 {settingsBlock.component === "line" && (
                   <label>
-                    Gaya garis
+                    Line style
                     <SelectControl
                       value={stringProp(
                         settingsBlock.props,
@@ -198,14 +198,14 @@ export function SectionSettingsDialog({
                       }
                     >
                       <option value="solid">Solid</option>
-                      <option value="dashed">Putus-putus</option>
+                      <option value="dashed">Dashed</option>
                     </SelectControl>
                   </label>
                 )}
                 {settingsBlock.component === "shape" && (
                   <>
                     <label>
-                      Bentuk
+                      Shape
                       <SelectControl
                         value={stringProp(
                           settingsBlock.props,
@@ -218,13 +218,13 @@ export function SectionSettingsDialog({
                           })
                         }
                       >
-                        <option value="rectangle">Persegi</option>
-                        <option value="circle">Lingkaran</option>
-                        <option value="pill">Kapsul</option>
+                        <option value="rectangle">Rectangle</option>
+                        <option value="circle">Circle</option>
+                        <option value="pill">Pill</option>
                       </SelectControl>
                     </label>
                     <label>
-                      Warna bentuk
+                      Shape color
                       <input
                         type="color"
                         value={stringProp(
@@ -247,14 +247,14 @@ export function SectionSettingsDialog({
                     className="page-builder-media-button"
                     onClick={() => setGalleryOpen(true)}
                   >
-                    <ImageIcon size={16} /> Pilih gambar galeri
+                    <ImageIcon size={16} /> Select gallery images
                   </button>
                 )}
               </>
             ) : (
               <>
                 <label>
-                  Mode warna section
+                  Section color mode
                   <SelectControl
                     value={getSectionThemeMode(settingsSection)}
                     onChange={(event) =>
@@ -263,8 +263,8 @@ export function SectionSettingsDialog({
                       })
                     }
                   >
-                    <option value="auto">Ikuti tema website</option>
-                    <option value="manual">Warna tetap</option>
+                    <option value="auto">Follow website theme</option>
+                    <option value="manual">Custom colors</option>
                   </SelectControl>
                   <small className="page-builder-settings-note">
                     Mode otomatis mengikuti tema terang atau gelap pengunjung.
@@ -274,7 +274,7 @@ export function SectionSettingsDialog({
                 {getSectionThemeMode(settingsSection) === "manual" && (
                   <>
                     <label className="page-builder-color-control">
-                      <span>Warna latar section</span>
+                      <span>Section background</span>
                       <input
                         type="color"
                         value={settingsSection.backgroundColor ?? "#ffffff"}
@@ -288,7 +288,7 @@ export function SectionSettingsDialog({
                       <code>{settingsSection.backgroundColor ?? "#ffffff"}</code>
                     </label>
                     <label className="page-builder-color-control">
-                      <span>Warna teks section</span>
+                      <span>Section text color</span>
                       <input
                         type="color"
                         value={settingsSection.color ?? "#263238"}
@@ -343,7 +343,7 @@ export function SectionSettingsDialog({
               removeBlock(settingsTargetSectionId, settingsBlock.id)
             }
           >
-            <Trash2 size={14} /> Hapus blok
+            <Trash2 size={14} /> Delete block
           </button>
         </footer>
       )}
