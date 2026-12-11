@@ -1,6 +1,6 @@
-import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useState } from "react";
-import { FolderTree, X } from "lucide-react";
+import { FolderTree, GripVertical, X } from "lucide-react";
+import { SelectControl } from "@/components/ui/SelectControl";
 import {
   useCreatePage,
   useUpdatePage,
@@ -9,13 +9,14 @@ import {
 } from "@/features/pages/usePages";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
+import styles from "./MenuGroupDialog.module.css";
 
 const POSITIONS: { value: HeaderMenuPosition; label: string }[] = [
-  { value: "BEFORE_PROFILE", label: "Sebelum Profil" },
-  { value: "AFTER_PROFILE", label: "Setelah Profil" },
-  { value: "AFTER_PRODUCTS", label: "Setelah Produk" },
-  { value: "AFTER_ARTICLES", label: "Setelah Artikel" },
-  { value: "AFTER_REPORTS", label: "Setelah Laporan" },
+  { value: "BEFORE_PROFILE", label: "Before Profile" },
+  { value: "AFTER_PROFILE", label: "After Profile" },
+  { value: "AFTER_PRODUCTS", label: "After Products" },
+  { value: "AFTER_ARTICLES", label: "After Articles" },
+  { value: "AFTER_REPORTS", label: "After Reports" },
 ];
 
 export function MenuGroupDialog({
@@ -79,19 +80,28 @@ export function MenuGroupDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="menu-group-dialog-title"
-        className="page-builder-dialog max-w-xl"
+        className={`page-builder-dialog max-w-lg ${styles.dialog}`}
       >
-        <header className="page-builder-dialog-header">
-          <div>
-            <h2 id="menu-group-dialog-title">{isEditing ? "Edit menu group" : "Create menu group"}</h2>
-            <p>
-              {isEditing
-                ? "Ubah nama atau posisi grup menu di navbar."
-                : "Grup mengelompokkan tautan di navbar dan tidak memiliki halaman tujuan."}
-            </p>
+        <header className={`page-builder-dialog-header ${styles.header}`}>
+          <div className={styles.headerLead}>
+            <span className={styles.headerIcon} aria-hidden="true"><FolderTree size={19} /></span>
+            <div className={styles.headerCopy}>
+              <h2 id="menu-group-dialog-title">{isEditing ? "Edit menu group" : "Create menu group"}</h2>
+              <p>
+                {isEditing
+                  ? "Perbarui nama grup dan tempat tampilnya di navbar."
+                  : "Grup menu mengatur tautan navbar dan tidak memiliki halaman tujuan sendiri."}
+              </p>
+            </div>
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} disabled={isPending}>
-            <X size={18} />
+          <button
+            className={styles.closeButton}
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            disabled={isPending}
+          >
+            <X size={18} aria-hidden="true" />
           </button>
         </header>
         <form
@@ -100,22 +110,29 @@ export function MenuGroupDialog({
             void handleSave("PUBLISHED");
           }}
         >
-          <div className="page-builder-settings-content page-form-metadata-fields">
-            <label>
-              Group name
+          <div className={`page-builder-settings-content page-form-metadata-fields ${styles.content}`}>
+            <label className={styles.nameField}>
+              <span className={styles.fieldLabel}>Group name</span>
               <input
+                className={styles.nameInput}
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 minLength={3}
                 maxLength={200}
-                placeholder="Contoh: Layanan Nasabah"
+                placeholder="e.g. Customer services"
                 autoFocus
                 required
               />
+              <span className={styles.fieldMeta}>
+                <small>Shown as the menu group label on the public website.</small>
+                <small>{title.length}/200</small>
+              </span>
             </label>
-            <label>
-              Navbar position
+            <label className={styles.placementField}>
+              <span className={styles.fieldLabel}>Navbar position</span>
               <SelectControl
+                className={styles.positionSelect}
+                menuZIndex={10030}
                 value={headerPosition}
                 onChange={(event) => setHeaderPosition(event.target.value as HeaderMenuPosition)}
               >
@@ -123,16 +140,25 @@ export function MenuGroupDialog({
                   <option key={position.value} value={position.value}>{position.label}</option>
                 ))}
               </SelectControl>
+              <small>Choose the navbar section where this group appears.</small>
             </label>
           </div>
-          <footer className="page-builder-dialog-footer flex justify-between gap-2">
-            <span className="page-builder-settings-note">
-              <FolderTree size={14} />
-              {isEditing
-                ? "Drag the group in the Pages list to change its order."
-                : "New groups are placed at the end of the list."}
+          <footer className={`page-builder-dialog-footer ${styles.footer}`}>
+            <span className={styles.footerNote}>
+              <GripVertical size={15} aria-hidden="true" />
+              <span>{isEditing
+                ? "Drag this group in Pages to change its order among groups in the same placement."
+                : "After saving, drag the group in Pages to change its order."}</span>
             </span>
-            <span className="flex gap-2">
+            <span className={styles.footerActions}>
+              <button
+                type="button"
+                className="page-form-settings-button"
+                onClick={onClose}
+                disabled={isPending}
+              >
+                Cancel
+              </button>
               <button
                 type="button"
                 className="page-form-settings-button"

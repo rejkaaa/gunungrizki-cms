@@ -58,7 +58,7 @@ const menuGroups: MenuGroup[] = [
       { to: "/laporan", label: "Reports", icon: FileArchive },
       { to: "/slider", label: "Homepage Slider", icon: GalleryHorizontal },
       { to: "/pengaturan-seo", label: "SEO Settings", icon: Search },
-      { to: "/pengalihan", label: "Redirects", icon: RouteIcon },
+      // { to: "/pengalihan", label: "Redirects", icon: RouteIcon },
     ],
   },
   {
@@ -74,12 +74,14 @@ export function AppLayout() {
   const isPageEditor = /^\/halaman\/(?:baru|[^/]+)$/.test(pathname);
   const isPostEditor = /^\/artikel\/(?:baru|[^/]+)$/.test(pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    utama: true,
-    konten: true,
-    publikasi: true,
-    administrasi: true,
-  });
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
+    {
+      utama: true,
+      konten: true,
+      publikasi: true,
+      administrasi: true,
+    },
+  );
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -92,7 +94,10 @@ export function AppLayout() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [mobileOpen]);
 
-  const groups = menuGroups.map((group) => ({ ...group, items: [...group.items] }));
+  const groups = menuGroups.map((group) => ({
+    ...group,
+    items: [...group.items],
+  }));
 
   if (user?.role === "ADMIN") {
     groups
@@ -125,7 +130,9 @@ export function AppLayout() {
   }
 
   return (
-    <div className={`${styles.shell} ${isPageEditor ? styles.editorShell : ""}`}>
+    <div
+      className={`${styles.shell} ${isPageEditor ? styles.editorShell : ""}`}
+    >
       {!isPageEditor && (
         <>
           <header className={styles.mobileHeader}>
@@ -199,10 +206,17 @@ export function AppLayout() {
                               }
                             >
                               <span className={styles.navIcon}>
-                                <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
+                                <Icon
+                                  size={17}
+                                  strokeWidth={1.8}
+                                  aria-hidden="true"
+                                />
                               </span>
                               <span className={styles.navLabel}>{label}</span>
-                              <span className={styles.navActiveMark} aria-hidden="true" />
+                              <span
+                                className={styles.navActiveMark}
+                                aria-hidden="true"
+                              />
                             </NavLink>
                           </li>
                         ))}
@@ -215,13 +229,19 @@ export function AppLayout() {
 
             <div className={styles.sidebarFooter}>
               <div className={styles.userIdentity}>
-                <span className={styles.userAvatar} aria-hidden="true">{initials}</span>
+                <span className={styles.userAvatar} aria-hidden="true">
+                  {initials}
+                </span>
                 <span className={styles.userCopy}>
                   <span className={styles.userName}>{userName}</span>
                   <span className={styles.userRole}>{userRole}</span>
                 </span>
               </div>
-              <button className={styles.logoutButton} type="button" onClick={logout}>
+              <button
+                className={styles.logoutButton}
+                type="button"
+                onClick={logout}
+              >
                 <LogOut size={17} aria-hidden="true" />
                 <span>Sign out</span>
               </button>

@@ -169,6 +169,7 @@ export function StaticMenuLinkDialog({
             <label>
               Show in
               <SelectControl
+                menuZIndex={10030}
                 value={destination}
                 onChange={(event) => {
                   const nextDestination = event.target.value;

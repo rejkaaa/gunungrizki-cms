@@ -21,7 +21,7 @@
   --gr-ink-2: var(--rz-ink2);
   --gr-hair: var(--rz-hair);
   --gr-hair-strong: rgba(27, 42, 34, 0.42);
-  --gr-accent: var(--rz-ac);
+  --gr-accent: var(--rz-ac, #a75200);
   --gr-on-accent: #ffffff;
   --gr-line: #477b5c;
   --gr-link: var(--rz-ink);

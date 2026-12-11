@@ -43,6 +43,7 @@ type SelectControlProps = Omit<
   defaultValue?: string | number;
   form?: string;
   iconOnly?: boolean;
+  menuZIndex?: number;
   name?: string;
   onChange?: (event: SelectControlChangeEvent) => void;
   required?: boolean;
@@ -91,6 +92,7 @@ export function SelectControl({
   form,
   iconOnly = false,
   id,
+  menuZIndex,
   name,
   onChange,
   onClick,
@@ -264,7 +266,13 @@ export function SelectControl({
       data-placement={position.placement}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabel ? undefined : ariaLabelledBy ?? triggerId}
-      style={{ top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight }}
+      style={{
+        top: position.top,
+        left: position.left,
+        width: position.width,
+        maxHeight: position.maxHeight,
+        zIndex: menuZIndex,
+      }}
     >
       {options.map((option, index) => (
         <Fragment key={`${option.value}-${index}`}>

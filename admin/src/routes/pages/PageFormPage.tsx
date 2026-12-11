@@ -12,10 +12,7 @@ import {
   type HeaderMenuPosition,
 } from "@/features/pages/usePages";
 import type { Media } from "@/features/posts/usePosts";
-import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
-import { SeoChecker } from "@/components/seo/SeoChecker";
-import { SeoPreview } from "@/components/seo/SeoPreview";
-import { NoindexToggle } from "@/components/seo/NoindexToggle";
+import { SeoPanel } from "@/components/seo/SeoPanel";
 import { getApiErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
 import styles from "./PageFormPage.module.css";
@@ -350,6 +347,7 @@ export function PageFormPage() {
                   <label>
                     Header position
                     <SelectControl
+                      menuZIndex={10030}
                       value={headerPosition}
                       onChange={(event) => setHeaderPosition(event.target.value as HeaderMenuPosition)}
                     >
@@ -369,7 +367,7 @@ export function PageFormPage() {
                     {punyaAnak ? (
                       <small>Halaman ini memiliki sub-halaman, jadi harus tetap di tingkat atas.</small>
                     ) : (
-                      <SelectControl value={parentId} onChange={(event) => setParentId(event.target.value)}>
+                      <SelectControl menuZIndex={10030} value={parentId} onChange={(event) => setParentId(event.target.value)}>
                         <option value="">Top-level page</option>
                         {kandidatInduk.map((item) => (
                           <option key={item.id} value={item.id}>{item.title}</option>
@@ -378,43 +376,22 @@ export function PageFormPage() {
                     )}
                     <small>Untuk mengubah urutan atau memindahkan sub-halaman, seret itemnya dari daftar Halaman.</small>
                   </label>
-                  <label>
-                    Google title ({metaTitle.length}/70)
-                    <input
-                      value={metaTitle}
-                      onChange={(event) => setMetaTitle(event.target.value)}
-                      maxLength={70}
-                      placeholder={title || "Uses page title by default"}
-                    />
-                  </label>
-                  <label>
-                    Google description ({metaDescription.length}/160)
-                    <textarea
-                      value={metaDescription}
-                      onChange={(event) => setMetaDescription(event.target.value)}
-                      maxLength={160}
-                      rows={4}
-                    />
-                  </label>
-                  <SeoPreview
+                  <SeoPanel
+                    idPrefix="page"
+                    stacked
                     breadcrumb={`gunungrizki.co.id › ${slug || "alamat-halaman"}`}
-                    title={metaTitle || title || "Judul halaman"}
-                    description={metaDescription || "Tanpa deskripsi, Google memilih potongan teks halaman."}
-                    image={ogImage ?? featuredImage}
-                  />
-                  <div>
-                    <span style={{ display: "block", marginBottom: 6 }}>Gambar media sosial</span>
-                    <FeaturedImagePicker value={ogImage} onChange={setOgImage} />
-                    <small>Dipakai saat halaman dibagikan (WhatsApp, Facebook). Disarankan 1200×630 px.</small>
-                  </div>
-                  <NoindexToggle checked={noindex} onChange={setNoindex} />
-                  <SeoChecker
                     title={title}
-                    metaTitle={metaTitle}
-                    metaDescription={metaDescription}
                     slug={slug}
                     featuredImage={featuredImage}
+                    metaTitle={metaTitle}
+                    metaDescription={metaDescription}
                     ogImage={ogImage}
+                    onMetaTitleChange={setMetaTitle}
+                    onMetaDescriptionChange={setMetaDescription}
+                    onOgImageChange={setOgImage}
+                    titlePlaceholder={title || "Mengikuti judul halaman"}
+                    noindex={noindex}
+                    onNoindexChange={setNoindex}
                   />
                   {featuredImage && (
                     <p className="page-builder-settings-note">

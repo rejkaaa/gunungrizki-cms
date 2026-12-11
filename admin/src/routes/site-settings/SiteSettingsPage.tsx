@@ -3,6 +3,7 @@ import { LoaderCircle, Save } from "lucide-react";
 import { toast } from "sonner";
 import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
 import { SeoPreview } from "@/components/seo/SeoPreview";
+import { SeoTabs } from "@/components/seo/SeoTabs";
 import { getApiErrorMessage } from "@/lib/api";
 import type { Media } from "@/features/posts/usePosts";
 import {
@@ -48,7 +49,7 @@ export function SiteSettingsPage() {
     return (
       <div className={s.page}>
         <p className={s.state}>
-          <LoaderCircle size={16} className="animate-spin" /> Memuat pengaturan…
+          <LoaderCircle size={16} className="animate-spin" /> Loading settings…
         </p>
       </div>
     );
@@ -59,7 +60,7 @@ export function SiteSettingsPage() {
         <div className={s.error} role="alert">
           <p>{getApiErrorMessage(error)}</p>
           <button type="button" className={s.save} onClick={() => void refetch()}>
-            Coba lagi
+            Try again
           </button>
         </div>
       </div>
@@ -70,19 +71,29 @@ export function SiteSettingsPage() {
     <div className={s.page}>
       <div className={s.workspace}>
         <header>
-          <h1 className={s.heading}>Pengaturan SEO situs</h1>
+          <h1 className={s.heading}>SEO Settings</h1>
           <p className={s.summary}>
             Berlaku untuk seluruh situs publik. Artikel, halaman, dan kategori yang punya
             pengaturan sendiri tetap memakai pengaturannya.
           </p>
         </header>
 
+        <SeoTabs />
+
         <div className={s.grid}>
           <section className={s.panel} aria-label="Pengaturan">
             <div className={s.panelBody}>
-              <label className={s.field}>
-                <span className={s.label}>Deskripsi situs</span>
+              <div className={s.field}>
+                <div className={s.labelRow}>
+                  <label className={s.label} htmlFor="site-description">
+                    Site description
+                  </label>
+                  <span className={`${s.counter} ${description.length > 145 ? s.counterWarning : ""}`}>
+                    {description.length}/160
+                  </span>
+                </div>
                 <textarea
+                  id="site-description"
                   className={s.textarea}
                   rows={3}
                   maxLength={160}
@@ -93,16 +104,19 @@ export function SiteSettingsPage() {
                     setDirty(true);
                   }}
                 />
-                <span className={`${s.counter} ${description.length > 145 ? s.counterWarning : ""}`}>
-                  {description.length}/160 karakter
+                <span className={s.meter} aria-hidden>
+                  <i
+                    className={description.length > 145 ? s.meterWarn : ""}
+                    style={{ width: `${(description.length / 160) * 100}%` }}
+                  />
                 </span>
                 <span className={s.helper}>
                   Tampil di Google untuk beranda dan halaman yang belum punya deskripsi sendiri.
                 </span>
-              </label>
+              </div>
 
               <div className={s.field}>
-                <span className={s.label}>Gambar bagikan bawaan</span>
+                <span className={s.label}>Default share image</span>
                 <FeaturedImagePicker
                   value={ogImage}
                   onChange={(value) => {
@@ -117,7 +131,7 @@ export function SiteSettingsPage() {
               </div>
             </div>
             <div className={s.footer}>
-              {dirty && <span className={s.state}>Ada perubahan belum disimpan</span>}
+              {dirty && <span className={s.dirty}>Unsaved changes</span>}
               <button
                 type="button"
                 className={s.save}
@@ -129,14 +143,15 @@ export function SiteSettingsPage() {
                 ) : (
                   <Save size={14} />
                 )}
-                Simpan pengaturan
+                Save settings
               </button>
             </div>
           </section>
 
           <aside className={`${s.panel} ${s.side}`} aria-label="Pratinjau">
             <div className={s.panelHeader}>
-              <h2 className={s.panelTitle}>Pratinjau beranda</h2>
+              <h2 className={s.panelTitle}>Homepage preview</h2>
+              <p className={s.helper}>Begini beranda tampil di Google dan saat tautan dibagikan.</p>
             </div>
             <div className={s.panelBody}>
               <SeoPreview
@@ -144,7 +159,7 @@ export function SiteSettingsPage() {
                 title="BPR Gunung Rizki — Tabungan, Deposito, dan Kredit"
                 description={description.trim() || DEFAULT_DESCRIPTION}
                 image={ogImage}
-                imageFallbackText="Belum ada gambar bagikan"
+                imageFallbackText="No share image yet"
               />
             </div>
           </aside>

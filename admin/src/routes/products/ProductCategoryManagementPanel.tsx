@@ -14,8 +14,8 @@ import {
   useUpdateProductCategory,
   type ProductCategory,
 } from "@/features/products/useProductCategories";
-import { SeoChecker } from "@/components/seo/SeoChecker";
-import { SeoPreview } from "@/components/seo/SeoPreview";
+import { SeoPanel } from "@/components/seo/SeoPanel";
+import { slugify } from "@/lib/utils";
 import s from "./ProductCategoryManagementPanel.module.css";
 
 function CategoryImageField({
@@ -244,46 +244,22 @@ function ProductCategoryRow({ category }: { category: ProductCategory }) {
       <tr>
         <td colSpan={5}>
           <div style={{ display: "grid", gap: 10, maxWidth: 640, padding: "4px 0 12px" }}>
-            <strong>SEO kategori “{category.name}”</strong>
-            <label style={{ display: "grid", gap: 4 }}>
-              Judul Google ({metaTitle.length}/70)
-              <input
-                className={s.input}
-                value={metaTitle}
-                maxLength={70}
-                placeholder={name || "Mengikuti nama kategori"}
-                onChange={(event) => setMetaTitle(event.target.value)}
-              />
-            </label>
-            <label style={{ display: "grid", gap: 4 }}>
-              Deskripsi Google ({metaDescription.length}/160)
-              <textarea
-                className={s.input}
-                rows={3}
-                value={metaDescription}
-                maxLength={160}
-                placeholder={description || "Mengikuti deskripsi kategori"}
-                onChange={(event) => setMetaDescription(event.target.value)}
-              />
-            </label>
-            <SeoPreview
+            <strong>SEO for “{category.name}”</strong>
+            <SeoPanel
+              idPrefix={`kategori-${category.id}`}
+              stacked
               breadcrumb={`gunungrizki.co.id › produk › ${category.slug}`}
-              title={metaTitle || name || "Nama kategori"}
-              description={metaDescription || description || "Deskripsi kategori"}
-              image={ogImage ?? image}
-            />
-            <div>
-              <span style={{ display: "block", marginBottom: 6 }}>Gambar media sosial</span>
-              <FeaturedImagePicker value={ogImage} onChange={setOgImage} />
-              <small>Kosong = memakai gambar kategori.</small>
-            </div>
-            <SeoChecker
               title={name}
+              fallbackDescription={description}
+              featuredImage={image}
               metaTitle={metaTitle}
               metaDescription={metaDescription}
-              excerpt={description}
-              featuredImage={image}
               ogImage={ogImage}
+              onMetaTitleChange={setMetaTitle}
+              onMetaDescriptionChange={setMetaDescription}
+              onOgImageChange={setOgImage}
+              titlePlaceholder={name || "Mengikuti nama kategori"}
+              descriptionPlaceholder={description || "Mengikuti deskripsi kategori"}
             />
           </div>
         </td>
@@ -301,6 +277,9 @@ export function ProductCategoryManagementPanel() {
   const [image, setImage] = useState<Media | null>(null);
   const [imageFocalX, setImageFocalX] = useState(50);
   const [imageFocalY, setImageFocalY] = useState(50);
+  const [metaTitle, setMetaTitle] = useState("");
+  const [metaDescription, setMetaDescription] = useState("");
+  const [ogImage, setOgImage] = useState<Media | null>(null);
 
   function changeNewImage(next: Media | null) {
     if (next?.id !== image?.id) {
@@ -321,6 +300,9 @@ export function ProductCategoryManagementPanel() {
         imageId: image?.id ?? null,
         imageFocalX,
         imageFocalY,
+        metaTitle: metaTitle.trim() || undefined,
+        metaDescription: metaDescription.trim() || undefined,
+        ogImageId: ogImage?.id ?? null,
       });
       toast.success(`Kategori “${name.trim()}” ditambahkan`);
       setName("");
@@ -328,6 +310,9 @@ export function ProductCategoryManagementPanel() {
       setImage(null);
       setImageFocalX(50);
       setImageFocalY(50);
+      setMetaTitle("");
+      setMetaDescription("");
+      setOgImage(null);
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     }
@@ -388,6 +373,25 @@ export function ProductCategoryManagementPanel() {
             }}
           />
         </div>
+        <details className={s.seoDetails}>
+          <summary>Category SEO <span className={s.optional}>(optional)</span></summary>
+          <SeoPanel
+            idPrefix="kategori-baru"
+            stacked
+            breadcrumb={`gunungrizki.co.id › produk › ${slugify(name) || "nama-kategori"}`}
+            title={name}
+            fallbackDescription={description}
+            featuredImage={image}
+            metaTitle={metaTitle}
+            metaDescription={metaDescription}
+            ogImage={ogImage}
+            onMetaTitleChange={setMetaTitle}
+            onMetaDescriptionChange={setMetaDescription}
+            onOgImageChange={setOgImage}
+            titlePlaceholder={name || "Mengikuti nama kategori"}
+            descriptionPlaceholder={description || "Mengikuti deskripsi kategori"}
+          />
+        </details>
         <button className={s.addButton} type="submit" disabled={createCategory.isPending || !name.trim()}>
           <Plus size={16} aria-hidden="true" />
             {createCategory.isPending ? "Saving..." : "Add category"}

@@ -1,27 +1,32 @@
 import css from "./Seo.module.css";
 
 type Props = {
+  /** true = disembunyikan dari pencarian (noindex). */
   checked: boolean;
   onChange: (value: boolean) => void;
 };
 
-/** Pilihan menyembunyikan halaman dari hasil pencarian. Tidak menghapus halaman. */
+/** Saklar tampil di pencarian. Menyembunyikan tidak menghapus halaman. */
 export function NoindexToggle({ checked, onChange }: Props) {
+  const visible = !checked;
   return (
-    <label className={css.noindex}>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
+    <div className={css.vis}>
+      <div className={css.visText}>
+        <strong>Search visibility</strong>
+        <span>
+          {visible
+            ? "Tampil di Google dan masuk ke sitemap."
+            : "Disembunyikan dari Google dan sitemap (noindex). Tetap bisa dibuka lewat tautan. Berlaku setelah Google memeriksa ulang."}
+        </span>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={visible}
+        aria-label="Show in search results"
+        className={css.switch}
+        onClick={() => onChange(visible)}
       />
-      <span>
-        <strong>Sembunyikan dari hasil pencarian Google</strong>
-        <small>
-          Halaman tetap bisa dibuka lewat tautan, tetapi tidak ditampilkan di Google
-          dan tidak dimasukkan ke sitemap. Perubahan baru berlaku setelah Google
-          memeriksa ulang halaman.
-        </small>
-      </span>
-    </label>
+    </div>
   );
 }

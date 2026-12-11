@@ -27,27 +27,28 @@
 
 :root {
   /* ---- latar dan tinta ---- */
-  --gr-bg: #ecedef;           /* Fog Ground */
-  --gr-bg-2: #e1e3e7;         /* Fog Deep */
-  --gr-ink: #0c142d;          /* Navy Ink — 15,5:1 di atas Fog Ground */
-  --gr-ink-2: #50586c;        /* Navy Muted — 6,1:1 */
+  --gr-bg: #ecedef; /* Fog Ground */
+  --gr-bg-2: #e1e3e7; /* Fog Deep */
+  --gr-ink: #0c142d; /* Navy Ink — 15,5:1 di atas Fog Ground */
+  --gr-ink-2: #50586c; /* Navy Muted — 6,1:1 */
   --gr-hair: rgba(12, 20, 45, 0.18);
   --gr-hair-strong: rgba(12, 20, 45, 0.42);
 
   /* ---- merek ---- */
-  --gr-brand-blue: #2b388f;   /* biru logo */
+  --gr-brand-blue: #2b388f; /* biru logo */
   --gr-brand-orange: #f48121; /* oranye logo: bidang berisi saja */
-  --gr-accent: #a75200;       /* Orange Ink: teks/garis oranye di latar terang (4,7:1) */
+  --gr-accent: #a75200; /* Orange Ink: teks/garis oranye di latar terang (4,7:1) */
   --gr-on-accent: #ffffff;
-  --gr-line: #2b388f;         /* garis kontur */
-  --gr-link: #2b388f;         /* teks tautan (8,7:1) */
+  --gr-line: #2b388f; /* garis kontur */
+  --gr-link: #2b388f; /* teks tautan (8,7:1) */
 
   /* ---- tipografi (font dimuat lewat stylesheet di layout.tsx) ---- */
   --font-archivo: "Archivo";
   --font-dm-mono: "DM Mono";
   --font-plus-jakarta: "Plus Jakarta Sans";
   --gr-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
-  --gr-mono: var(--font-dm-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --gr-mono:
+    var(--font-dm-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* ---- gerak dan jarak ---- */
   --gr-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -93,7 +94,7 @@ html::-webkit-scrollbar-track-piece {
 
 html::-webkit-scrollbar-thumb {
   background-color: var(--gr-ink-2);
- }
+}
 
 body {
   margin: 0;
@@ -109,8 +110,8 @@ body {
 }
 
 ::selection {
-  background: var(--gr-accent);
-  color: var(--gr-on-accent);
+  background: var(--gr-brand-orange, #f48121);
+  color: #111b16;
 }
 
 :focus-visible {

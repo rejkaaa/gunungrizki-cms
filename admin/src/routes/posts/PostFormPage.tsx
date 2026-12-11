@@ -27,8 +27,7 @@ import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
 import { FeaturedImageFocalPoint } from "@/components/media/FeaturedImageFocalPoint";
 import { GalleryPicker } from "@/components/media/GalleryPicker";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
-import { SeoChecker } from "@/components/seo/SeoChecker";
-import { NoindexToggle } from "@/components/seo/NoindexToggle";
+import { SeoPanel } from "@/components/seo/SeoPanel";
 import { useCategories } from "@/features/categories/useCategories";
 import {
   useCancelPostSchedule,
@@ -721,82 +720,39 @@ export function PostFormPage() {
                   </div>
                 </section>
 
-                <section className={s.surface}>
-                  <header className={s.panelHeader}>
-                    <h2 className={s.panelTitle}>SEO</h2>
-                  </header>
-                  <div className={s.panelBody}>
-                    <p className={s.helper}>
-                      Kosongkan agar metadata mengikuti judul dan ringkasan
-                      artikel.
-                    </p>
-                    <label className={s.field}>
-                      <span className={s.label}>Meta title</span>
-                      <input
-                        className={s.input}
-                        value={metaTitle}
-                        maxLength={60}
-                        onChange={(event) => {
-                          setMetaTitle(event.target.value);
-                          markDirty();
-                        }}
-                      />
-                      <span
-                        className={`${s.counter} ${metaTitle.length > 60 ? s.counterError : metaTitle.length > 55 ? s.counterWarning : ""}`}
-                      >
-                        {metaTitle.length}/60 karakter
-                      </span>
-                    </label>
-                    <label className={s.field}>
-                      <span className={s.label}>Meta description</span>
-                      <textarea
-                        className={s.textarea}
-                        rows={3}
-                        value={metaDescription}
-                        maxLength={160}
-                        onChange={(event) => {
-                          setMetaDescription(event.target.value);
-                          markDirty();
-                        }}
-                      />
-                      <span
-                        className={`${s.counter} ${metaDescription.length > 160 ? s.counterError : metaDescription.length > 145 ? s.counterWarning : ""}`}
-                      >
-                        {metaDescription.length}/160 karakter
-                      </span>
-                    </label>
-                    <div className={s.seoPreview}>
-                      <span className={s.seoUrl}>
-                        gunungrizki.co.id › artikel › {slug || "slug-artikel"}
-                      </span>
-                      <span className={s.seoTitle}>
-                        {metaTitle || title || "Article title"}
-                      </span>
-                      <span className={s.seoDescription}>
-                        {metaDescription ||
-                          excerpt ||
-                          "Ringkasan artikel akan tampil di sini."}
-                      </span>
-                    </div>
-                    <NoindexToggle
-                      checked={noindex}
-                      onChange={(value) => {
+                <div>
+                    <SeoPanel
+                      idPrefix="post"
+                      breadcrumb={`gunungrizki.co.id › artikel › ${slug || "slug-artikel"}`}
+                      title={title}
+                      slug={slug}
+                      fallbackDescription={excerpt}
+                      contentHtml={content}
+                      featuredImage={featuredImage}
+                      metaTitle={metaTitle}
+                      metaDescription={metaDescription}
+                      ogImage={ogImage}
+                      onMetaTitleChange={(value) => {
+                        setMetaTitle(value);
+                        markDirty();
+                      }}
+                      onMetaDescriptionChange={(value) => {
+                        setMetaDescription(value);
+                        markDirty();
+                      }}
+                      onOgImageChange={(value) => {
+                        setOgImage(value);
+                        markDirty();
+                      }}
+                      hideOgPicker
+                      maxTitle={60}
+                      noindex={noindex}
+                      onNoindexChange={(value) => {
                         setNoindex(value);
                         markDirty();
                       }}
                     />
-                    <SeoChecker
-                      title={title}
-                      metaTitle={metaTitle}
-                      metaDescription={metaDescription}
-                      excerpt={excerpt}
-                      contentHtml={content}
-                      slug={slug}
-                      featuredImage={featuredImage}
-                      ogImage={ogImage}
-                    />
-                  </div>
-                </section>
+                </div>
 
                 {id && (
                   <section className={s.surface}>

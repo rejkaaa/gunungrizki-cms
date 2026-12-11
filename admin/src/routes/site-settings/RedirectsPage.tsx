@@ -7,6 +7,7 @@ import {
   useDeleteRedirect,
   useRedirects,
 } from "@/features/redirects/useRedirects";
+import { SeoTabs } from "@/components/seo/SeoTabs";
 import base from "./SiteSettingsPage.module.css";
 import s from "./RedirectsPage.module.css";
 
@@ -44,7 +45,7 @@ export function RedirectsPage() {
     <div className={base.page}>
       <div className={base.workspace}>
         <header>
-          <h1 className={base.heading}>Pengalihan alamat (redirect)</h1>
+          <h1 className={base.heading}>SEO Settings</h1>
           <p className={base.summary}>
             Pengunjung dan Google yang membuka alamat lama otomatis dibawa ke alamat baru
             (pengalihan permanen). Pengalihan dibuat otomatis saat alamat (slug) artikel
@@ -53,13 +54,15 @@ export function RedirectsPage() {
           </p>
         </header>
 
-        <section className={base.panel} aria-label="Tambah pengalihan">
+        <SeoTabs redirectCount={data?.length} />
+
+        <section className={base.panel} aria-label="Add redirect">
           <div className={base.panelHeader}>
-            <h2 className={base.panelTitle}>Tambah pengalihan manual</h2>
+            <h2 className={base.panelTitle}>Add manual redirect</h2>
           </div>
           <form className={`${base.panelBody} ${s.form}`} onSubmit={(event) => void submit(event)}>
             <label className={s.field}>
-              Dari alamat lama
+              From (old path)
               <input
                 className={s.input}
                 value={fromPath}
@@ -69,7 +72,7 @@ export function RedirectsPage() {
               />
             </label>
             <label className={s.field}>
-              Ke alamat baru
+              To (new path)
               <input
                 className={s.input}
                 value={toPath}
@@ -80,7 +83,7 @@ export function RedirectsPage() {
             </label>
             <button type="submit" className={base.save} disabled={create.isPending}>
               {create.isPending ? <LoaderCircle size={14} className="animate-spin" /> : <Plus size={14} />}
-              Tambah
+              Add
             </button>
           </form>
           <p className={base.helper} style={{ padding: "0 16px 14px" }}>
@@ -88,33 +91,33 @@ export function RedirectsPage() {
           </p>
         </section>
 
-        <section className={base.panel} aria-label="Daftar pengalihan">
+        <section className={base.panel} aria-label="Redirect list">
           <div className={base.panelHeader}>
-            <h2 className={base.panelTitle}>Daftar pengalihan {data ? `(${data.length})` : ""}</h2>
+            <h2 className={base.panelTitle}>Redirect list {data ? `(${data.length})` : ""}</h2>
           </div>
           {isLoading ? (
             <p className={s.empty}>
-              <LoaderCircle size={14} className="animate-spin" /> Memuat…
+              <LoaderCircle size={14} className="animate-spin" /> Loading…
             </p>
           ) : isError ? (
             <div className={s.empty} role="alert">
               {getApiErrorMessage(error)}{" "}
               <button type="button" className={s.remove} onClick={() => void refetch()}>
-                Coba lagi
+                Try again
               </button>
             </div>
           ) : !data?.length ? (
-            <p className={s.empty}>Belum ada pengalihan.</p>
+            <p className={s.empty}>No redirects yet.</p>
           ) : (
             <div className={s.scroll}>
               <table className={s.table}>
                 <thead>
                   <tr>
-                    <th>Dari</th>
-                    <th>Ke</th>
-                    <th>Dibuat</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Created</th>
                     <th>
-                      <span className="sr-only">Tindakan</span>
+                      <span className="sr-only">Actions</span>
                     </th>
                   </tr>
                 </thead>
@@ -125,7 +128,7 @@ export function RedirectsPage() {
                       <td>{row.toPath}</td>
                       <td>
                         <span className={`${s.badge} ${row.auto ? s.badgeAuto : ""}`}>
-                          {row.auto ? "Otomatis" : "Manual"}
+                          {row.auto ? "Automatic" : "Manual"}
                         </span>{" "}
                         {DATE.format(new Date(row.createdAt))}
                       </td>
@@ -136,7 +139,7 @@ export function RedirectsPage() {
                           onClick={() => void hapus(row.id)}
                           disabled={remove.isPending}
                         >
-                          Hapus
+                          Delete
                         </button>
                       </td>
                     </tr>

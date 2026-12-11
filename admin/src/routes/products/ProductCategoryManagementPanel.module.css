@@ -475,3 +475,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.seoDetails { grid-column: 1 / -1; border-top: 1px solid #e4e7ee; padding-top: 10px; }
+.seoDetails > summary { cursor: pointer; color: #27333f; font-size: 14px; font-weight: 600; padding: 4px 0 10px; }
