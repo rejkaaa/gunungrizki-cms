@@ -1,0 +1,27 @@
+# Database untuk server produksi.
+# - Tanpa pgAdmin dan tanpa port yang dibuka ke luar: hanya kontainer di jaringan ini
+#   (mis. API) yang bisa menjangkau database.
+# - Kata sandi wajib diisi lewat environment, tidak ada nilai bawaan.
+#
+# Jalankan:  POSTGRES_PASSWORD='...' docker compose -f docker-compose.prod.yml up -d
+# Sambungkan API ke jaringan "internal" ini, lalu pakai host "postgres" di DATABASE_URL.
+services:
+  postgres:
+    image: postgres:16
+    container_name: gunungrizki_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cmsuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD dengan kata sandi acak yang kuat}
+      POSTGRES_DB: ${POSTGRES_DB:-gunungrizki_cms}
+    networks:
+      - internal
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+networks:
+  internal:
+    name: gunungrizki_internal
+
+volumes:
+  postgres_data:

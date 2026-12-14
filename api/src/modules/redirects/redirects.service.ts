@@ -2,7 +2,10 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { AuditAction, Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { CreateRedirectDto } from './dto/create-redirect.dto';
+import { CreateRedirectDto, INTERNAL_PATH } from './dto/create-redirect.dto';
+
+// Bagian situs yang dilayani aplikasi lain; tidak boleh dijadikan alamat asal pengalihan.
+const RESERVED_PREFIX = /^\/(api|_next|uploads)(\/|$)/;
 
 function normalize(path: string) {
   const trimmed = path.trim();
@@ -54,6 +57,13 @@ export class RedirectsService {
   async create(dto: CreateRedirectDto, userId: string) {
     const fromPath = normalize(dto.fromPath);
     const toPath = normalize(dto.toPath);
+    // Lapis kedua selain validasi DTO: alamat harus tetap internal setelah dirapikan.
+    if (!INTERNAL_PATH.test(fromPath) || !INTERNAL_PATH.test(toPath)) {
+      throw new BadRequestException('Alamat harus di dalam situs, diawali "/" dan tanpa domain');
+    }
+    if (RESERVED_PREFIX.test(fromPath)) {
+      throw new BadRequestException('Alamat ini dipakai sistem dan tidak bisa dialihkan');
+    }
     if (fromPath === toPath) {
       throw new BadRequestException('Alamat asal dan tujuan tidak boleh sama');
     }

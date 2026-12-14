@@ -6,16 +6,15 @@
 .launcher {
   display: flex;
   width: 100%;
-  min-height: 54px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   border: 1px solid #d7dde2;
-  border-radius: 7px;
+  border-radius: 10px;
   background: #fff;
   color: #27333f;
   cursor: pointer;
   font: inherit;
-  padding: 8px 10px;
+  padding: 8px;
   text-align: left;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
@@ -25,15 +24,20 @@
   background: #fafaff;
 }
 
-.launchIcon {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  place-items: center;
+.launchThumb {
+  display: block;
+  width: 84px;
+  flex: 0 0 84px;
+  overflow: hidden;
   border-radius: 6px;
-  background: #f0f1fa;
-  color: #2b388f;
+  background: #e5e9ed;
+}
+
+.launchThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .launchCopy {
@@ -53,14 +57,18 @@
 .launchCopy span {
   overflow: hidden;
   color: #596571;
-  font-size: 12px;
-  line-height: 15px;
+  font-size: 12.5px;
+  line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .launchAction {
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  padding-right: 4px;
   color: #2b388f;
   font-size: 13px;
   font-weight: 600;
@@ -68,8 +76,10 @@
 
 .launcher:focus-visible,
 .closeButton:focus-visible,
+.dot:focus-visible,
 .frame:focus-visible,
-.control input:focus-visible,
+.tabs button:focus-visible,
+.presets button:focus-visible,
 .reset:focus-visible,
 .done:focus-visible {
   outline: 2px solid #7580c0;
@@ -157,85 +167,163 @@
   padding: 18px 20px 20px;
 }
 
-.previewGrid {
+.editor {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) repeat(2, minmax(0, 0.9fr));
-  align-items: start;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.stageColumn,
+.previewColumn {
+  display: grid;
+  min-width: 0;
+  align-content: start;
   gap: 12px;
 }
 
-.categoryPreviewGrid {
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+.tabs,
+.presets {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  justify-self: start;
+  overflow-x: auto;
+  border-radius: 9px;
+  background: #e8ecf0;
+  padding: 3px;
 }
 
-.categoryPreviewGrid .figure:nth-child(3) {
-  display: none;
+.tabs button,
+.presets button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #596571;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+.tabs button[aria-pressed="true"],
+.presets button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 14%);
+  color: #18212b;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e5e9ed;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.stage img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.crop {
+  position: absolute;
+  border: 2px solid #fff;
+  border-radius: 2px;
+  box-shadow: 0 0 0 999px rgb(10 14 20 / 52%);
+  pointer-events: none;
+}
+
+.dot {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: rgb(244 129 33 / 35%);
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 50%), 0 2px 8px rgb(0 0 0 / 40%);
+  cursor: grab;
+}
+
+.dot:active {
+  cursor: grabbing;
+}
+
+.dot::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 50%);
+  content: "";
+}
+
+.keys {
+  margin: 0;
+  color: #596571;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.keys kbd {
+  border: 1px solid #d7dde2;
+  border-radius: 5px;
+  background: #f6f7f9;
+  font: inherit;
+  font-size: 12px;
+  padding: 0 5px;
+}
+
+.previews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
 }
 
 .figure {
   display: grid;
   min-width: 0;
-  gap: 7px;
+  gap: 6px;
   margin: 0;
 }
 
-.previewLabel {
+.figure figcaption {
   display: flex;
-  min-height: 30px;
-  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   color: #596571;
-  font-size: 12px;
-  line-height: 14px;
+  font-size: 12.5px;
 }
 
-.previewLabel strong {
+.figure figcaption strong {
   color: #27333f;
-  font-size: 13px;
   font-weight: 600;
 }
 
 .frame {
-  position: relative;
   display: block;
   width: 100%;
   overflow: hidden;
-  border: 0;
-  border-radius: 7px;
+  border: 1px solid #e2e7eb;
+  border-radius: 8px;
   appearance: none;
   background: #e5e9ed;
-  color: inherit;
+  cursor: pointer;
   padding: 0;
-}
-
-button.frame {
-  cursor: crosshair;
-  touch-action: manipulation;
-}
-
-button.frame:hover {
-  box-shadow: inset 0 0 0 2px rgb(43 56 143 / 45%);
-}
-
-.detailFrame {
-  aspect-ratio: 2 / 1;
-}
-
-.cardFrame {
-  aspect-ratio: 16 / 10;
-}
-
-.mobileFrame {
-  aspect-ratio: 4 / 3;
-}
-
-.categoryDesktopFrame {
-  aspect-ratio: 2 / 1;
-}
-
-.categoryMobileFrame {
-  aspect-ratio: 16 / 10;
 }
 
 .frame img {
@@ -244,78 +332,11 @@ button.frame:hover {
   height: 100%;
   object-fit: cover;
   pointer-events: none;
-  user-select: none;
 }
 
-.centerMark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 18px;
-  height: 18px;
-  border: 1.5px solid #fff;
-  border-radius: 50%;
-  box-shadow: 0 1px 4px rgb(12 20 45 / 65%), inset 0 0 0 1px rgb(12 20 45 / 50%);
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-}
-
-.centerMark::before,
-.centerMark::after {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  content: "";
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(12 20 45 / 70%);
-  transform: translate(-50%, -50%);
-}
-
-.centerMark::before {
-  width: 28px;
-  height: 1px;
-}
-
-.centerMark::after {
-  width: 1px;
-  height: 28px;
-}
-
-.controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-  margin-top: 22px;
-  border-top: 1px solid #edf0f2;
-  padding-top: 18px;
-}
-
-.control {
-  display: grid;
-  min-width: 0;
-  gap: 7px;
-}
-
-.controlHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #27333f;
-  font-size: 14px;
-  font-weight: 550;
-}
-
-.controlHead output {
-  color: #596571;
-  font-variant-numeric: tabular-nums;
-  font-weight: 450;
-}
-
-.control input {
-  width: 100%;
-  margin: 0;
-  accent-color: #2b388f;
-  cursor: pointer;
+.frameOn {
+  outline: 2px solid #2b388f;
+  outline-offset: 1px;
 }
 
 .dialogFooter {
@@ -367,6 +388,12 @@ button.frame:hover {
   background: #222e7b;
 }
 
+@media (max-width: 760px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 720px) {
   .dialog {
     width: calc(100vw - 24px);
@@ -381,29 +408,6 @@ button.frame:hover {
     padding: 14px 16px 18px;
   }
 
-  .previewGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .categoryPreviewGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .primaryFigure {
-    grid-column: 1 / -1;
-  }
-
-  .categoryPreviewGrid .primaryFigure {
-    grid-column: auto;
-  }
-
-  .controls {
-    gap: 16px;
-    margin-top: 18px;
-    padding-top: 15px;
-  }
-
   .dialogFooter {
     padding: 10px 16px;
   }
@@ -414,18 +418,6 @@ button.frame:hover {
     display: none;
   }
 
-  .previewLabel {
-    align-items: flex-start;
-    flex-direction: column;
-    justify-content: center;
-    gap: 1px;
-  }
-
-  .controls {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
   .dialogFooter {
     align-items: stretch;
     flex-direction: column-reverse;
@@ -434,5 +426,11 @@ button.frame:hover {
   .reset,
   .done {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launcher {
+    transition: none;
   }
 }

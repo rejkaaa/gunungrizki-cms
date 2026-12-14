@@ -1,4 +1,6 @@
 import {
+  HttpException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
   NotFoundException,
@@ -12,6 +14,18 @@ import { AuditAction } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 
 const REFRESH_TTL_HARI = 7;
+
+// Penguncian per akun (selain pembatas per IP): setelah MAX_GAGAL kegagalan dalam
+// jendela waktu ini, login akun itu ditolak sampai kegagalan tertua keluar dari jendela.
+const MAX_GAGAL = 10;
+const JENDELA_KUNCI_MS = 15 * 60 * 1000;
+
+// Hash pembanding agar waktu respons username tak dikenal sama dengan yang dikenal.
+let hashPalsu: Promise<string> | null = null;
+function ambilHashPalsu() {
+  hashPalsu ??= bcrypt.hash('kata-sandi-palsu-untuk-pembanding', 12);
+  return hashPalsu;
+}
 
 @Injectable()
 export class AuthService {
@@ -177,6 +191,7 @@ export class AuthService {
     });
 
     if (!user || !user.isActive) {
+      await bcrypt.compare(dto.password, await ambilHashPalsu());
       await this.audit.catat({
         action: AuditAction.LOGIN_FAILED,
         entity: 'Auth',
@@ -189,6 +204,22 @@ export class AuthService {
       });
 
       throw new UnauthorizedException('Username atau kata sandi salah');
+    }
+
+    const gagal = await this.prisma.auditLog.count({
+      where: {
+        userId: user.id,
+        action: AuditAction.LOGIN_FAILED,
+        createdAt: { gte: new Date(Date.now() - JENDELA_KUNCI_MS) },
+      },
+    });
+    // Percobaan yang ditolak karena terkunci sengaja tidak dicatat sebagai kegagalan baru,
+    // supaya penyerang tidak bisa memperpanjang kunci tanpa batas.
+    if (gagal >= MAX_GAGAL) {
+      throw new HttpException(
+        'Terlalu banyak percobaan masuk yang gagal. Coba lagi dalam 15 menit.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
     const passwordValid = await bcrypt.compare(dto.password, user.password);

@@ -17,6 +17,7 @@ import {
   BadRequestException,
   MaxFileSizeValidator,
 } from '@nestjs/common';
+import { positiveInt, searchTerm } from '../../common/utils/query.util';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { Role } from '@prisma/client';
 import { MediaService } from './media.service';
@@ -25,6 +26,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { UploadConcurrencyGuard } from '../../common/guards/upload-concurrency.guard';
 import { MAX_FILE_SIZE } from './media.constants';
 import { createReadStream } from 'fs';
 import type { Response } from 'express';
@@ -37,6 +39,7 @@ export class MediaController {
   // ── Unggah SATU berkas — dipakai FeaturedImagePicker, GalleryPicker, dll.
   // Jangan diubah. Field-nya bernama "file".
   @Post('upload')
+  @UseGuards(UploadConcurrencyGuard)
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: MAX_FILE_SIZE, files: 1, fields: 1, parts: 2 },
@@ -56,14 +59,16 @@ export class MediaController {
   }
 
   // ── Unggah BANYAK berkas sekaligus. Field-nya bernama "files".
+  // Maksimal 5 berkas per permintaan (UI mengirim satu per satu); sisanya ditolak.
   @Post('upload-multiple')
+  @UseGuards(UploadConcurrencyGuard)
   @UseInterceptors(
-    FilesInterceptor('files', 20, {
+    FilesInterceptor('files', 5, {
       limits: {
         fileSize: MAX_FILE_SIZE,
-        files: 20,
+        files: 5,
         fields: 1,
-        parts: 21,
+        parts: 6,
         fieldSize: 1024,
       },
     }),
@@ -109,9 +114,9 @@ export class MediaController {
     @Query('search') search?: string,
   ) {
     return this.mediaService.findAll(
-      page ? parseInt(page, 10) : 1,
-      limit ? parseInt(limit, 10) : 24,
-      search,
+      positiveInt(page, 1),
+      positiveInt(limit, 24, 100),
+      searchTerm(search),
     );
   }
 

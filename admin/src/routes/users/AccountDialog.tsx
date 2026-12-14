@@ -233,13 +233,13 @@ function PasswordFields({
           type="password"
           autoComplete="new-password"
           required
-          minLength={8}
+          minLength={12}
           maxLength={72}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           aria-describedby={`${idPrefix}-password-help`}
         />
-        <small id={`${idPrefix}-password-help`}>Gunakan 8–72 karakter.</small>
+        <small id={`${idPrefix}-password-help`}>Gunakan 12–72 karakter, tidak mudah ditebak, dan tanpa username atau email.</small>
       </label>
       <label className={s.field}>
         <span>Confirm password</span>
@@ -247,7 +247,7 @@ function PasswordFields({
           type="password"
           autoComplete="new-password"
           required
-          minLength={8}
+          minLength={12}
           maxLength={72}
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}

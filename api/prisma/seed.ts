@@ -3,8 +3,25 @@ import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
+const isProduction = process.env.NODE_ENV === 'production';
+const DEV_PASSWORD = 'admin123';
+
+/**
+ * Kata sandi akun awal. Di produksi wajib diisi lewat environment (SEED_ADMIN_PASSWORD,
+ * SEED_EDITOR_PASSWORD, minimal 12 karakter); kata sandi bawaan hanya untuk lokal.
+ */
+function seedPassword(name: 'SEED_ADMIN_PASSWORD' | 'SEED_EDITOR_PASSWORD') {
+  const value = process.env[name];
+  if (!isProduction) return value || DEV_PASSWORD;
+  if (!value || value.length < 12 || value === DEV_PASSWORD) {
+    throw new Error(`${name} wajib diisi (minimal 12 karakter) saat NODE_ENV=production`);
+  }
+  return value;
+}
+
 async function main() {
-  const password = await bcrypt.hash('admin123', 10);
+  const adminPassword = await bcrypt.hash(seedPassword('SEED_ADMIN_PASSWORD'), 12);
+  const editorPassword = await bcrypt.hash(seedPassword('SEED_EDITOR_PASSWORD'), 12);
 
   const admin = await prisma.user.upsert({
     where: { email: 'admin@gunungrizki.co.id' },
@@ -13,7 +30,7 @@ async function main() {
       name: 'Administrator',
       username: 'admin',
       email: 'admin@gunungrizki.co.id',
-      password,
+      password: adminPassword,
       role: Role.ADMIN,
     },
   });
@@ -25,7 +42,7 @@ async function main() {
       name: 'Editor Konten',
       username: 'editor',
       email: 'editor@gunungrizki.co.id',
-      password,
+      password: editorPassword,
       role: Role.EDITOR,
     },
   });
@@ -44,7 +61,8 @@ async function main() {
     });
   }
 
-  const articles = [
+  // Artikel contoh hanya untuk lokal; jangan tampil di situs produksi.
+  const articles = isProduction ? [] : [
     {
       title: 'Banking Day BPR Gunung Rizki bersama PAUD/TK Nurul Quran',
       slug: 'banking-day-bersama-paud-tk-nurul-quran',

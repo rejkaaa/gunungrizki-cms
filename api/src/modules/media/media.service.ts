@@ -47,7 +47,6 @@ export class MediaService {
         limitInputPixels: MAX_IMAGE_PIXELS,
       }).rotate();
       meta = await image.metadata();
-      console.log('Format terdeteksi:', meta.format);
     } catch {
       throw new BadRequestException('Berkas bukan gambar yang valid');
     }

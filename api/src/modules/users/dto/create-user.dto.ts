@@ -6,6 +6,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { IsStrongPassword } from '../../../common/validators/strong-password.validator';
 import { Transform } from 'class-transformer';
 import { Role } from '@prisma/client';
 
@@ -30,7 +31,7 @@ export class CreateUserDto {
   email!: string;
 
   @IsString()
-  @MinLength(8, { message: 'Kata sandi minimal 8 karakter' })
+  @IsStrongPassword()
   @MaxLength(72)
   password!: string;
 

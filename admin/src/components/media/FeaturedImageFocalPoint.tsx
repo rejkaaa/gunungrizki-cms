@@ -13,67 +13,91 @@ type Props = {
   mode?: "article" | "category";
 };
 
+type Frame = { key: string; label: string; ratio: number; ratioLabel: string };
+
+/** Ukuran potongan sama dengan yang dipakai situs publik. */
+const FRAMES: Record<"article" | "category", Frame[]> = {
+  article: [
+    { key: "page", label: "Article page", ratio: 2, ratioLabel: "2:1" },
+    { key: "card", label: "Article card", ratio: 1.6, ratioLabel: "16:10" },
+    { key: "mobile", label: "Mobile", ratio: 4 / 3, ratioLabel: "4:3" },
+  ],
+  category: [
+    { key: "desktop", label: "Desktop card", ratio: 2, ratioLabel: "2:1" },
+    { key: "mobile", label: "Mobile card", ratio: 1.6, ratioLabel: "16:10" },
+  ],
+};
+
+const clamp = (value: number) => Math.min(100, Math.max(0, value));
+
+/**
+ * Bagian gambar yang tampak pada bingkai berrasio `ratio`, sebagai pecahan gambar utuh.
+ * Sama dengan perilaku object-position di situs.
+ */
+function visibleRect(ratio: number, imageRatio: number, x: number, y: number) {
+  if (ratio > imageRatio) {
+    const h = imageRatio / ratio;
+    return { left: 0, top: ((1 - h) * y) / 100, width: 1, height: h };
+  }
+  const w = ratio / imageRatio;
+  return { left: ((1 - w) * x) / 100, top: 0, width: w, height: 1 };
+}
+
 export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode = "article" }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogId = useId();
   const titleId = useId();
   const helpId = useId();
-  const xInputId = useId();
-  const yInputId = useId();
-  const x = Number.isFinite(focalX) ? Math.min(100, Math.max(0, focalX)) : 50;
-  const y = Number.isFinite(focalY) ? Math.min(100, Math.max(0, focalY)) : 50;
+  const frames = FRAMES[mode];
+  const [activeKey, setActiveKey] = useState(frames[0].key);
+  const x = Number.isFinite(focalX) ? clamp(focalX) : 50;
+  const y = Number.isFinite(focalY) ? clamp(focalY) : 50;
   const position = `${x}% ${y}%`;
   const src = mediaUrl(media, "large");
   const isCategory = mode === "category";
+  const imageRatio = media.width && media.height ? media.width / media.height : 1.5;
+  const active = frames.find((frame) => frame.key === activeKey) ?? frames[0];
+  const crop = visibleRect(active.ratio, imageRatio, x, y);
+  const moved = Math.round(x) !== 50 || Math.round(y) !== 50;
+  const launcherFrame = frames.find((frame) => frame.key === "card" || frame.key === "mobile") ?? frames[0];
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-
     if (isOpen && !dialog.open) dialog.showModal();
     if (!isOpen && dialog.open) dialog.close();
   }, [isOpen]);
 
-  function focusAtPointer(event: ReactPointerEvent<HTMLButtonElement>) {
-    if (!media.width || !media.height) return;
-
+  function placeAtPointer(event: ReactPointerEvent<HTMLDivElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();
-    const scale = Math.max(bounds.width / media.width, bounds.height / media.height);
-    const imageWidth = media.width * scale;
-    const imageHeight = media.height * scale;
-    const currentOffsetX = (bounds.width - imageWidth) * (x / 100);
-    const currentOffsetY = (bounds.height - imageHeight) * (y / 100);
-    const imagePointX = event.clientX - bounds.left - currentOffsetX;
-    const imagePointY = event.clientY - bounds.top - currentOffsetY;
-    const horizontalRange = bounds.width - imageWidth;
-    const verticalRange = bounds.height - imageHeight;
-    const nextX = horizontalRange === 0
-      ? x
-      : ((bounds.width / 2 - imagePointX) / horizontalRange) * 100;
-    const nextY = verticalRange === 0
-      ? y
-      : ((bounds.height / 2 - imagePointY) / verticalRange) * 100;
-
+    if (!bounds.width || !bounds.height) return;
     onChange(
-      Math.min(100, Math.max(0, nextX)),
-      Math.min(100, Math.max(0, nextY)),
+      clamp(((event.clientX - bounds.left) / bounds.width) * 100),
+      clamp(((event.clientY - bounds.top) / bounds.height) * 100),
     );
   }
 
-  function nudgeFocalPoint(event: ReactKeyboardEvent<HTMLButtonElement>) {
+  function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    placeAtPointer(event);
+  }
+
+  function dragMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) placeAtPointer(event);
+  }
+
+  function nudge(event: ReactKeyboardEvent<HTMLButtonElement>) {
     const step = event.shiftKey ? 5 : 1;
     let nextX = x;
     let nextY = y;
-
     if (event.key === "ArrowLeft") nextX -= step;
     else if (event.key === "ArrowRight") nextX += step;
     else if (event.key === "ArrowUp") nextY -= step;
     else if (event.key === "ArrowDown") nextY += step;
     else return;
-
     event.preventDefault();
-    onChange(Math.min(100, Math.max(0, nextX)), Math.min(100, Math.max(0, nextY)));
+    onChange(clamp(nextX), clamp(nextY));
   }
 
   function closeDialog() {
@@ -92,12 +116,16 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
         aria-controls={dialogId}
         onClick={() => setIsOpen(true)}
       >
-        <span className={s.launchIcon} aria-hidden="true"><Crosshair size={16} /></span>
+        <span className={s.launchThumb} style={{ aspectRatio: launcherFrame.ratio }}>
+          <img src={src} alt="" draggable={false} style={{ objectPosition: position }} />
+        </span>
         <span className={s.launchCopy}>
           <strong>Set focal point</strong>
-          <span>{Math.round(x)}% from left · {Math.round(y)}% from top</span>
+          <span>{moved ? "Custom position" : "Centered"}</span>
         </span>
-        <span className={s.launchAction}>Adjust</span>
+        <span className={s.launchAction}>
+          <Crosshair size={14} aria-hidden="true" /> Adjust
+        </span>
       </button>
 
       <dialog
@@ -113,11 +141,10 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
       >
         <header className={s.dialogHeader}>
           <div className={s.dialogHeading}>
-            <h2 id={titleId}>{isCategory ? "Set category image focal point" : "Set image focal point"}</h2>
+            <h2 id={titleId}>{isCategory ? "Category image focal point" : "Image focal point"}</h2>
             <p id={helpId}>
-              {isCategory
-                ? "Klik subjek utama pada pratinjau kartu untuk memusatkannya. Posisi ini dipakai pada kartu kategori homepage desktop dan mobile."
-                : "Klik subjek utama pada pratinjau lebar untuk memusatkannya. Gunakan tombol panah atau penggeser untuk penyesuaian halus."}
+              Seret titik ke bagian gambar yang harus selalu terlihat. Hasil potongan di setiap ukuran tampil
+              langsung di samping.
             </p>
           </div>
           <button className={s.closeButton} type="button" aria-label="Close focal point settings" onClick={closeDialog}>
@@ -126,93 +153,103 @@ export function FeaturedImageFocalPoint({ media, focalX, focalY, onChange, mode 
         </header>
 
         <div className={s.dialogBody}>
-          <div className={`${s.previewGrid} ${isCategory ? s.categoryPreviewGrid : ""}`}>
-            <figure className={`${s.figure} ${s.primaryFigure}`}>
-              <div className={s.previewLabel}>
-                <strong>{isCategory ? "Desktop category card" : "Desktop article"}</strong>
-                <span>Interactive preview · 2:1</span>
+          <div className={s.editor}>
+            <div className={s.stageColumn}>
+              <div className={s.tabs} role="group" aria-label="Crop overlay">
+                {frames.map((frame) => (
+                  <button
+                    key={frame.key}
+                    type="button"
+                    aria-pressed={frame.key === active.key}
+                    onClick={() => setActiveKey(frame.key)}
+                  >
+                    {frame.label}
+                  </button>
+                ))}
               </div>
-              <button
-                className={`${s.frame} ${isCategory ? s.categoryDesktopFrame : s.detailFrame}`}
-                type="button"
-                aria-label={`${isCategory ? "Select the category image subject" : "Select the focal point subject"}. Horizontal position ${Math.round(x)} percent, vertical position ${Math.round(y)} percent. Use arrow keys to adjust.`}
-                aria-describedby={helpId}
-                onPointerDown={focusAtPointer}
-                onKeyDown={nudgeFocalPoint}
+              <div
+                className={s.stage}
+                style={{ aspectRatio: imageRatio, width: `min(100%, calc(46dvh * ${imageRatio}))` }}
+                onPointerDown={startDrag}
+                onPointerMove={dragMove}
               >
-                <img src={src} alt="" draggable={false} style={{ objectPosition: position }} />
-                <span className={s.centerMark} aria-hidden="true" />
-              </button>
-            </figure>
-
-            <figure className={s.figure}>
-              <div className={s.previewLabel}>
-                <strong>{isCategory ? "Mobile category card" : "Article card"}</strong>
-                <span>16:10</span>
+                <img src={src} alt="" draggable={false} />
+                <span
+                  className={s.crop}
+                  style={{
+                    left: `${crop.left * 100}%`,
+                    top: `${crop.top * 100}%`,
+                    width: `${crop.width * 100}%`,
+                    height: `${crop.height * 100}%`,
+                  }}
+                  aria-hidden="true"
+                />
+                <button
+                  type="button"
+                  className={s.dot}
+                  style={{ left: `${x}%`, top: `${y}%` }}
+                  aria-label={isCategory ? "Category image focal point" : "Image focal point"}
+                  aria-describedby={helpId}
+                  onKeyDown={nudge}
+                />
               </div>
-              <div className={`${s.frame} ${isCategory ? s.categoryMobileFrame : s.cardFrame}`}>
-                <img src={src} alt="" draggable={false} style={{ objectPosition: position }} />
-                <span className={s.centerMark} aria-hidden="true" />
+              <div className={s.presets} role="group" aria-label="Quick positions">
+                <button type="button" aria-pressed={Math.round(y) === 0} onClick={() => onChange(x, 0)}>
+                  Top
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={Math.round(x) === 50 && Math.round(y) === 50}
+                  onClick={() => onChange(50, 50)}
+                >
+                  Center
+                </button>
+                <button type="button" aria-pressed={Math.round(y) === 100} onClick={() => onChange(x, 100)}>
+                  Bottom
+                </button>
               </div>
-            </figure>
+              <p className={s.keys}>
+                Keyboard: tombol panah untuk menggeser sedikit, tambah <kbd>Shift</kbd> untuk lebih jauh.
+              </p>
+            </div>
 
-            <figure className={s.figure}>
-              <div className={s.previewLabel}>
-                <strong>{isCategory ? "Category card" : "Mobile article"}</strong>
-                <span>4:3</span>
+            <div className={s.previewColumn}>
+              <div className={s.previews}>
+                {frames.map((frame) => (
+                  <figure key={frame.key} className={s.figure}>
+                    <button
+                      type="button"
+                      className={`${s.frame} ${frame.key === active.key ? s.frameOn : ""}`}
+                      style={{ aspectRatio: frame.ratio }}
+                      aria-label={`Show ${frame.label} crop on the image`}
+                      aria-pressed={frame.key === active.key}
+                      onClick={() => setActiveKey(frame.key)}
+                    >
+                      <img src={src} alt="" draggable={false} style={{ objectPosition: position }} />
+                    </button>
+                    <figcaption>
+                      <strong>{frame.label}</strong>
+                      <span>{frame.ratioLabel}</span>
+                    </figcaption>
+                  </figure>
+                ))}
               </div>
-              <div className={`${s.frame} ${s.mobileFrame}`}>
-                <img src={src} alt="" draggable={false} style={{ objectPosition: position }} />
-                <span className={s.centerMark} aria-hidden="true" />
-              </div>
-            </figure>
-          </div>
-
-          <div className={s.controls}>
-            <label className={s.control} htmlFor={xInputId}>
-              <span className={s.controlHead}>
-                <span>Horizontal</span>
-                <output htmlFor={xInputId}>{x.toFixed(1)}%</output>
-              </span>
-              <input
-                id={xInputId}
-                type="range"
-                min={0}
-                max={100}
-                step={0.1}
-                value={x}
-                aria-label="Horizontal focal point position"
-                aria-valuetext={`${x.toFixed(1)}% from left`}
-                onChange={(event) => onChange(Number(event.currentTarget.value), y)}
-              />
-            </label>
-
-            <label className={s.control} htmlFor={yInputId}>
-              <span className={s.controlHead}>
-                <span>Vertikal</span>
-                <output htmlFor={yInputId}>{y.toFixed(1)}%</output>
-              </span>
-              <input
-                id={yInputId}
-                type="range"
-                min={0}
-                max={100}
-                step={0.1}
-                value={y}
-                aria-label="Vertical focal point position"
-                aria-valuetext={`${y.toFixed(1)}% from top`}
-                onChange={(event) => onChange(x, Number(event.currentTarget.value))}
-              />
-            </label>
+            </div>
           </div>
         </div>
 
         <footer className={s.dialogFooter}>
-          <button className={s.reset} type="button" onClick={() => onChange(50, 50)} disabled={x === 50 && y === 50}>
-            <RotateCcw size={14} />
-            Reset to center
+          {moved ? (
+            <button className={s.reset} type="button" onClick={() => onChange(50, 50)}>
+              <RotateCcw size={14} />
+              Reset to center
+            </button>
+          ) : (
+            <span />
+          )}
+          <button className={s.done} type="button" onClick={closeDialog}>
+            Done
           </button>
-          <button className={s.done} type="button" onClick={closeDialog}>Done</button>
         </footer>
       </dialog>
     </div>

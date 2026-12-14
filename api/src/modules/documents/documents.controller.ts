@@ -27,6 +27,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { UploadConcurrencyGuard } from '../../common/guards/upload-concurrency.guard';
 import { MAX_PDF_SIZE } from './documents.constants';
 import { PublishedDocumentsQueryDto } from './dto/published-documents-query.dto';
 
@@ -82,7 +83,7 @@ export class DocumentsController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, UploadConcurrencyGuard)
   @UseInterceptors(
     FileInterceptor('file', {
       limits: {

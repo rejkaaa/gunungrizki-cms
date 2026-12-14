@@ -19,6 +19,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { positiveInt, searchTerm } from '../../common/utils/query.util';
 import {
   BulkPostActionDto,
   SavePostDraftDto,
@@ -58,9 +59,9 @@ export class PostsController {
     const parsedLimit = Number.parseInt(limit ?? '', 10);
     const parsedFirstPageSize = Number.parseInt(firstPageSize ?? '', 10);
     return this.postsService.searchPublished({
-      q,
+      q: searchTerm(q),
       categorySlug: kategori,
-      page: page ? parseInt(page, 10) : 1,
+      page: positiveInt(page, 1),
       limit:
         Number.isFinite(parsedLimit) && parsedLimit > 0
           ? Math.min(parsedLimit, 50)
@@ -81,9 +82,9 @@ export class PostsController {
     @Query('categoryId') categoryId?: string,
   ) {
     return this.postsService.findTrash(
-      page ? Number.parseInt(page, 10) : 1,
-      limit ? Number.parseInt(limit, 10) : 20,
-      search,
+      positiveInt(page, 1),
+      positiveInt(limit, 20, 100),
+      searchTerm(search),
       categoryId,
     );
   }
@@ -112,10 +113,10 @@ export class PostsController {
     }
 
     return this.postsService.findAll(
-      page ? Number.parseInt(page, 10) : 1,
-      limit ? Number.parseInt(limit, 10) : 20,
+      positiveInt(page, 1),
+      positiveInt(limit, 20, 100),
       categoryId,
-      search,
+      searchTerm(search),
       view,
       parsedYear,
       parsedSort,
@@ -154,8 +155,8 @@ export class PostsController {
     @Query('categoryId') categoryId?: string,
   ) {
     return this.postsService.findAll(
-      page ? parseInt(page, 10) : 1,
-      limit ? parseInt(limit, 10) : 10,
+      positiveInt(page, 1),
+      positiveInt(limit, 10, 100),
       categoryId,
     );
   }

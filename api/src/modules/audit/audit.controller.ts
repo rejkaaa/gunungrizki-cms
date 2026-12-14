@@ -1,4 +1,5 @@
 import { AuditService } from './audit.service';
+import { positiveInt } from '../../common/utils/query.util';
 import { AuditAction, Role } from '@prisma/client';
 import {
   BadRequestException,
@@ -105,7 +106,7 @@ export class AuditController {
     @Query('action') action?: AuditAction,
   ) {
     return this.auditService.findAll({
-      page: page ? parseInt(page, 10) : 1,
+      page: positiveInt(page, 1),
       entity,
       userId,
       action,

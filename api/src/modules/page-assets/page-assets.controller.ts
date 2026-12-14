@@ -14,6 +14,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { UploadConcurrencyGuard } from '../../common/guards/upload-concurrency.guard';
 import { MAX_PAGE_PDF_SIZE } from './page-assets.constants';
 import { PageAssetsService } from './page-assets.service';
 
@@ -28,7 +29,7 @@ export class PageAssetsController {
   }
 
   @Post('pdf')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, UploadConcurrencyGuard)
   @UseInterceptors(
     FileInterceptor('file', {
       limits: {

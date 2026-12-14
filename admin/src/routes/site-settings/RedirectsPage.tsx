@@ -7,14 +7,20 @@ import {
   useDeleteRedirect,
   useRedirects,
 } from "@/features/redirects/useRedirects";
+import { useAuth } from "@/features/auth/AuthContext";
 import { SeoTabs } from "@/components/seo/SeoTabs";
 import base from "./SiteSettingsPage.module.css";
 import s from "./RedirectsPage.module.css";
+
+// Sama dengan aturan di API: alamat internal, bukan "//domain" atau "/\\domain".
+const INTERNAL_PATH = /^(?!.*\/\.\.(?:\/|$))\/(?![/\\])[A-Za-z0-9\-._~%/]*$/;
 
 const DATE = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
 export function RedirectsPage() {
   const { data, isLoading, isError, error, refetch } = useRedirects();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const create = useCreateRedirect();
   const remove = useDeleteRedirect();
   const [fromPath, setFromPath] = useState("");
@@ -22,8 +28,14 @@ export function RedirectsPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    const from = fromPath.trim();
+    const to = toPath.trim();
+    if (!INTERNAL_PATH.test(from) || !INTERNAL_PATH.test(to)) {
+      toast.error('Alamat harus diawali "/" dan tanpa nama domain');
+      return;
+    }
     try {
-      await create.mutateAsync({ fromPath: fromPath.trim(), toPath: toPath.trim() });
+      await create.mutateAsync({ fromPath: from, toPath: to });
       setFromPath("");
       setToPath("");
       toast.success("Pengalihan ditambahkan");
@@ -56,6 +68,7 @@ export function RedirectsPage() {
 
         <SeoTabs redirectCount={data?.length} />
 
+        {isAdmin && (
         <section className={base.panel} aria-label="Add redirect">
           <div className={base.panelHeader}>
             <h2 className={base.panelTitle}>Add manual redirect</h2>
@@ -90,6 +103,7 @@ export function RedirectsPage() {
             Tulis alamat di dalam situs saja, diawali “/”, tanpa nama domain.
           </p>
         </section>
+        )}
 
         <section className={base.panel} aria-label="Redirect list">
           <div className={base.panelHeader}>
@@ -116,9 +130,11 @@ export function RedirectsPage() {
                     <th>From</th>
                     <th>To</th>
                     <th>Created</th>
-                    <th>
-                      <span className="sr-only">Actions</span>
-                    </th>
+                    {isAdmin && (
+                      <th>
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -132,16 +148,18 @@ export function RedirectsPage() {
                         </span>{" "}
                         {DATE.format(new Date(row.createdAt))}
                       </td>
-                      <td>
-                        <button
-                          type="button"
-                          className={s.remove}
-                          onClick={() => void hapus(row.id)}
-                          disabled={remove.isPending}
-                        >
-                          Delete
-                        </button>
-                      </td>
+                      {isAdmin && (
+                        <td>
+                          <button
+                            type="button"
+                            className={s.remove}
+                            onClick={() => void hapus(row.id)}
+                            disabled={remove.isPending}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

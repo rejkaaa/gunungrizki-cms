@@ -1,3 +1,4 @@
+# Khusus pengembangan lokal. Untuk server, pakai docker-compose.prod.yml.
 services:
   postgres:
     image: postgres:16
@@ -8,7 +9,7 @@ services:
       POSTGRES_PASSWORD: cmspassword
       POSTGRES_DB: gunungrizki_cms
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432' # hanya bisa diakses dari komputer ini
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -20,7 +21,7 @@ services:
       PGADMIN_DEFAULT_EMAIL: admin@local.test
       PGADMIN_DEFAULT_PASSWORD: admin
     ports:
-      - '5050:80'
+      - '127.0.0.1:5050:80' # hanya bisa diakses dari komputer ini
     depends_on:
       - postgres
 
