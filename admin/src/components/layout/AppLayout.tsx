@@ -1,79 +1,32 @@
-import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
-  FileArchive,
-  FileStack,
-  FileText,
-  GalleryHorizontal,
-  Images,
-  LayoutDashboard,
+  ChevronsUpDown,
   LogOut,
   Menu as MenuIcon,
   Monitor,
-  Package,
-  Route as RouteIcon,
-  ScrollText,
   Search,
-  Trash2,
-  Users,
   X,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import logoGunungRizki from "@public/assets/logonama_putih.png";
+import { CommandPalette } from "./CommandPalette";
+import { menuGroups, visibleMenuGroups } from "./navigation";
 import styles from "./AppLayout.module.css";
-
-type MenuItem = {
-  to: string;
-  label: string;
-  icon: typeof LayoutDashboard;
-};
-
-type MenuGroup = {
-  id: string;
-  label: string;
-  items: MenuItem[];
-};
-
-const menuGroups: MenuGroup[] = [
-  {
-    id: "utama",
-    label: "Main",
-    items: [{ to: "/", label: "Dashboard", icon: LayoutDashboard }],
-  },
-  {
-    id: "konten",
-    label: "Content",
-    items: [
-      { to: "/artikel", label: "Articles", icon: FileText },
-      { to: "/media", label: "Media Library", icon: Images },
-      { to: "/halaman", label: "Pages", icon: FileStack },
-      { to: "/produk", label: "Products", icon: Package },
-    ],
-  },
-  {
-    id: "publikasi",
-    label: "Publishing",
-    items: [
-      { to: "/laporan", label: "Reports", icon: FileArchive },
-      { to: "/slider", label: "Homepage Slider", icon: GalleryHorizontal },
-      { to: "/pengaturan-seo", label: "SEO Settings", icon: Search },
-      // { to: "/pengalihan", label: "Redirects", icon: RouteIcon },
-    ],
-  },
-  {
-    id: "administrasi",
-    label: "Administration",
-    items: [],
-  },
-];
 
 export function AppLayout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const isPageEditor = /^\/halaman\/(?:baru|[^/]+)$/.test(pathname);
-  const isPostEditor = /^\/artikel\/(?:baru|[^/]+)$/.test(pathname);
+  const isPostEditor =
+    /^\/artikel\/(?:baru|[^/]+)$/.test(pathname) ||
+    /^\/produk\/(?:baru|[^/]+)$/.test(pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
     {
       utama: true,
@@ -94,23 +47,39 @@ export function AppLayout() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [mobileOpen]);
 
-  const groups = menuGroups.map((group) => ({
-    ...group,
-    items: [...group.items],
-  }));
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
-  if (user?.role === "ADMIN") {
-    groups
-      .find((group) => group.id === "administrasi")
-      ?.items.push(
-        { to: "/sesi", label: "Active Sessions", icon: Monitor },
-        { to: "/pengguna", label: "User Management", icon: Users },
-        { to: "/tempat-sampah", label: "Trash", icon: Trash2 },
-        { to: "/aktivitas", label: "Activity", icon: ScrollText },
-      );
-  }
+  useEffect(() => {
+    if (!accountOpen) return;
+    function onPointer(event: MouseEvent) {
+      if (!accountRef.current?.contains(event.target as Node)) {
+        setAccountOpen(false);
+      }
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setAccountOpen(false);
+    }
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [accountOpen]);
 
-  const visibleGroups = groups.filter((group) => group.items.length > 0);
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
+
+  const visibleGroups = visibleMenuGroups(user?.role === "ADMIN");
 
   const userName = user?.name?.trim() || "User";
   const initials = userName
@@ -129,11 +98,13 @@ export function AppLayout() {
     setMobileOpen(false);
   }
 
+  const crumb = findCrumb(pathname);
+
   return (
     <div
-      className={`${styles.shell} ${isPageEditor ? styles.editorShell : ""}`}
+      className={`${styles.shell} ${isPageEditor || isPostEditor ? styles.rail : ""}`}
     >
-      {!isPageEditor && (
+      {
         <>
           <header className={styles.mobileHeader}>
             <button
@@ -147,6 +118,14 @@ export function AppLayout() {
               {mobileOpen ? <X size={21} /> : <MenuIcon size={21} />}
             </button>
             <span className={styles.mobileRole}>{userRole}</span>
+            <button
+              className={styles.mobileMenuButton}
+              type="button"
+              aria-label="Search"
+              onClick={() => setPaletteOpen(true)}
+            >
+              <Search size={19} />
+            </button>
           </header>
 
           {mobileOpen && (
@@ -169,8 +148,20 @@ export function AppLayout() {
                 src={logoGunungRizki}
                 alt="Logo Gunung Rizki"
               />
-              <span className={styles.brandAccent} aria-hidden="true" />
             </div>
+
+            <button
+              className={styles.searchButton}
+              type="button"
+              onClick={() => {
+                closeMobileMenu();
+                setPaletteOpen(true);
+              }}
+            >
+              <Search size={16} aria-hidden="true" />
+              <span>Search</span>
+              <kbd className={styles.searchKbd}>Ctrl K</kbd>
+            </button>
 
             <nav className={styles.navigation} aria-label="CMS navigation">
               {visibleGroups.map((group) => {
@@ -227,8 +218,61 @@ export function AppLayout() {
               })}
             </nav>
 
-            <div className={styles.sidebarFooter}>
-              <div className={styles.userIdentity}>
+            <div className={styles.sidebarFooter} ref={accountRef}>
+              {accountOpen && (
+                <div className={styles.accountMenu} role="menu">
+                  <div className={styles.accountIdentity}>
+                    <span className={styles.accountName}>{userName}</span>
+                    <span className={styles.accountEmail}>
+                      {user?.email ?? userRole}
+                    </span>
+                  </div>
+                  {user?.role === "ADMIN" && (
+                    <button
+                      className={styles.accountItem}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        closeMobileMenu();
+                        navigate("/sesi");
+                      }}
+                    >
+                      <Monitor size={16} aria-hidden="true" />
+                      <span>Active sessions</span>
+                    </button>
+                  )}
+                  <button
+                    className={styles.accountItem}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      closeMobileMenu();
+                      setPaletteOpen(true);
+                    }}
+                  >
+                    <Search size={16} aria-hidden="true" />
+                    <span>Search everything</span>
+                  </button>
+                  <button
+                    className={`${styles.accountItem} ${styles.accountDanger}`}
+                    type="button"
+                    role="menuitem"
+                    onClick={logout}
+                  >
+                    <LogOut size={16} aria-hidden="true" />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              )}
+              <button
+                className={styles.accountButton}
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                onClick={() => setAccountOpen((open) => !open)}
+              >
                 <span className={styles.userAvatar} aria-hidden="true">
                   {initials}
                 </span>
@@ -236,25 +280,72 @@ export function AppLayout() {
                   <span className={styles.userName}>{userName}</span>
                   <span className={styles.userRole}>{userRole}</span>
                 </span>
-              </div>
-              <button
-                className={styles.logoutButton}
-                type="button"
-                onClick={logout}
-              >
-                <LogOut size={17} aria-hidden="true" />
-                <span>Sign out</span>
+                <ChevronsUpDown size={15} aria-hidden="true" />
               </button>
             </div>
           </aside>
         </>
-      )}
+      }
 
       <div
         className={`${styles.content} ${isPageEditor ? styles.editorContent : ""} ${isPostEditor ? styles.articleEditorContent : ""}`}
       >
-        <Outlet />
+        {!isPageEditor && !isPostEditor && (
+          <div className={styles.topbar}>
+            <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+              {crumb ? (
+                <>
+                  <span>{crumb.group}</span>
+                  <span aria-hidden="true" className={styles.crumbSep}>
+                    /
+                  </span>
+                  <strong>{crumb.item}</strong>
+                </>
+              ) : null}
+            </nav>
+            <button
+              type="button"
+              className={styles.topSearch}
+              onClick={() => setPaletteOpen(true)}
+            >
+              <Search size={15} aria-hidden="true" />
+              <span>Search everything</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+          </div>
+        )}
+        <div
+          className={
+            isPageEditor || isPostEditor ? styles.pageBare : styles.page
+          }
+        >
+          <Outlet />
+        </div>
       </div>
+
+      {paletteOpen && (
+        <CommandPalette
+          isAdmin={user?.role === "ADMIN"}
+          onClose={closePalette}
+          onLogout={logout}
+        />
+      )}
     </div>
   );
+}
+
+function findCrumb(pathname: string) {
+  let best: { group: string; item: string; len: number } | null = null;
+  for (const group of menuGroups) {
+    for (const item of group.items) {
+      const match =
+        item.to === "/"
+          ? pathname === "/"
+          : pathname === item.to || pathname.startsWith(`${item.to}/`);
+      if (match && (!best || item.to.length > best.len)) {
+        best = { group: group.label, item: item.label, len: item.to.length };
+      }
+    }
+  }
+  return best;
 }

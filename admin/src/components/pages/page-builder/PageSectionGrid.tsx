@@ -299,7 +299,10 @@ export function PageSectionGrid({
       const maxOffsetY = (499 - interaction.placement.y) * rowPitch;
       const offsetX = Math.max(minOffsetX, Math.min(maxOffsetX, deltaPixelsX));
       const offsetY = Math.max(minOffsetY, Math.min(maxOffsetY, deltaPixelsY));
-      interaction.element.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0)`;
+      // Elemen berada di dalam canvas ber-`zoom`, jadi translate dihitung dalam
+      // koordinat lokal (belum diskalakan). Bagi dengan zoom agar blok persis
+      // mengikuti kursor.
+      interaction.element.style.transform = `translate3d(${offsetX / zoom}px, ${offsetY / zoom}px, 0)`;
       interactionRef.current = { ...interaction, latestPlacement: next };
       event.preventDefault();
       return;
@@ -420,7 +423,7 @@ export function PageSectionGrid({
       const residualY =
         boundedOffsetY -
         (finalPlacement.y - interaction.placement.y) * rowPitch;
-      interaction.element.style.transform = `translate3d(${residualX}px, ${residualY}px, 0)`;
+      interaction.element.style.transform = `translate3d(${residualX / zoom}px, ${residualY / zoom}px, 0)`;
       if (
         finalPlacement.x !== interaction.placement.x ||
         finalPlacement.y !== interaction.placement.y

@@ -11,6 +11,7 @@ import {
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  ChevronDown,
   Check,
   Copy,
   ExternalLink,
@@ -626,17 +627,6 @@ export function PostFormPage() {
           className={showLivePreview ? s.liveEditorPane : undefined}
         >
           <div className={showLivePreview ? s.liveEditorInner : undefined}>
-            <div className={s.intro}>
-              <h1 className={s.heading}>
-                {isPublished ? "Edit article" : "New article"}
-              </h1>
-              <p className={s.summary}>
-                {isPublished
-                  ? "Perubahan tersimpan sebagai draf kerja. Versi terbit tetap tayang sampai kamu menerbitkan perubahan ini."
-                  : "Artikel disimpan otomatis sebagai draf kerja dan dapat dilanjutkan editor lain."}
-              </p>
-            </div>
-
             {saveError && (
               <p className={s.error} role="alert">
                 Draf belum tersimpan: {saveError}
@@ -649,6 +639,17 @@ export function PostFormPage() {
                   className={`${s.surface} ${s.writing}`}
                   aria-label="Content"
                 >
+                  <div className={s.intro}>
+              <h1 className={s.heading}>
+                {isPublished ? "Edit article" : "New article"}
+              </h1>
+              <p className={s.summary}>
+                {isPublished
+                  ? "Perubahan tersimpan sebagai draf kerja. Versi terbit tetap tayang sampai kamu menerbitkan perubahan ini."
+                  : "Artikel disimpan otomatis sebagai draf kerja dan dapat dilanjutkan editor lain."}
+              </p>
+            </div>
+
                   <input
                     className={s.titleInput}
                     value={title}
@@ -777,10 +778,11 @@ export function PostFormPage() {
                   aria-label="Article settings"
                   tabIndex={0}
                 >
-                <section className={`${s.panel} ${s.publicationPanel}`}>
-                  <header className={s.panelHeader}>
+                <details className={`${s.panel} ${s.publicationPanel}`} open>
+                  <summary className={s.panelHeader}>
                     <h2 className={s.panelTitle}>Publishing</h2>
-                  </header>
+                    <ChevronDown className={s.panelChevron} aria-hidden="true" />
+                  </summary>
                   <div className={s.panelBody}>
                     <p className={s.publishedState}>
                       <span
@@ -853,12 +855,13 @@ export function PostFormPage() {
                       <Save size={14} /> Save changes
                     </button>
                   </div>
-                </section>
+                </details>
 
-                <section className={s.panel}>
-                  <header className={s.panelHeader}>
+                <details className={s.panel} open>
+                  <summary className={s.panelHeader}>
                     <h2 className={s.panelTitle}>Featured image</h2>
-                  </header>
+                    <ChevronDown className={s.panelChevron} aria-hidden="true" />
+                  </summary>
                   <div className={s.panelBody}>
                     <p className={s.helper}>
                       Pilih gambar dari pustaka aset bersama atau unggah yang
@@ -896,12 +899,13 @@ export function PostFormPage() {
                       Manage metadata in the asset library
                     </Link>
                   </div>
-                </section>
+                </details>
 
-                <section className={s.panel}>
-                  <header className={s.panelHeader}>
+                <details className={s.panel}>
+                  <summary className={s.panelHeader}>
                     <h2 className={s.panelTitle}>Gallery</h2>
-                  </header>
+                    <ChevronDown className={s.panelChevron} aria-hidden="true" />
+                  </summary>
                   <div className={s.panelBody}>
                     <GalleryPicker
                       value={gallery}
@@ -911,12 +915,13 @@ export function PostFormPage() {
                       }}
                     />
                   </div>
-                </section>
+                </details>
 
-                <section className={s.panel}>
-                  <header className={s.panelHeader}>
+                <details className={s.panel} open>
+                  <summary className={s.panelHeader}>
                     <h2 className={s.panelTitle}>Categories</h2>
-                  </header>
+                    <ChevronDown className={s.panelChevron} aria-hidden="true" />
+                  </summary>
                   <div className={s.panelBody}>
                     <fieldset className={s.categoryList}>
                       <legend className={s.label}>
@@ -956,12 +961,13 @@ export function PostFormPage() {
                       </Link>
                     )}
                   </div>
-                </section>
+                </details>
 
-                <section className={s.panel}>
-                  <header className={s.panelHeader}>
+                <details className={s.panel}>
+                  <summary className={s.panelHeader}>
                     <h2 className={s.panelTitle}>Social sharing image</h2>
-                  </header>
+                    <ChevronDown className={s.panelChevron} aria-hidden="true" />
+                  </summary>
                   <div className={s.panelBody}>
                     <p className={s.helper}>
                       Dipakai sebagai gambar Open Graph saat artikel dibagikan.
@@ -974,7 +980,7 @@ export function PostFormPage() {
                       }}
                     />
                   </div>
-                </section>
+                </details>
                 </div>
               </aside>
             </div>

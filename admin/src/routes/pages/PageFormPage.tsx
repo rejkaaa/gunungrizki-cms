@@ -1,7 +1,7 @@
 import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, RefreshCw, Settings2, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, RefreshCw, Save, Send, Settings2, X } from "lucide-react";
 import { PageBuilder } from "@/components/pages/PageBuilder";
 import {
   usePage,
@@ -252,6 +252,7 @@ export function PageFormPage() {
             disabled={saving || !title.trim()}
             className="page-form-save-draft"
           >
+            <Save size={16} aria-hidden="true" />
             Save draft
           </button>
           <button
@@ -260,6 +261,7 @@ export function PageFormPage() {
             disabled={saving || !title.trim()}
             className="page-form-publish"
           >
+            <Send size={16} aria-hidden="true" />
             {saving ? "Saving..." : "Publish"}
           </button>
         </div>

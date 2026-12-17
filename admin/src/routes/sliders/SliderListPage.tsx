@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CircleAlert, ImagePlus, Layers3, LoaderCircle, RotateCcw } from "lucide-react";
+import { CircleAlert, GripVertical, ImagePlus, LoaderCircle, RotateCcw } from "lucide-react";
 import {
   useSliders,
   useCreateSlider,
@@ -7,6 +7,7 @@ import {
 } from "@/features/sliders/useSliders";
 import { MediaDialog } from "@/components/media/FeaturedImagePicker";
 import { getApiErrorMessage } from "@/lib/api";
+import { mediaUrl } from "@/features/media/useMedia";
 import { KartuSlider } from "./KartuSlider";
 import { toast } from "sonner";
 import s from "./SliderListPage.module.css";
@@ -24,6 +25,7 @@ export function SliderListPage() {
   const createSlider = useCreateSlider();
   const reorder = useReorderSliders();
   const [bukaMedia, setBukaMedia] = useState(false);
+  const [dipilihId, setDipilihId] = useState<string | null>(null);
 
   function geser(index: number, arah: -1 | 1) {
     if (!sliders || reorder.isPending) return;
@@ -36,17 +38,31 @@ export function SliderListPage() {
     reorder.mutate(baru.map((slider) => slider.id));
   }
 
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
+
+  function jatuhkan() {
+    if (!sliders || !dragId || !dropTarget || reorder.isPending) return;
+    const asal = sliders.findIndex((slider) => slider.id === dragId);
+    const sisa = sliders.filter((slider) => slider.id !== dragId);
+    let tujuan = sisa.findIndex((slider) => slider.id === dropTarget.id);
+    if (asal < 0 || tujuan < 0) return;
+    if (dropTarget.after) tujuan += 1;
+    sisa.splice(tujuan, 0, sliders[asal]);
+    if (sisa.every((slider, index) => slider.id === sliders[index].id)) return;
+    reorder.mutate(sisa.map((slider) => slider.id));
+  }
+
   const semuaSlider = sliders ?? [];
   const jumlahAktif = semuaSlider.filter((slider) => slider.isActive).length;
   const jumlahNonaktif = semuaSlider.length - jumlahAktif;
+  const indexDipilih = Math.max(0, semuaSlider.findIndex((slider) => slider.id === dipilihId));
+  const sliderDipilih = semuaSlider[indexDipilih];
 
   return (
     <main className={s.page} data-ui="slider-manager">
       <div className={s.workspace}>
         <header className={s.header}>
-          <div className={s.headerIcon} aria-hidden="true">
-            <Layers3 size={21} />
-          </div>
           <div className={s.headerCopy}>
             <p className={s.eyebrow}>Home / Media</p>
             <h1>Homepage slider</h1>
@@ -65,22 +81,6 @@ export function SliderListPage() {
           </button>
         </header>
 
-        <section className={s.summary} aria-label="Homepage slider overview">
-          <div className={s.summaryItem}>
-          <span className={s.summaryLabel}>Total banners</span>
-            <strong>{isLoading ? "—" : ANGKA.format(semuaSlider.length)}</strong>
-          </div>
-          <div className={s.summaryItem}>
-          <span className={s.summaryLabel}>Active</span>
-            <strong className={s.activeValue}>{isLoading ? "—" : ANGKA.format(jumlahAktif)}</strong>
-          </div>
-          <div className={s.summaryItem}>
-          <span className={s.summaryLabel}>Hidden</span>
-            <strong className={s.hiddenValue}>{isLoading ? "—" : ANGKA.format(jumlahNonaktif)}</strong>
-          </div>
-          <p className={s.summaryNote}>Gunakan panah untuk mengubah urutan banner.</p>
-        </section>
-
         {semuaSlider.length > 0 && jumlahAktif === 0 && !isLoading && !isError && (
           <aside className={s.warning} role="status">
             <CircleAlert size={17} aria-hidden="true" />
@@ -88,15 +88,22 @@ export function SliderListPage() {
           </aside>
         )}
 
-        <section className={s.bannerWorkspace} aria-labelledby="banner-list-heading">
-          <div className={s.sectionHeader}>
-            <div>
-            <span className={s.sectionEyebrow}>Public layout</span>
-            <h2 id="banner-list-heading">Active banners and drafts</h2>
+        <section className={s.sheet} aria-labelledby="banner-list-heading">
+          <h2 id="banner-list-heading" className={s.srOnly}>Active banners and drafts</h2>
+          <div className={s.summary} aria-label="Homepage slider overview">
+            <div className={s.summaryItem}>
+              <span className={s.summaryLabel}>Total banners</span>
+              <strong>{isLoading ? "—" : ANGKA.format(semuaSlider.length)}</strong>
             </div>
-            {sliders && sliders.length > 0 && (
-              <span className={s.countLabel}>{ANGKA.format(sliders.length)} banners</span>
-            )}
+            <div className={s.summaryItem}>
+              <span className={s.summaryLabel}>Active</span>
+              <strong className={s.activeValue}>{isLoading ? "—" : ANGKA.format(jumlahAktif)}</strong>
+            </div>
+            <div className={s.summaryItem}>
+              <span className={s.summaryLabel}>Hidden</span>
+              <strong className={s.hiddenValue}>{isLoading ? "—" : ANGKA.format(jumlahNonaktif)}</strong>
+            </div>
+            <p className={s.summaryNote}>Pilih banner di kiri. Seret untuk mengubah urutan, atau pakai panah di atas.</p>
           </div>
 
           {isLoading && (
@@ -128,19 +135,70 @@ export function SliderListPage() {
             </div>
           )}
 
-          {!isLoading && !isError && semuaSlider.length > 0 && (
-            <ol className={s.sliderList}>
-              {semuaSlider.map((slider, index) => (
+          {!isLoading && !isError && sliderDipilih && (
+            <div className={s.split}>
+              <ul className={s.bannerList} aria-label="Banner list">
+                {semuaSlider.map((slider, index) => (
+                  <li
+                    key={slider.id}
+                    draggable={!reorder.isPending}
+                    className={`${s.bannerRow} ${dragId === slider.id ? s.bannerDragging : ""} ${dropTarget?.id === slider.id ? (dropTarget.after ? s.dropAfter : s.dropBefore) : ""}`}
+                    onDragStart={(event) => {
+                      setDragId(slider.id);
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", slider.id);
+                    }}
+                    onDragOver={(event) => {
+                      if (!dragId || dragId === slider.id) return;
+                      event.preventDefault();
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      setDropTarget({ id: slider.id, after: event.clientY > rect.top + rect.height / 2 });
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      jatuhkan();
+                      setDragId(null);
+                      setDropTarget(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragId(null);
+                      setDropTarget(null);
+                    }}
+                  >
+                    <button
+                      type="button"
+                      aria-current={slider.id === sliderDipilih.id ? "true" : undefined}
+                      className={s.bannerItem}
+                      onClick={() => setDipilihId(slider.id)}
+                    >
+                      <GripVertical size={15} className={s.bannerGrip} aria-hidden="true" />
+                      <span className={s.bannerThumb}>
+                        <img src={mediaUrl(slider.image, "thumb")} alt="" loading="lazy" />
+                        <span className={s.bannerNumber}>{String(index + 1).padStart(2, "0")}</span>
+                      </span>
+                      <span className={s.bannerCopy}>
+                        <span className={s.bannerTitle}>{slider.title || "(Tanpa judul)"}</span>
+                        <span className={s.bannerFile}>{slider.image.filename}</span>
+                        <span className={`${s.bannerStatus} ${slider.isActive ? s.bannerActive : s.bannerHidden}`}>
+                          <span className={s.bannerDot} aria-hidden="true" />
+                          {slider.isActive ? "Active" : "Hidden"}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <ol className={s.sliderList}>
                 <KartuSlider
-                  key={slider.id}
-                  slider={slider}
-                  index={index}
+                  key={sliderDipilih.id}
+                  slider={sliderDipilih}
+                  index={indexDipilih}
                   total={semuaSlider.length}
                   onGeser={geser}
                   isReordering={reorder.isPending}
                 />
-              ))}
-            </ol>
+              </ol>
+            </div>
           )}
         </section>
       </div>
@@ -152,7 +210,8 @@ export function SliderListPage() {
             setBukaMedia(false);
 
             try {
-              await createSlider.mutateAsync({ imageId: media.id });
+              const baru = await createSlider.mutateAsync({ imageId: media.id });
+              if (baru?.id) setDipilihId(baru.id);
               toast.success("Slider berhasil dibuat");
             } catch (err) {
               toast.error(getApiErrorMessage(err));

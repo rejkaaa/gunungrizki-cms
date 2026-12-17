@@ -1,5 +1,5 @@
 .builder:global(.page-builder-shell) {
-  --pb-blue: #2b388f;
+  --pb-blue: #004382;
   --pb-blue-dark: #202a72;
   --pb-orange: #f48121;
   --pb-ink: #17203e;
@@ -216,7 +216,7 @@
 
 .builder :global(.page-builder-section:has(.page-builder-grid-item.is-selected)) {
   border-color: var(--pb-blue);
-  box-shadow: 0 0 0 2px rgb(43 56 143 / 9%), 0 3px 10px rgb(27 39 77 / 10%);
+  box-shadow: 0 0 0 2px rgb(0 67 130 / 9%), 0 3px 10px rgb(27 39 77 / 10%);
 }
 
 .builder :global(.page-builder-grid-guides span) {
@@ -225,7 +225,7 @@
 }
 
 .builder :global(.page-builder-grid-frame.is-interacting) {
-  --page-builder-guide-color: rgb(43 56 143 / 75%);
+  --page-builder-guide-color: rgb(0 67 130 / 75%);
 }
 
 .builder :global(.page-builder-grid-frame::after) {
@@ -285,7 +285,7 @@
 }
 
 .builder :global(.page-builder-section-tools button:hover) {
-  background: rgb(43 56 143 / 8%);
+  background: rgb(0 67 130 / 8%);
   color: var(--pb-ink);
 }
 
@@ -513,7 +513,7 @@
 .builder :global(.page-builder-new-inspector textarea:focus-visible) {
   border-color: #8794c2;
   outline: none;
-  box-shadow: 0 0 0 3px rgb(43 56 143 / 10%);
+  box-shadow: 0 0 0 3px rgb(0 67 130 / 10%);
 }
 
 .builder :global(.page-builder-settings-note) {
@@ -888,7 +888,7 @@
 .builder :global(.page-builder-block-tools button:focus-visible),
 .builder :global(.page-builder-library-list > button:focus-visible),
 .builder :global(.page-builder-right-sidebar-header button:focus-visible) {
-  outline: 3px solid rgb(43 56 143 / 24%);
+  outline: 3px solid rgb(0 67 130 / 24%);
   outline-offset: 2px;
 }
 

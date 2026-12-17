@@ -115,9 +115,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid #f48121;
+  border: 1px solid #004382;
   border-radius: 7px;
-  background: #f48121;
+  background: #004382;
   padding: 0 14px;
   color: #241405;
   cursor: pointer;
@@ -301,7 +301,7 @@
 .actionButton:hover:not(:disabled) {
   border-color: #dce1ee;
   background: #f2f4fa;
-  color: #2b388f;
+  color: #004382;
 }
 
 .actionButton:disabled {
@@ -318,7 +318,7 @@
 .addButton:focus-visible,
 .retryButton:focus-visible,
 .actionButton:focus-visible {
-  outline: 3px solid rgb(43 56 143 / 22%);
+  outline: 3px solid rgb(0 67 130 / 22%);
   outline-offset: 2px;
 }
 

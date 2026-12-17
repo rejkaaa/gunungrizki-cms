@@ -1,35 +1,37 @@
 .card {
   min-width: 0;
-  overflow: hidden;
-  border: 1px solid #e0e4ec;
-  border-radius: 10px;
-  background: #fff;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  background: var(--ad-surface);
 }
 
 .card:hover {
-  border-color: #cbd2e1;
-  box-shadow: 0 5px 18px rgb(22 34 66 / 4%);
+  background: var(--ad-surface);
 }
 
 .cardInactive {
-  border-color: #e4e6eb;
-  background: #fcfcfd;
+  background: var(--ad-surface);
 }
 
 .cardBody {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(230px, 0.35fr) minmax(0, 1fr) 132px;
-  align-items: stretch;
-  gap: 20px;
-  padding: 16px;
+  grid-template-areas:
+    "controls"
+    "preview"
+    "fields";
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 20px 24px;
 }
 
 .previewColumn {
   display: flex;
   min-width: 0;
   flex-direction: column;
+  grid-area: preview;
+  border: 1px solid var(--ad-line);
+  border-radius: 14px;
+  background: var(--ad-bg);
+  padding: 16px;
 }
 
 .previewFrame {
@@ -38,7 +40,7 @@
   aspect-ratio: 16 / 9;
   border: 1px solid #e1e5eb;
   border-radius: 8px;
-  background: #edf0f5;
+  background: var(--ad-hover);
 }
 
 .previewFrame::after {
@@ -114,33 +116,37 @@
 
 .changeImageButton {
   display: inline-flex;
-  min-height: 33px;
+  align-self: center;
+  min-height: 36px;
+  padding: 0 14px;
   align-items: center;
   justify-content: center;
   gap: 6px;
   margin-top: 8px;
   border: 1px solid #dce1ea;
-  border-radius: 6px;
+  border-radius: 9px;
   background: #fff;
-  color: #4f5c75;
+  color: var(--ad-ink);
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
-  font-weight: 610;
+  font-size: 14px;
+  font-weight: 600;
   transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
 .changeImageButton:hover {
   border-color: #c4ccdc;
-  background: #f7f8fb;
-  color: var(--brand, #2b388f);
+  background: var(--ad-hover);
+  color: var(--brand, var(--ad-accent));
 }
 
 .filename {
   overflow: hidden;
   margin: 6px 1px 0;
-  color: #80899b;
-  font-size: 11px;
+  color: var(--ad-muted);
+  font-family: var(--ad-mono);
+  text-align: center;
+  font-size: 12px;
   line-height: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -149,8 +155,9 @@
 .editorFields {
   display: grid;
   min-width: 0;
+  grid-area: fields;
   align-content: start;
-  gap: 12px;
+  gap: 14px;
 }
 
 .editorHeading {
@@ -159,12 +166,12 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid #edf0f4;
+  border-bottom: 1px solid var(--ad-line-soft);
   padding-bottom: 9px;
 }
 
 .editorEyebrow {
-  color: #818b9e;
+  color: var(--ad-muted);
   font-size: 11px;
   font-weight: 670;
   letter-spacing: 0.11em;
@@ -174,7 +181,7 @@
 
 .editorHeading h3 {
   margin: 1px 0 0;
-  color: #202b45;
+  color: var(--ad-ink);
   font-size: 15px;
   font-weight: 660;
   line-height: 17px;
@@ -187,7 +194,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 5px;
-  color: #828c9e;
+  color: var(--ad-muted);
   font-size: 11px;
   line-height: 13px;
   text-align: right;
@@ -205,8 +212,8 @@
 }
 
 .field > span {
-  color: #546078;
-  font-size: 12px;
+  color: var(--ad-ink);
+  font-size: 14px;
   font-weight: 620;
   line-height: 14px;
 }
@@ -214,26 +221,26 @@
 .field input {
   width: 100%;
   min-width: 0;
-  min-height: 36px;
-  border: 1px solid #d7dce6;
-  border-radius: 6px;
+  min-height: 40px;
+  border: 1px solid var(--ad-line);
+  border-radius: 9px;
   outline: 0;
   background: #fff;
-  padding: 0 9px;
-  color: #26314d;
+  padding: 0 11px;
+  color: var(--ad-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .field input::placeholder {
-  color: #808a9c;
+  color: var(--ad-faint);
   opacity: 1;
 }
 
 .field input:focus-visible {
-  border-color: #8490c1;
-  box-shadow: 0 0 0 3px rgb(43 56 143 / 9%);
+  border-color: var(--ad-accent);
+  box-shadow: 0 0 0 3px var(--ad-accent-soft);
 }
 
 .linkFields {
@@ -245,22 +252,20 @@
 .controls {
   display: flex;
   min-width: 0;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  border-left: 1px solid #edf0f4;
-  padding-left: 14px;
+  grid-area: controls;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .orderGroup {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
 }
 
 .orderLabel {
-  color: #7b8599;
+  color: var(--ad-muted);
   font-size: 11px;
   font-weight: 620;
   letter-spacing: 0.055em;
@@ -268,7 +273,7 @@
 }
 
 .orderNumber {
-  color: #202b45;
+  color: var(--ad-ink);
   font-size: 19px;
   font-weight: 690;
   font-variant-numeric: tabular-nums;
@@ -284,31 +289,31 @@
 .visibilityButton,
 .deleteButton {
   display: inline-flex;
-  min-height: 33px;
+  min-height: 36px;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid #dfe3eb;
-  border-radius: 6px;
+  border: 1px solid var(--ad-line);
+  border-radius: 9px;
   background: #fff;
-  color: #5e6980;
+  color: var(--ad-ink);
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
 .iconButton {
-  width: 33px;
-  flex: 1 1 33px;
+  width: 36px;
+  flex: 0 0 36px;
 }
 
 .iconButton:hover:not(:disabled),
 .visibilityButton:hover:not(:disabled) {
   border-color: #cbd2e1;
-  background: #f7f8fb;
-  color: #2b388f;
+  background: var(--ad-hover);
+  color: var(--ad-accent);
 }
 
 .iconButton:disabled,
@@ -319,15 +324,15 @@
 }
 
 .controlDivider {
-  height: 1px;
-  background: #edf0f4;
-  margin: 2px 0;
+  width: 1px;
+  height: 24px;
+  background: var(--ad-line);
 }
 
 .visibilityButton,
 .deleteButton {
-  justify-content: flex-start;
-  padding: 0 8px;
+  justify-content: center;
+  padding: 0 14px;
 }
 
 .visibilityButton[aria-pressed="true"] {
@@ -337,9 +342,9 @@
 }
 
 .deleteButton {
-  border-color: transparent;
-  background: transparent;
-  color: #7c8699;
+  border-color: var(--ad-line);
+  background: #fff;
+  color: var(--ad-muted);
 }
 
 .deleteButton:hover:not(:disabled) {
@@ -354,7 +359,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-top: 1px solid #edf0f4;
+  border-top: 1px solid var(--ad-line-soft);
   background: #fafbfc;
   padding: 7px 16px;
   color: #7a8497;
@@ -373,7 +378,7 @@
   height: 5px;
   flex: 0 0 5px;
   border-radius: 50%;
-  background: #f48121;
+  background: var(--ad-ok);
 }
 
 .changeImageButton:focus-visible,
@@ -388,78 +393,13 @@
   to { transform: rotate(360deg); }
 }
 
-@media (max-width: 1060px) {
-  .cardBody {
-    grid-template-columns: minmax(200px, 0.34fr) minmax(0, 1fr) 118px;
-    gap: 14px;
-    padding: 13px;
-  }
-
-  .controls {
-    padding-left: 11px;
-  }
-
-  .saveState {
-    font-size: 11px;
-  }
-}
-
-@media (max-width: 820px) {
-  .cardBody {
-    grid-template-columns: minmax(190px, 0.4fr) minmax(0, 1fr);
-  }
-
-  .controls {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: auto 1px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px;
-    border-top: 1px solid #edf0f4;
-    border-left: 0;
-    padding: 10px 0 0;
-  }
-
-  .orderGroup {
-    display: flex;
-    gap: 8px;
-  }
-
-  .orderButtons {
-    display: flex;
-    gap: 3px;
-  }
-
-  .iconButton {
-    width: 31px;
-    height: 31px;
-    flex-basis: 31px;
-  }
-
-  .controlDivider {
-    width: 1px;
-    height: 25px;
-    margin: 0;
-  }
-
-  .visibilityButton {
-    justify-self: start;
-  }
-}
-
 @media (max-width: 580px) {
   .cardBody {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 13px;
-    padding: 11px;
+    padding: 14px 12px;
   }
 
-  .previewFrame {
-    aspect-ratio: 16 / 8.7;
-  }
-
-  .editorFields {
-    gap: 10px;
+  .controls {
+    flex-wrap: wrap;
   }
 
   .editorHeading {
@@ -468,57 +408,13 @@
     gap: 4px;
   }
 
-  .saveState {
-    font-size: 11px;
-  }
-
-  .controls {
-    grid-template-columns: auto 1px minmax(0, 1fr) auto;
-    gap: 6px;
-  }
-
-  .orderGroup {
-    gap: 5px;
-  }
-
-  .orderLabel {
-    display: none;
-  }
-
-  .orderNumber {
-    font-size: 16px;
-  }
-
-  .visibilityButton,
-  .deleteButton {
-    min-height: 32px;
-    padding-inline: 6px;
-    font-size: 11px;
-  }
-
-  .cardFooter {
-    padding-inline: 11px;
-  }
-}
-
-@media (max-width: 400px) {
   .linkFields {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .controls {
-    grid-template-columns: auto 1px minmax(0, 1fr) auto;
   }
 
   .visibilityButton span,
   .deleteButton span {
     display: none;
-  }
-
-  .visibilityButton,
-  .deleteButton {
-    width: 34px;
-    justify-content: center;
   }
 
   .cardFooter > span:last-child {
@@ -540,41 +436,44 @@
 /* ---- Device Toggle Tabs ---- */
 .deviceTabs {
   display: flex;
+  width: fit-content;
+  align-self: center;
   gap: 4px;
   margin-bottom: 8px;
-  background: #edf0f5;
+  background: var(--ad-hover);
   padding: 3px;
   border-radius: 7px;
-  border: 1px solid #dfe3eb;
+  border: 1px solid var(--ad-line);
 }
 
 .deviceTab {
   flex: 1;
   display: inline-flex;
-  min-height: 28px;
+  min-height: 32px;
+  padding: 0 14px;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 8px;
   background: transparent;
-  color: #63708a;
+  color: var(--ad-muted);
   cursor: pointer;
   font: inherit;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   transition: all 140ms ease;
   position: relative;
 }
 
 .deviceTab:hover {
-  color: #2b388f;
+  color: var(--ad-accent);
   background: rgba(255, 255, 255, 0.5);
 }
 
 .deviceTabActive {
   background: #fff !important;
-  color: #2b388f !important;
+  color: var(--ad-accent) !important;
   box-shadow: 0 1px 4px rgba(22, 34, 66, 0.08);
   font-weight: 680;
 }
@@ -583,7 +482,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #f48121;
+  background: var(--ad-ok);
   margin-left: 2px;
 }
 
@@ -592,11 +491,17 @@
 }
 
 .previewFrameMobile {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  max-width: 280px;
+  margin-inline: auto;
 }
 
 .previewFrameEmptyMobile {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  max-width: 280px;
+  margin-inline: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -651,6 +556,9 @@
 }
 
 .mobileActionRow {
+  width: 100%;
+  max-width: 280px;
+  margin-inline: auto;
   display: flex;
   gap: 6px;
   align-items: center;
@@ -659,6 +567,9 @@
 
 .mobileActionRow .changeImageButton {
   flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 12px;
   margin-top: 0;
 }
 
@@ -692,11 +603,46 @@
 }
 
 .addMobileButton {
-  color: #2b388f;
+  color: var(--ad-accent);
   border-color: #c4ccdc;
 }
 
 .addMobileButton:hover {
   background: #eef2fa;
-  border-color: #2b388f;
+  border-color: var(--ad-accent);
+}
+
+.switchButton {
+  gap: 9px;
+}
+
+.switchTrack {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 18px;
+  flex: none;
+  border-radius: 999px;
+  background: #c9cedc;
+  transition: background-color 150ms ease;
+}
+
+.switchTrack i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 26 46 / 25%);
+  transition: transform 150ms ease;
+}
+
+.switchOn {
+  background: var(--ad-accent);
+}
+
+.switchOn i {
+  transform: translateX(14px);
 }

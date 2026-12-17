@@ -1,25 +1,46 @@
 .formPage {
-  --form-ink: #17203e;
-  --form-muted: #667188;
-  --form-line: #dfe3ec;
-  --form-blue: #2b388f;
-  --form-orange: #f48121;
-
-  font-family: Archivo, Outfit, "Segoe UI", system-ui, sans-serif;
+  background: var(--ad-bg);
+  color: var(--ad-ink);
+  font-family: var(--ad-ui);
 }
 
 .formPage :global(.page-form-topbar) {
-  min-height: 78px;
-  gap: 18px;
-  border-bottom-color: var(--form-line);
-  background: rgb(255 255 255 / 97%);
-  padding: 11px clamp(16px, 2.6vw, 36px) 11px clamp(12px, 1.5vw, 22px);
-  box-shadow: 0 5px 18px rgb(23 32 62 / 5%);
+  min-height: 64px;
+  gap: 16px;
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--ad-bg) 90%, transparent);
+  padding: 8px 28px;
+  box-shadow: none;
 }
 
 @media (min-width: 1200px) {
   :global(.page-form-editor:has(.page-builder-right-sidebar) .page-form-topbar) {
-    padding-right: calc(clamp(16px, 2.6vw, 36px) + 320px);
+    padding-right: calc(28px + 320px);
+  }
+
+  .formPage :global(.page-builder-shell:has(.page-builder-right-sidebar) .page-builder-topbar) {
+    margin-right: calc(320px + 16px);
+    padding-right: 10px;
+  }
+
+  .formPage :global(.page-builder-workspace:has(> .page-builder-right-sidebar)) {
+    display: flex;
+    flex-direction: row;
+    width: auto;
+    min-width: 0;
+    margin-right: calc(320px + 16px);
+    border-right: 1px solid var(--ad-line);
+    border-radius: 14px;
+  }
+
+  .formPage :global(.page-builder-workspace:has(> .page-builder-right-sidebar) > .page-builder-canvas-scroll) {
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 13px;
+  }
+
+  .formPage :global(.page-builder-workspace:has(> .page-builder-right-sidebar) > .page-builder-floating-tools) {
+    right: 20px;
   }
 }
 
@@ -28,76 +49,83 @@
 }
 
 .formPage :global(.page-form-back-button) {
-  width: 40px;
-  min-height: 40px;
-  border-color: #e0e4ed;
+  width: 38px;
+  min-height: 38px;
+  border: 0;
   border-radius: 9px;
-  background: #fff;
-  color: #4f5c75;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+  background: transparent;
+  color: var(--ad-muted);
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .formPage :global(.page-form-back-button:hover) {
-  transform: translateX(-2px);
-  border-color: #cbd2e2;
-  background: #f5f6fa;
-  color: var(--form-blue);
+  background: var(--ad-hover);
+  color: var(--ad-ink);
 }
 
 .formPage :global(.page-form-title-fields) {
-  display: grid;
-  width: min(100%, 690px);
+  display: flex;
+  width: auto;
   flex: 1 1 auto;
-  grid-template-columns: minmax(180px, 1.15fr) minmax(150px, 0.85fr);
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 12px;
 }
 
 .formPage :global(.page-form-title-input) {
-  width: 100%;
+  width: auto;
   min-width: 0;
+  flex: 1 1 200px;
   border: 1px solid transparent;
-  border-radius: 7px;
-  padding: 7px 9px;
-  color: var(--form-ink);
-  font-size: 18px;
-  font-weight: 680;
-  letter-spacing: -0.025em;
-  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  border-radius: 8px;
+  background: transparent;
+  padding: 6px 8px;
+  color: var(--ad-ink);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.formPage :global(.page-form-title-input::placeholder) {
+  color: var(--ad-faint);
 }
 
 .formPage :global(.page-form-title-input:hover) {
-  background: #f8f9fc;
+  background: var(--ad-hover);
 }
 
 .formPage :global(.page-form-title-input:focus-visible) {
-  border-color: #aeb8d8;
+  border-color: var(--ad-accent);
   outline: none;
-  background: #fff;
-  box-shadow: 0 0 0 3px rgb(43 56 143 / 10%);
+  background: var(--ad-surface);
+  box-shadow: 0 0 0 3px var(--ad-accent-soft);
 }
 
 .formPage :global(.page-form-slug-field) {
   min-width: 0;
-  gap: 7px;
-  border: 1px solid #e5e8ef;
-  border-radius: 7px;
-  background: #f7f8fb;
-  padding: 6px 9px;
-  color: #8a93a5;
+  flex: 0 1 220px;
+  gap: 2px;
+  border: 0;
+  border-bottom: 1px dashed var(--ad-line);
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 2px;
+  color: var(--ad-faint);
+  font-family: var(--ad-mono);
+  font-size: 13px;
 }
 
 .formPage :global(.page-form-slug-field:focus-within) {
-  border-color: #aeb8d8;
-  background: #fff;
-  box-shadow: 0 0 0 3px rgb(43 56 143 / 9%);
+  border-bottom-color: var(--ad-accent);
+  background: transparent;
+  box-shadow: none;
 }
 
 .formPage :global(.page-form-slug-field input) {
   width: 100%;
   min-width: 0;
-  color: #68738a;
-  font-family: inherit;
+  color: var(--ad-muted);
+  font-family: var(--ad-mono);
   font-size: 13px;
 }
 
@@ -108,94 +136,238 @@
 .formPage :global(.page-form-status) {
   min-height: 26px;
   gap: 7px;
+  border: 0;
   border-radius: 999px;
+  background: var(--ad-wait-soft);
   padding: 0 10px;
+  color: var(--ad-wait);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
+}
+
+.formPage :global(.page-form-status.is-published) {
+  background: var(--ad-ok-soft);
+  color: var(--ad-ok);
 }
 
 .formPage :global(.page-form-status i) {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  background: currentcolor;
 }
 
 .formPage :global(.page-form-actions) {
-  gap: 7px;
+  gap: 8px;
 }
 
 .formPage :global(.page-form-settings-button),
 .formPage :global(.page-form-save-draft),
 .formPage :global(.page-form-publish) {
-  min-height: 40px;
-  border-radius: 8px;
-  padding-inline: 13px;
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9px;
+  padding-inline: 14px;
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .formPage :global(.page-form-settings-button),
 .formPage :global(.page-form-save-draft) {
-  border-color: #e0e4ed;
-  background: #fff;
-  color: #4f5c75;
+  border: 1px solid var(--ad-line);
+  background: var(--ad-surface);
+  color: var(--ad-ink);
 }
 
 .formPage :global(.page-form-settings-button:hover),
 .formPage :global(.page-form-save-draft:hover:not(:disabled)) {
-  border-color: #cbd2e2;
-  background: #f6f7fa;
-  color: var(--form-ink);
+  background: var(--ad-hover);
 }
 
 .formPage :global(.page-form-publish) {
-  min-width: 104px;
-  border-color: var(--form-orange);
-  background: var(--form-orange);
+  min-width: 0;
+  border: 1px solid var(--ad-accent);
+  background: var(--ad-accent);
   color: #fff;
-  box-shadow: 0 3px 8px rgb(244 129 33 / 17%);
+  box-shadow: none;
 }
 
 .formPage :global(.page-form-publish:hover:not(:disabled)) {
-  transform: translateY(-1px);
-  border-color: #df6d11;
-  background: #df6d11;
-  box-shadow: 0 5px 12px rgb(244 129 33 / 23%);
+  transform: none;
+  border-color: var(--ad-accent-hover);
+  background: var(--ad-accent-hover);
+  box-shadow: none;
 }
 
 .formPage :global(.page-form-save-draft:disabled),
 .formPage :global(.page-form-publish:disabled) {
   cursor: not-allowed;
-  box-shadow: none;
-  opacity: 0.48;
+  opacity: 0.5;
 }
 
 .formPage :global(.page-form-back-button:focus-visible),
 .formPage :global(.page-form-settings-button:focus-visible),
 .formPage :global(.page-form-save-draft:focus-visible),
 .formPage :global(.page-form-publish:focus-visible) {
-  outline: 3px solid rgb(43 56 143 / 23%);
+  outline: 3px solid var(--ad-accent-soft);
   outline-offset: 2px;
+}
+
+/* Builder toolbar and workspace, matched to the prototype card style. */
+.formPage :global(.page-builder-shell) {
+  --pb-blue: var(--ad-accent);
+  --pb-ink: var(--ad-ink);
+  --pb-muted: var(--ad-muted);
+  --pb-line: var(--ad-line);
+  --pb-ground: #e9ecf3;
+}
+
+.formPage :global(.page-builder-topbar) {
+  margin: 0 28px 14px;
+  border: 1px solid var(--ad-line);
+  border-radius: 14px;
+  background: var(--ad-surface);
+  padding: 8px 10px;
+  backdrop-filter: none;
+}
+
+.formPage :global(.page-builder-toolbar-button),
+.formPage :global(.page-builder-view-switch button),
+.formPage :global(.page-builder-history-controls button),
+.formPage :global(.page-builder-zoom-control [data-select-control]) {
+  min-height: 34px;
+  border-color: var(--ad-line);
+  border-radius: 8px;
+  color: var(--ad-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.formPage :global(.page-builder-topbar-actions) {
+  width: 100%;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.formPage :global(.page-builder-topbar-actions > *) {
+  flex: 0 0 auto;
+}
+
+.formPage :global(.page-builder-zoom-control) {
+  margin-left: auto;
+}
+
+.formPage :global(.page-builder-toolbar-button),
+.formPage :global(.page-builder-view-switch button) {
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+.formPage :global(.page-builder-view-switch) {
+  gap: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ad-hover);
+  padding: 3px;
+}
+
+.formPage :global(.page-builder-view-switch button) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ad-muted);
+}
+
+.formPage :global(.page-builder-view-switch button:hover) {
+  background: transparent;
+  color: var(--ad-ink);
+}
+
+.formPage :global(.page-builder-view-switch button[aria-pressed="true"]) {
+  background: var(--ad-surface);
+  box-shadow: 0 1px 2px rgb(21 26 46 / 10%);
+  color: var(--ad-accent);
+}
+
+.formPage :global(.page-builder-history-controls) {
+  border: 0;
+  background: transparent;
+}
+
+.formPage :global(.page-builder-history-controls button) {
+  min-width: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--ad-muted);
+}
+
+.formPage :global(.page-builder-history-controls button + button) {
+  border-left: 0;
+}
+
+.formPage :global(.page-builder-history-controls button:hover:not(:disabled)) {
+  background: var(--ad-hover);
+  color: var(--ad-ink);
+}
+
+.formPage :global(.page-builder-save-button) {
+  margin-left: 0;
+  border-color: var(--ad-accent);
+  background: var(--ad-surface);
+  color: var(--ad-accent);
+}
+
+.formPage :global(.page-builder-save-button:hover:not(:disabled)) {
+  border-color: var(--ad-accent);
+  background: var(--ad-accent-soft);
+  color: var(--ad-accent);
+}
+
+.formPage :global(.page-builder-workspace) {
+  margin: 0 28px 28px;
+  border: 1px solid var(--ad-line);
+  border-radius: 14px;
+  background: #e9ecf3;
+}
+
+.formPage :global(.page-builder-right-sidebar) {
+  border-left: 1px solid var(--ad-line);
+  border-radius: 0 14px 14px 0;
+  background: var(--ad-surface);
+}
+
+.formPage :global(.page-builder-right-sidebar-header h2) {
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.formPage :global(.page-builder-floating-primary) {
+  border-radius: 10px;
+  background: var(--ad-accent);
 }
 
 @media (max-width: 1040px) {
   .formPage :global(.page-form-topbar) {
     align-items: stretch;
     flex-direction: column;
-    gap: 12px;
-    padding-block: 12px;
+    gap: 10px;
+    padding: 10px 16px;
   }
 
   .formPage :global(.page-form-identity) {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
     width: 100%;
   }
 
   .formPage :global(.page-form-title-fields) {
     width: 100%;
+    flex-wrap: wrap;
   }
 
   .formPage :global(.page-form-actions) {
@@ -205,43 +377,34 @@
 }
 
 @media (max-width: 760px) {
-  .formPage :global(.page-form-topbar) {
-    gap: 10px;
-    padding: 11px 14px;
-  }
-
   .formPage :global(.page-form-identity) {
-    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-columns: 38px minmax(0, 1fr);
     align-items: start;
     gap: 8px 10px;
   }
 
   .formPage :global(.page-form-title-fields) {
     display: grid;
-    width: auto;
     grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
+    gap: 4px;
   }
 
   .formPage :global(.page-form-title-input) {
-    padding: 5px 7px;
-    font-size: 17px;
+    font-size: 19px;
   }
 
   .formPage :global(.page-form-slug-field) {
-    padding-block: 5px;
+    flex-basis: auto;
   }
 
   .formPage :global(.page-form-status) {
     grid-column: 2;
     justify-self: start;
-    margin-top: 0;
   }
 
   .formPage :global(.page-form-actions) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    justify-content: stretch;
     gap: 7px;
   }
 
@@ -249,34 +412,252 @@
     grid-column: 1 / -1;
   }
 
-  .formPage :global(.page-form-settings-button),
-  .formPage :global(.page-form-save-draft),
-  .formPage :global(.page-form-publish) {
-    min-height: 39px;
-  }
-}
-
-@media (max-width: 420px) {
-  .formPage :global(.page-form-status) {
-    min-height: 23px;
-    padding-inline: 8px;
-    font-size: 11px;
+  .formPage :global(.page-builder-topbar),
+  .formPage :global(.page-builder-workspace) {
+    margin-inline: 16px;
   }
 
-  .formPage :global(.page-form-settings-button),
-  .formPage :global(.page-form-save-draft),
-  .formPage :global(.page-form-publish) {
-    padding-inline: 8px;
-    font-size: 12px;
+  .formPage :global(.page-builder-topbar-actions) {
+    flex-wrap: wrap;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .formPage :global(.page-form-back-button),
-  .formPage :global(.page-form-title-input),
   .formPage :global(.page-form-settings-button),
   .formPage :global(.page-form-save-draft),
   .formPage :global(.page-form-publish) {
     transition: none;
   }
+}
+
+/* ---------- Page builder: consistent surfaces ---------- */
+.formPage :global(.page-builder-shell) {
+  --pb-orange: var(--ad-accent);
+  --pb-ink: var(--ad-ink);
+  --pb-muted: var(--ad-muted);
+  --pb-line: var(--ad-line);
+  font-family: var(--ad-ui);
+}
+
+/* Canvas sections */
+.formPage :global(.page-builder-shell) :global(.page-builder-section) {
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  overflow: visible;
+  box-shadow: 0 1px 2px rgb(21 26 46 / 4%);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-section:hover),
+.formPage :global(.page-builder-shell) :global(.page-builder-section.is-active),
+.formPage :global(.page-builder-shell) :global(.page-builder-section:focus-within) {
+  border-color: #b9c8dc;
+  box-shadow: 0 4px 14px rgb(0 67 130 / 8%);
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-section:has(.page-builder-grid-item.is-selected)) {
+  border-color: var(--ad-accent);
+}
+
+/* Settings notes (was orange callouts) */
+.formPage :global(.page-builder-shell) :global(.page-builder-settings-note) {
+  border: 1px solid var(--ad-line-soft);
+  border-left: 3px solid var(--ad-accent);
+  border-radius: 9px;
+  background: var(--ad-accent-soft);
+  padding: 10px 12px;
+  color: var(--ad-muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* Tabs: accent underline everywhere */
+.formPage :global(.page-builder-shell) :global(.page-builder-context-tabs button[aria-selected="true"]::after),
+.formPage :global(.page-builder-shell) :global(.page-builder-image-inspector-tabs button[aria-selected="true"]::after),
+.formPage :global(.page-builder-shell) :global(.page-builder-library-tabs button[aria-selected="true"]::after) {
+  background: var(--ad-accent);
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-context-tabs button),
+.formPage :global(.page-builder-shell) :global(.page-builder-library-tabs button),
+.formPage :global(.page-builder-shell) :global(.page-builder-image-inspector-tabs button) {
+  font-family: var(--ad-ui);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ad-faint);
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-context-tabs button[aria-selected="true"]),
+.formPage :global(.page-builder-shell) :global(.page-builder-library-tabs button[aria-selected="true"]),
+.formPage :global(.page-builder-shell) :global(.page-builder-image-inspector-tabs button[aria-selected="true"]) {
+  color: var(--ad-accent);
+}
+
+/* Right sidebar: headers, sections, fields */
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar-header) {
+  min-height: 56px;
+  border-bottom: 1px solid var(--ad-line);
+  padding-inline: 18px;
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar-header h2) {
+  color: var(--ad-ink);
+  font-family: var(--ad-ui);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar-header button),
+.formPage :global(.page-builder-dialog-header button) {
+  border-radius: 9px;
+  color: var(--ad-muted);
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar-header button:hover),
+.formPage :global(.page-builder-dialog-header button:hover) {
+  background: var(--ad-hover);
+  color: var(--ad-ink);
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar input),
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar textarea),
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar select),
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar [data-select-control]),
+.formPage :global(.page-builder-dialog) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.formPage :global(.page-builder-dialog) textarea,
+.formPage :global(.page-builder-dialog) select {
+  border: 1px solid var(--ad-line);
+  border-radius: 9px;
+  background: var(--ad-surface);
+  color: var(--ad-ink);
+  font-family: var(--ad-ui);
+  font-size: 13.5px;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar input:focus),
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar textarea:focus),
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar select:focus),
+.formPage :global(.page-builder-dialog) input:focus,
+.formPage :global(.page-builder-dialog) textarea:focus,
+.formPage :global(.page-builder-dialog) select:focus {
+  border-color: var(--ad-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(0 67 130 / 14%);
+}
+
+.formPage :global(.page-builder-shell) :global(.page-builder-right-sidebar label),
+.formPage :global(.page-builder-dialog) label {
+  color: var(--ad-ink);
+  font-family: var(--ad-ui);
+}
+
+/* Library drawer */
+.formPage :global(.page-builder-drawer-backdrop) {
+  background: rgb(21 26 46 / 28%);
+  backdrop-filter: blur(2px);
+}
+
+.formPage :global(.page-builder-block-drawer) {
+  border-right: 1px solid var(--ad-line);
+  border-radius: 0 14px 14px 0;
+  box-shadow: 0 18px 60px rgb(21 26 46 / 18%);
+  font-family: var(--ad-ui);
+}
+
+.formPage :global(.page-builder-block-drawer .page-builder-dialog-header) {
+  background: var(--ad-surface);
+}
+
+.formPage :global(.page-builder-library-list > button) {
+  border: 1px solid transparent;
+  border-radius: 11px;
+}
+
+.formPage :global(.page-builder-library-list > button:hover) {
+  border-color: var(--ad-line);
+  background: var(--ad-hover);
+}
+
+.formPage :global(.page-builder-library-list .page-builder-tool-icon) {
+  border: 1px solid var(--ad-line);
+  border-radius: 9px;
+  background: var(--ad-accent-soft);
+  color: var(--ad-accent);
+}
+
+.formPage :global(.page-builder-library-list .page-builder-tool-copy strong) {
+  color: var(--ad-ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.formPage :global(.page-builder-library-list .page-builder-tool-copy small) {
+  color: var(--ad-muted);
+  font-size: 12.5px;
+}
+
+/* Dialogs */
+.formPage :global(.page-builder-dialog-backdrop) {
+  background: rgb(21 26 46 / 40%);
+  backdrop-filter: blur(3px);
+}
+
+.formPage :global(.page-builder-dialog) {
+  border: 1px solid var(--ad-line);
+  border-radius: 16px;
+  background: var(--ad-surface);
+  box-shadow: 0 24px 70px rgb(21 26 46 / 24%);
+  font-family: var(--ad-ui);
+}
+
+.formPage :global(.page-builder-dialog-header) {
+  min-height: 60px;
+  border-bottom: 1px solid var(--ad-line);
+  background: var(--ad-surface);
+  padding: 0 22px;
+}
+
+.formPage :global(.page-builder-dialog-header h2) {
+  color: var(--ad-ink);
+  font-family: var(--ad-ui);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.formPage :global(.page-builder-dialog-kicker) {
+  color: var(--ad-faint);
+  font-family: var(--ad-mono);
+  font-size: 11px;
+}
+
+.formPage :global(.page-builder-dialog-footer) {
+  border-top: 1px solid var(--ad-line);
+  background: var(--ad-bg);
+}
+
+.formPage :global(.page-builder-dialog button:not([class*="page-builder-dialog-header"])) {
+  font-family: var(--ad-ui);
+}
+
+/* Floating add-block tools */
+.formPage :global(.page-builder-floating-tools) {
+  border: 1px solid var(--ad-line);
+  border-radius: 14px;
+  background: var(--ad-surface);
+  box-shadow: 0 10px 30px rgb(21 26 46 / 14%);
+}
+
+.formPage :global(.page-builder-floating-primary) {
+  font-family: var(--ad-ui);
+  font-weight: 650;
+}
+
+.formPage :global(.page-builder-dialog) :global([data-select-control]),
+.formPage :global(.page-builder-dialog) button[aria-haspopup] {
+  border: 1px solid var(--ad-line);
+  border-radius: 9px;
+  background: var(--ad-surface);
+  font-family: var(--ad-ui);
 }

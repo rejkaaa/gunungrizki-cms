@@ -99,7 +99,7 @@ export function RedirectsPage() {
               Add
             </button>
           </form>
-          <p className={base.helper} style={{ padding: "0 16px 14px" }}>
+          <p className={base.helper} style={{ padding: "0 20px 16px" }}>
             Tulis alamat di dalam situs saja, diawali “/”, tanpa nama domain.
           </p>
         </section>

@@ -46,6 +46,7 @@ export type SessionItem = {
   createdAt: string;
   expiresAt: string;
   revokedAt: string | null;
+  isCurrent?: boolean;
 };
 
 export function getSessions() {

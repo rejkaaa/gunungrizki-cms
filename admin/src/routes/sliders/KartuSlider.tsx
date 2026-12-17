@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
-  Eye,
-  EyeOff,
   ImagePlus,
   LoaderCircle,
   Monitor,
@@ -363,16 +361,15 @@ export function KartuSlider({
             type="button"
             onClick={() => void ubahStatus()}
             disabled={sedangSimpan}
-            aria-pressed={slider.isActive}
+            role="switch"
+            aria-checked={slider.isActive}
             aria-label={slider.isActive ? "Hide banner" : "Show banner"}
-            className={s.visibilityButton}
+            className={`${s.visibilityButton} ${s.switchButton}`}
           >
-            {slider.isActive ? (
-              <EyeOff size={15} aria-hidden="true" />
-            ) : (
-              <Eye size={15} aria-hidden="true" />
-            )}
-            <span>{slider.isActive ? "Hide" : "Show"}</span>
+            <span className={`${s.switchTrack} ${slider.isActive ? s.switchOn : ""}`} aria-hidden="true">
+              <i />
+            </span>
+            <span>Active</span>
           </button>
 
           <button

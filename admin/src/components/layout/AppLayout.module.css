@@ -1,8 +1,11 @@
 .shell {
   display: flex;
   min-height: 100vh;
-  background: #f3f5f9;
-  font-family: Outfit, "Segoe UI", system-ui, sans-serif;
+  background: #f5f6fa;
+  font-family: Archivo, "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 
 .sidebar {
@@ -10,66 +13,87 @@
   z-index: 20;
   top: 0;
   display: flex;
-  width: 268px;
+  width: 252px;
   height: 100vh;
   height: 100dvh;
-  flex: 0 0 268px;
+  flex: 0 0 252px;
   flex-direction: column;
   overflow: hidden;
-  background: #111936;
-  color: #f5f6fc;
+  background: #004382;
+  color: #fff;
 }
 
 .sidebarHeader {
-  position: relative;
   display: flex;
-  min-height: 86px;
+  min-height: 72px;
   align-items: center;
-  justify-content: center;
-  border-bottom: 1px solid rgb(221 228 247 / 11%);
-  padding: 14px 19px;
-}
-
-.userCopy {
-  display: grid;
-  min-width: 0;
+  padding: 14px 20px;
 }
 
 .sidebarLogo {
   display: block;
-  width: min(100%, 176px);
-  height: 40px;
+  width: auto;
+  max-width: 100%;
+  height: 38px;
   object-fit: contain;
 }
 
-.brandAccent {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 19px;
-  height: 2px;
-  background: #f48121;
-  transform: scaleX(0.22);
-  transform-origin: left;
+.searchButton {
+  display: flex;
+  height: 38px;
+  align-items: center;
+  gap: 10px;
+  margin: 0 14px 4px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 8%);
+  padding: 0 10px;
+  color: rgb(255 255 255 / 78%);
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.searchButton > span {
+  flex: 1;
+}
+
+.searchButton:hover {
+  border-color: rgb(255 255 255 / 32%);
+  background: rgb(255 255 255 / 14%);
+}
+
+.searchKbd {
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 5px;
+  background: transparent;
+  padding: 1px 5px;
+  color: rgb(255 255 255 / 78%);
+  font-family: "DM Mono", ui-monospace, monospace;
+  font-size: 11px;
 }
 
 .navigation {
   flex: 1;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 16px 12px 20px;
-  scrollbar-color: #4a5576 transparent;
+  padding: 10px 12px 16px;
+  scrollbar-color: rgb(255 255 255 / 28%) transparent;
   scrollbar-width: thin;
 }
 
 .navGroup + .navGroup {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .groupToggle {
   display: flex;
   width: 100%;
-  min-height: 32px;
+  min-height: 30px;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -77,12 +101,12 @@
   border-radius: 6px;
   background: transparent;
   padding: 0 9px;
-  color: #8f9bb8;
+  color: rgb(255 255 255 / 62%);
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.065em;
+  letter-spacing: 0.07em;
   text-align: left;
   text-transform: uppercase;
   transition:
@@ -92,25 +116,25 @@
 
 .groupToggle:hover,
 .groupToggle:focus-visible {
-  background: rgb(255 255 255 / 5%);
-  color: #dce3f4;
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
 }
 
 .groupToggle:focus-visible,
 .navItem:focus-visible,
-.logoutButton:focus-visible,
+.accountButton:focus-visible,
+.accountItem:focus-visible,
+.searchButton:focus-visible,
 .mobileMenuButton:focus-visible {
-  outline: 2px solid #ffab66;
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
 .groupChevron {
   flex: 0 0 auto;
-  color: #7380a2;
+  color: rgb(255 255 255 / 55%);
   transform: rotate(-90deg);
-  transition:
-    color 160ms ease,
-    transform 160ms ease;
+  transition: transform 160ms ease;
 }
 
 .groupChevronOpen {
@@ -119,7 +143,7 @@
 
 .navItems {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   margin: 3px 0 0;
   padding: 0;
   list-style: none;
@@ -128,38 +152,32 @@
 .navItem {
   position: relative;
   display: flex;
-  min-height: 42px;
+  min-height: 40px;
   align-items: center;
   gap: 11px;
-  border-radius: 9px;
+  border-radius: 10px;
   padding: 0 10px;
-  color: #bdc6db;
+  color: rgb(255 255 255 / 84%);
   font-size: 14px;
-  font-weight: 520;
+  font-weight: 500;
   text-decoration: none;
   transition:
     color 160ms ease,
-    background-color 160ms ease,
-    transform 160ms ease;
+    background-color 160ms ease;
 }
 
 .navItem:hover {
-  background: rgb(255 255 255 / 7%);
+  background: rgb(255 255 255 / 9%);
   color: #fff;
-  transform: translateX(2px);
 }
 
 .navIcon {
   display: grid;
-  width: 27px;
-  height: 27px;
+  width: 24px;
+  height: 24px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 7px;
-  color: #9ba8c5;
-  transition:
-    color 160ms ease,
-    background-color 160ms ease;
+  color: rgb(255 255 255 / 70%);
 }
 
 .navLabel {
@@ -169,14 +187,24 @@
 
 .navItemActive,
 .navItemActive:hover {
-  background: #263153;
+  background: rgb(255 255 255 / 15%);
   color: #fff;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .navItemActive .navIcon {
-  background: rgb(244 129 33 / 15%);
-  color: #ffab66;
+  color: #fff;
+}
+
+.navItemActive::before {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: -12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #f48121;
+  content: "";
 }
 
 .navActiveMark {
@@ -188,40 +216,55 @@
 }
 
 .navItemActive .navActiveMark {
-  background: #f48121;
+  background: transparent;
 }
 
 .sidebarFooter {
-  display: grid;
-  gap: 12px;
-  border-top: 1px solid rgb(221 228 247 / 11%);
-  padding: 15px 13px 16px;
+  position: relative;
+  border-top: 1px solid rgb(255 255 255 / 16%);
+  padding: 10px;
 }
 
-.userIdentity {
+.accountButton {
   display: flex;
+  width: 100%;
   min-width: 0;
   align-items: center;
   gap: 10px;
-  padding: 2px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  padding: 6px;
+  color: rgb(255 255 255 / 70%);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: background-color 160ms ease;
+}
+
+.accountButton:hover,
+.accountButton[aria-expanded="true"] {
+  background: rgb(255 255 255 / 10%);
 }
 
 .userAvatar {
   display: grid;
-  width: 35px;
-  height: 35px;
+  width: 34px;
+  height: 34px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgb(159 177 220 / 26%);
   border-radius: 50%;
-  background: #263153;
-  color: #f5f6fc;
+  background: rgb(255 255 255 / 18%);
+  color: #fff;
   font-size: 13px;
   font-weight: 700;
 }
 
 .userCopy {
-  gap: 3px;
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
 }
 
 .userName,
@@ -232,40 +275,82 @@
 }
 
 .userName {
-  color: #f6f7fb;
+  color: #fff;
   font-size: 13px;
   font-weight: 650;
 }
 
 .userRole {
-  color: #aeb8d1;
+  color: rgb(255 255 255 / 66%);
   font-size: 12px;
 }
 
-.logoutButton {
+.accountMenu {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% - 4px);
+  left: 10px;
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  border: 1px solid #e3e6ef;
+  border-radius: 14px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: 0 14px 36px rgb(21 26 46 / 16%);
+}
+
+.accountIdentity {
+  display: grid;
+  gap: 2px;
+  border-bottom: 1px solid #eef0f6;
+  margin-bottom: 4px;
+  padding: 8px 10px 10px;
+}
+
+.accountName {
+  overflow: hidden;
+  color: #151a2e;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountEmail {
+  overflow: hidden;
+  color: #6b7390;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountItem {
   display: flex;
-  min-height: 39px;
+  min-height: 38px;
   align-items: center;
-  gap: 11px;
-  border: 1px solid rgb(221 228 247 / 12%);
+  gap: 10px;
+  border: 0;
   border-radius: 8px;
   background: transparent;
-  padding: 0 11px;
-  color: #c2cadd;
+  padding: 0 10px;
+  color: #3a415c;
   cursor: pointer;
   font: inherit;
   font-size: 14px;
   text-align: left;
-  transition:
-    color 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease;
 }
 
-.logoutButton:hover {
-  border-color: rgb(244 129 33 / 42%);
-  background: rgb(244 129 33 / 9%);
-  color: #ffd0a9;
+.accountItem:hover {
+  background: #f1f3f9;
+}
+
+.accountDanger {
+  color: #b42318;
+}
+
+.accountDanger:hover {
+  background: #fdeceb;
 }
 
 .content {
@@ -278,15 +363,85 @@
   display: none;
 }
 
+.topbar {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 28px;
+}
+
+.page {
+  padding: 0 28px 40px;
+}
+
+.pageBare {
+  min-width: 0;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #5b647c;
+  font-size: 14px;
+}
+
+.breadcrumb strong {
+  color: #151a2e;
+  font-weight: 600;
+}
+
+.crumbSep {
+  color: #a3abbd;
+}
+
+.topSearch {
+  display: inline-flex;
+  min-width: 260px;
+  height: 36px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e2e5ee;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 8px 0 12px;
+  color: #5b647c;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}
+
+.topSearch span {
+  flex: 1;
+  text-align: left;
+}
+
+.topSearch kbd {
+  border: 1px solid #e2e5ee;
+  border-radius: 6px;
+  background: #f5f6fa;
+  padding: 1px 6px;
+  color: #5b647c;
+  font-family: "DM Mono", ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.topSearch:hover {
+  border-color: #c5ccda;
+  color: #151a2e;
+}
+
+.topSearch:focus-visible {
+  outline: 2px solid #004382;
+  outline-offset: 2px;
+}
+
 .backdrop {
   display: none;
 }
 
-.editorShell {
-  display: block;
-  min-height: 100vh;
-  background: #fff;
-}
 
 .editorContent {
   width: 100%;
@@ -301,9 +456,17 @@
 }
 
 @media (max-width: 800px) {
-  .shell:not(.editorShell) {
+  .page {
+    padding: 0 16px 32px;
+  }
+
+  .shell {
     display: block;
     min-height: 100vh;
+  }
+
+  .topbar {
+    display: none;
   }
 
   .mobileHeader {
@@ -314,10 +477,10 @@
     height: 58px;
     align-items: center;
     gap: 12px;
-    border-bottom: 1px solid rgb(221 228 247 / 11%);
-    background: #111936;
+    border-bottom: 1px solid #e3e6ef;
+    background: #fff;
     padding: 0 14px;
-    color: #fff;
+    color: #151a2e;
   }
 
   .mobileMenuButton {
@@ -326,21 +489,25 @@
     height: 38px;
     flex: 0 0 auto;
     place-items: center;
-    border: 1px solid rgb(221 228 247 / 15%);
-    border-radius: 8px;
+    border: 1px solid #e3e6ef;
+    border-radius: 10px;
     background: transparent;
-    color: #fff;
+    color: #151a2e;
     cursor: pointer;
   }
 
   .mobileMenuButton:hover {
-    background: rgb(255 255 255 / 8%);
+    background: #f1f3f9;
+  }
+
+  .searchKbd {
+    display: none;
   }
 
   .mobileRole {
     overflow: hidden;
     margin-left: auto;
-    color: #c0c8dc;
+    color: #6b7390;
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -378,7 +545,7 @@
     inset: 58px 0 0;
     display: block;
     border: 0;
-    background: rgb(8 13 31 / 60%);
+    background: rgb(21 26 46 / 45%);
     cursor: pointer;
   }
 
@@ -391,9 +558,80 @@
   .groupToggle,
   .groupChevron,
   .navItem,
-  .navIcon,
-  .logoutButton,
+  .accountButton,
+  .searchButton,
   .sidebar {
     transition-duration: 0.01ms;
+  }
+}
+
+/* Editors: sidebar collapses to an icon rail */
+@media (min-width: 801px) {
+  .rail .sidebar {
+    width: 68px;
+    flex-basis: 68px;
+  }
+
+  .rail .sidebarHeader {
+    justify-content: center;
+    padding: 14px 0;
+  }
+
+  .rail .sidebarLogo {
+    width: 34px;
+    height: 34px;
+    object-fit: cover;
+    object-position: left center;
+  }
+
+  .rail .searchButton {
+    width: 44px;
+    justify-content: center;
+    align-self: center;
+    margin: 0 0 4px;
+    padding: 0;
+  }
+
+  .rail .searchButton > span,
+  .rail .searchKbd,
+  .rail .groupToggle,
+  .rail .navLabel,
+  .rail .navActiveMark,
+  .rail .userCopy,
+  .rail .accountButton > svg:last-child {
+    display: none;
+  }
+
+  .rail .navigation {
+    padding: 10px 12px 16px;
+  }
+
+  .rail .navGroup + .navGroup {
+    margin-top: 8px;
+  }
+
+  .rail .navGroup > div[hidden] {
+    display: block;
+  }
+
+  .rail .navItem {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .rail .navItemActive::before {
+    left: -12px;
+  }
+
+  .rail .accountButton {
+    justify-content: center;
+    padding: 4px;
+  }
+
+  .rail .accountMenu {
+    right: auto;
+    left: 10px;
+    width: 264px;
   }
 }

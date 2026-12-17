@@ -31,6 +31,7 @@ import {
   defaultSection,
   sectionContentRows,
 } from "./page-builder/block-model";
+import { LayersPanel } from "./page-builder/LayersPanel";
 import { PageSectionGrid } from "./page-builder/PageSectionGrid";
 import { PublicPagePreview } from "./page-builder/PublicPagePreview";
 import { SectionResizeHandle } from "./page-builder/SectionResizeHandle";
@@ -575,6 +576,23 @@ export function PageBuilder({
       </div>
 
       <main className="page-builder-workspace">
+        {view === "canvas" && (
+          <LayersPanel
+            sections={value.sections}
+            activeSectionId={activeSectionId}
+            selected={selected}
+            onSelectSection={(sectionId) => {
+              showSectionSettings(sectionId);
+              document.querySelector(`[data-builder-section="${sectionId}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+            }}
+            onSelectBlock={(sectionId, blockId) => {
+              session.selectBlock(sectionId, blockId);
+              document.querySelector(`[data-builder-section="${sectionId}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            }}
+            onMoveSection={moveSection}
+            onAddSection={addSection}
+          />
+        )}
         {view === "canvas" ? (
           <div
             ref={canvasScrollRef}

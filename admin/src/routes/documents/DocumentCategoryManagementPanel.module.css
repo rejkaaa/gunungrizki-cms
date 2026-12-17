@@ -71,14 +71,14 @@
   border-radius: 7px;
   background: #fff;
   padding: 0 11px;
-  color: #1c2742;
+  color: var(--ad-ink);
   font: inherit;
   font-size: 14px;
   font-weight: 400;
 }
 
 .input:focus-visible {
-  border-color: #a84e0a;
+  border-color: var(--ad-accent);
   outline: 3px solid rgb(244 129 33 / 20%);
   outline-offset: 1px;
 }
@@ -90,11 +90,11 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid #f48121;
+  border: 1px solid var(--ad-accent);
   border-radius: 7px;
-  background: #f48121;
+  background: var(--ad-accent);
   padding: 0 14px;
-  color: #241405;
+  color: #fff;
   cursor: pointer;
   font: inherit;
   font-size: 14px;
@@ -103,8 +103,8 @@
 }
 
 .addButton:hover:not(:disabled) {
-  border-color: #e97113;
-  background: #e97113;
+  border-color: var(--ad-accent);
+  background: var(--ad-accent);
 }
 
 .addButton:disabled {
@@ -165,7 +165,7 @@
 
 .categoryCell strong {
   display: block;
-  color: #1c2742;
+  color: var(--ad-ink);
   font-weight: 680;
 }
 
@@ -191,7 +191,7 @@
 }
 
 .countCell strong {
-  color: #1c2742;
+  color: var(--ad-ink);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
@@ -235,7 +235,7 @@
 .iconButton:hover:not(:disabled) {
   border-color: #dce1ee;
   background: #f2f4fa;
-  color: #2b388f;
+  color: var(--ad-accent);
 }
 
 .iconButton:disabled {
@@ -289,7 +289,7 @@
 .addButton:focus-visible,
 .retryButton:focus-visible,
 .iconButton:focus-visible {
-  outline: 3px solid rgb(43 56 143 / 22%);
+  outline: 3px solid var(--ad-accent-soft);
   outline-offset: 2px;
 }
 

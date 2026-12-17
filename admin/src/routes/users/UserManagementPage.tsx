@@ -420,7 +420,7 @@ export function UserManagementPage() {
                   <tbody>
                     {penggunaTerlihat.map((akun) => {
                       const avatarStyle = {
-                        "--avatar-hue": `${(Array.from(akun.id).reduce((total, huruf) => total + huruf.charCodeAt(0), 0) % 6) * 60}deg`,
+                        "--avatar-hue": `${[210, 165, 28, 195, 8, 140][Array.from(akun.id).reduce((total, huruf) => total + huruf.charCodeAt(0), 0) % 6]}deg`,
                       } as CSSProperties;
                       const actionMenuId = `account-actions-${akun.id}`;
                       const actionsOpen = accountMenu?.userId === akun.id;
@@ -473,7 +473,7 @@ export function UserManagementPage() {
                                 aria-label={`Manage account ${akun.name}`}
                                 onClick={() => toggleAccountMenu(akun.id)}
                               >
-                                <span>Manage account</span>
+                                <span>Manage</span>
                                 <ChevronDown size={15} aria-hidden="true" />
                               </button>
                             </td>

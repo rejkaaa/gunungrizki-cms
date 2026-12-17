@@ -2,7 +2,9 @@ import { useMemo, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
+  ChevronDown,
   CornerDownRight,
+  EyeOff,
   ExternalLink,
   FileText,
   FolderTree,
@@ -11,10 +13,12 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
 } from "lucide-react";
 import {
   usePages,
+  usePublishedPageNavigation,
   useDeletePage,
   useReorderPageMenuItems,
   type HeaderMenuPosition,
@@ -38,6 +42,7 @@ import {
   movePageInMenuOrder,
   type MenuOrderScope,
 } from "./page-menu-order";
+import { buildHeaderPreview } from "./header-preview";
 
 type PageRow = { kind: "page"; page: PageSummary; isChild: boolean };
 type StaticLinkRow = {
@@ -70,6 +75,11 @@ export function PageListPage() {
     refetch,
     isFetching,
   } = usePages();
+  const {
+    data: publishedNavigation,
+    isLoading: isLoadingPublishedNavigation,
+    isError: isPublishedNavigationError,
+  } = usePublishedPageNavigation();
   const deletePage = useDeletePage();
   const reorderPageMenuItems = useReorderPageMenuItems();
   const removeStaticLink = useRemoveStaticMenuLink();
@@ -452,6 +462,26 @@ export function PageListPage() {
     return [{ kind: "page", page, isChild: false } as PageRow, ...children];
   }) ?? [];
 
+  const [filterTab, setFilterTab] = useState<"all" | "published" | "draft" | "groups">("all");
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLowerCase();
+  const isFiltering = filterTab !== "all" || normalizedQuery !== "";
+  const visibleRows = rows.filter((row) => {
+    const title = row.kind === "page" ? row.page.title : row.link.label;
+    const path = row.kind === "page" ? row.page.slug : "";
+    if (normalizedQuery && !`${title} ${path}`.toLowerCase().includes(normalizedQuery)) return false;
+    if (filterTab === "all") return true;
+    if (row.kind !== "page") return filterTab === "published";
+    if (filterTab === "groups") return row.page.isMenuGroup;
+    return row.page.status === (filterTab === "published" ? "PUBLISHED" : "DRAFT");
+  });
+  const tabCounts = {
+    all: rows.length,
+    published: rows.filter((row) => row.kind !== "page" || row.page.status === "PUBLISHED").length,
+    draft: rows.filter((row) => row.kind === "page" && row.page.status === "DRAFT").length,
+    groups: rows.filter((row) => row.kind === "page" && row.page.isMenuGroup).length,
+  };
+
   function openNewStaticLink(group: PageSummary) {
     const orders = [
       ...(group.children ?? []).map((child) => child.order),
@@ -470,6 +500,33 @@ export function PageListPage() {
     setExternalMenuLinkDialog({ group, order: Math.max(0, ...orders) + 1 });
   }
 
+  const headerPreview = useMemo(() => {
+    const notes: { key: string; title: string; text: string }[] = [];
+    [...(pages ?? [])]
+      .forEach((page) => {
+        if (page.isMenuGroup && page.status !== "PUBLISHED") {
+          notes.push({
+            key: page.id,
+            title: page.title,
+            text: "disembunyikan dari menu (draf).",
+          });
+          return;
+        }
+        const publishedChildren =
+          (page.children ?? []).filter((child) => child.status === "PUBLISHED").length +
+          (page.staticLinks?.length ?? 0) +
+          (page.externalLinks?.length ?? 0);
+        if (page.isMenuGroup && publishedChildren === 0) {
+          notes.push({
+            key: page.id,
+            title: page.title,
+            text: "tampil sebagai label saja karena belum ada item anak yang terbit.",
+          });
+        }
+      });
+    return { shown: buildHeaderPreview(publishedNavigation), notes };
+  }, [pages, publishedNavigation]);
+
   return (
     <section className={`pages-index ${styles.pageList}`} aria-labelledby="pages-index-title">
       <header className="pages-index-header">
@@ -478,22 +535,41 @@ export function PageListPage() {
           <p>Kelola halaman, grup menu, dan link bawaan yang tampil di situs.</p>
         </div>
         <div className="pages-index-header-actions">
-          <Link to="/halaman/baru" className="pages-index-create">
-            <Plus size={17} aria-hidden="true" />
-            Create page
-          </Link>
           <button type="button" onClick={() => setMenuGroupDialog({})} className="pages-index-create is-secondary">
-            <Plus size={17} aria-hidden="true" />
+            <FolderTree size={16} aria-hidden="true" />
             Create menu group
           </button>
+          <Link to="/halaman/baru" className="pages-index-create">
+            <Plus size={16} aria-hidden="true" />
+            Create page
+          </Link>
         </div>
       </header>
 
+      <div className={styles.layout}>
+      <div className={styles.sheet}>
       <div className="pages-index-summary" aria-label="Page summary">
         <span><strong>{totalItems}</strong> items</span>
         <span><i className="pages-index-summary-dot is-published" />{publishedItems} published</span>
         <span><i className="pages-index-summary-dot is-draft" />{draftPages} drafts</span>
       </div>
+
+      <div className={styles.filterBar}>
+        <div className={styles.filterTabs} role="tablist" aria-label="Filter pages">
+          {([["all", "All"], ["published", "Published"], ["draft", "Draft"], ["groups", "Menu groups"]] as const).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={filterTab === key} className={`${styles.filterTab} ${filterTab === key ? styles.filterTabOn : ""}`} onClick={() => setFilterTab(key)}>
+              {label} <span>{tabCounts[key]}</span>
+            </button>
+          ))}
+        </div>
+        <label className={styles.searchField}>
+          <Search size={16} aria-hidden="true" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari judul atau alamat" aria-label="Cari halaman" />
+        </label>
+      </div>
+      {isFiltering && (
+        <p className={styles.filterNote}>{visibleRows.length === 0 ? "Tidak ada halaman yang cocok. " : ""}Urutan tidak bisa diubah saat filter atau pencarian aktif.</p>
+      )}
 
       {isError && (
         <div className="pages-index-error" role="alert">
@@ -574,7 +650,7 @@ export function PageListPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => row.kind === "page" ? (
+              {visibleRows.map((row) => row.kind === "page" ? (
                   <tr
                     key={`page-${row.page.id}`}
                     className={`pages-index-row ${row.isChild ? "is-child" : ""} ${row.page.isMenuGroup ? "is-menu-group" : ""} ${activeDragPageId === row.page.id ? "is-drag-source" : ""} ${dropIndicator?.key === `page:${row.page.id}` ? `is-drop-${dropIndicator.position}` : ""}`}
@@ -586,12 +662,12 @@ export function PageListPage() {
                         <button
                           type="button"
                           className="pages-index-drag-handle"
-                          draggable={!reorderPageMenuItems.isPending}
+                          draggable={!reorderPageMenuItems.isPending && !isFiltering}
                           onDragStart={(event) => beginPageDrag(event, row.page)}
                           onDragEnd={finishPageDrag}
                           aria-label={`Drag ${row.page.title} to reorder or move`}
                           title="Drag to reorder or move"
-                          disabled={reorderPageMenuItems.isPending}
+                          disabled={reorderPageMenuItems.isPending || isFiltering}
                         >
                           <GripVertical size={16} aria-hidden="true" />
                         </button>
@@ -867,6 +943,54 @@ export function PageListPage() {
         </div>
         </>
       ) : null}
+      </div>
+      <aside className={styles.side}>
+        <div className={styles.card}>
+          <h2>Header preview</h2>
+          <p>Susunan dan isi mengikuti navigasi terbit di website. Klik menu berpanah untuk melihat tautan anak.</p>
+          <nav className={styles.hdr} aria-label="Pratinjau menu header">
+            <span className={styles.hdrLogo} aria-hidden="true" />
+            {isLoadingPublishedNavigation ? (
+              <span className={styles.previewStatus} role="status">Memuat menu terbit…</span>
+            ) : isPublishedNavigationError ? (
+              <span className={styles.previewStatus} role="status">Pratinjau menu tidak tersedia.</span>
+            ) : (
+              headerPreview.shown.map((item) => (
+                item.children?.length ? (
+                  <details key={item.key} className={styles.hdrMenu}>
+                    <summary className={styles.hdrItem}>
+                      {item.label}
+                      <ChevronDown size={12} aria-hidden="true" />
+                    </summary>
+                    <ul className={styles.hdrDropdown}>
+                      {item.children.map((child) => (
+                        <li key={child.key}>{child.label}</li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : (
+                  <span key={item.key} className={styles.hdrItem}>{item.label}</span>
+                )
+              ))
+            )}
+          </nav>
+          {headerPreview.notes.length > 0 && (
+            <ul className={styles.hidden}>
+              {headerPreview.notes.map((note) => (
+                <li key={note.key}>
+                  <EyeOff size={15} aria-hidden="true" />
+                  <span><strong>{note.title}</strong> {note.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className={styles.card}>
+          <h2>Aturan singkat</h2>
+          <p>Grup tanpa anak terbit tampil sebagai label saja. Begitu ada anak terbit, grup menjadi dropdown. Status grup mengatur menu, status tiap halaman mengatur akses URL.</p>
+        </div>
+      </aside>
+      </div>
       {staticLinkDialog && (
         <StaticMenuLinkDialog
           groups={groups}

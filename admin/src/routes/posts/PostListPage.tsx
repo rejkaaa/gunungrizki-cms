@@ -8,8 +8,6 @@ import {
 } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
   FileText,
   Image as ImageIcon,
   LoaderCircle,
@@ -357,9 +355,11 @@ export function PostListPage() {
           <div>
             <h1 id="article-list-title" className={s.title}>Articles</h1>
             <p className={s.subtitle}>
-              {section === "ARTICLES"
-                ? "Kelola artikel, draf bersama, dan jadwal terbit."
-                : "Atur kategori yang digunakan untuk mengelompokkan artikel."}
+              {section === "CATEGORIES"
+                ? "Atur kategori yang digunakan untuk mengelompokkan artikel."
+                : counts
+                  ? `${counts.all} artikel · ${counts.published} terbit`
+                  : "Kelola artikel, draf bersama, dan jadwal terbit."}
             </p>
           </div>
           {section === "ARTICLES" && (
@@ -370,51 +370,45 @@ export function PostListPage() {
           )}
         </header>
 
-        <nav className={s.sectionTabs} aria-label="Article sections">
+        <div className={s.tabs} role="tablist" aria-label="Articles">
+          {TABS.map((tab) => {
+            const count = tab.id === "TRASH"
+              ? view === "TRASH" ? total : undefined
+              : counts?.[tab.id.toLowerCase() as "all" | "published" | "draft" | "scheduled"];
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={section === "ARTICLES" && view === tab.id}
+                className={s.tab}
+                onClick={() => {
+                  if (section !== "ARTICLES") switchSection("ARTICLES");
+                  switchView(tab.id);
+                }}
+              >
+                {tab.label}
+                {count !== undefined && <span className={s.tabCount}>{count}</span>}
+              </button>
+            );
+          })}
           <button
             type="button"
-            aria-pressed={section === "ARTICLES"}
-            className={s.sectionTab}
-            onClick={() => switchSection("ARTICLES")}
-          >
-            Articles
-          </button>
-          <button
-            type="button"
-            aria-pressed={section === "CATEGORIES"}
-            className={s.sectionTab}
+            role="tab"
+            aria-selected={section === "CATEGORIES"}
+            className={`${s.tab} ${s.tabEnd}`}
             onClick={() => switchSection("CATEGORIES")}
           >
             Categories
             {categories && <span className={s.tabCount}>{categories.length}</span>}
           </button>
-        </nav>
+        </div>
 
         <div>
           {section === "CATEGORIES" ? (
             <CategoryManagementPanel />
           ) : (
             <>
-              <div className={s.tabs} role="group" aria-label="Filter articles by status">
-                {TABS.map((tab) => {
-                  const count = tab.id === "TRASH"
-                    ? view === "TRASH" ? total : undefined
-                    : counts?.[tab.id.toLowerCase() as "all" | "published" | "draft" | "scheduled"];
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      aria-pressed={view === tab.id}
-                      className={s.tab}
-                      onClick={() => switchView(tab.id)}
-                    >
-                      {tab.label}
-                      {count !== undefined && <span className={s.tabCount}>{count}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-
               <div className={s.toolbar}>
                 <div className={s.filters}>
                   <label className={s.search}>
@@ -445,16 +439,12 @@ export function PostListPage() {
                         setSortBy(event.target.value as PostListSort);
                         setPage(1);
                       }}
-                      iconOnly
-                      triggerIcon={sortBy === "PUBLISHED_ASC"
-                        ? <ArrowUpNarrowWide size={17} />
-                        : <ArrowDownWideNarrow size={17} />}
                       aria-label={`Sort articles. Current order: ${sortLabel}`}
                       title={`Sort articles: ${sortLabel}`}
                     >
                       <option value="UPDATED_DESC">Recently updated</option>
-                      <option value="PUBLISHED_DESC">Publish date (newest first)</option>
-                      <option value="PUBLISHED_ASC">Publish date (oldest first)</option>
+                      <option value="PUBLISHED_DESC">Newest published</option>
+                      <option value="PUBLISHED_ASC">Oldest published</option>
                     </SelectControl>
                   )}
                   {view === "PUBLISHED" && (
@@ -547,7 +537,7 @@ export function PostListPage() {
                           <th>Article</th>
                           <th>Categories</th>
                           <th>Status</th>
-                          <th>Author · last updated · published</th>
+                          <th>Updated</th>
                           <th><span className="sr-only">Actions</span></th>
                         </tr>
                       </thead>
@@ -630,13 +620,10 @@ export function PostListPage() {
                                   <span className={s.secondaryLine}>Update {formatJadwal(scheduledAt)} WIB</span>
                                 )}
                               </td>
-                              <td>
+                              <td title={post.publishedAt ? `Published ${formatTanggal(post.publishedAt)}` : "Never published"}>
                                 <span className={s.lastEdited}>{draft?.updatedBy?.name ?? post.author?.name ?? "—"}</span>
-                                <span className={s.secondaryLine}>
-                                  Last updated {formatTanggal(draft?.updatedAt ?? post.updatedAt)}
-                                </span>
-                                <span className={s.secondaryLine}>
-                                  {post.publishedAt ? `Published ${formatTanggal(post.publishedAt)}` : "Never published"}
+                                <span className={s.metaDate}>
+                                  {formatTanggal(draft?.updatedAt ?? post.updatedAt)}
                                 </span>
                               </td>
                               <td>

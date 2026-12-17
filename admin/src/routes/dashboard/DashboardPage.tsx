@@ -1,4 +1,11 @@
-import { ArrowRight, Plus, RotateCw } from "lucide-react";
+import {
+  ArrowRight,
+  FileArchive,
+  GalleryHorizontal,
+  Images,
+  Plus,
+  RotateCw,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import {
@@ -34,26 +41,25 @@ type KartuAngkaProps = {
   label: string;
   angka: number;
   to: string;
+  hint: string;
   tone?: "published" | "draft";
 };
 
-function KartuAngka({ label, angka, to, tone }: KartuAngkaProps) {
+function KartuAngka({ label, angka, to, hint, tone }: KartuAngkaProps) {
   return (
-    <Link
-      to={to}
-      className={`${styles.metric} ${
-        tone === "published"
-          ? styles.metricPublished
-          : tone === "draft"
-            ? styles.metricDraft
-            : ""
-      }`}
-    >
-      <span className={styles.metricLabel}>{label}</span>
-      <span className={styles.metricValue}>
-        {angka}
+    <Link to={to} className={styles.metric}>
+      <span className={styles.metricLabel}>
+        <i
+          className={`${styles.metricDot} ${tone === "draft" ? styles.metricDotDraft : ""}`}
+          aria-hidden="true"
+        />
+        {label}
       </span>
-      <ArrowRight className={styles.metricArrow} size={16} aria-hidden="true" />
+      <span className={styles.metricValue}>{angka}</span>
+      <span className={styles.metricHint}>
+        {hint}
+        <ArrowRight size={13} aria-hidden="true" />
+      </span>
     </Link>
   );
 }
@@ -92,47 +98,41 @@ function DashboardSkeleton({ isAdmin }: { isAdmin: boolean }) {
     <main className={styles.dashboard} aria-busy="true" aria-label="Loading dashboard">
       <DashboardHeader isAdmin={isAdmin} />
 
+      <section className={styles.panel} aria-label="Loading content overview">
+        <div className={styles.metricsGrid}>
+          {Array.from({ length: 4 }, (_, index) => (
+            <div className={styles.metricSkeleton} key={index}>
+              <span className={styles.skeletonLabel} />
+              <span className={styles.skeletonValue} />
+            </div>
+          ))}
+        </div>
+      </section>
+
       <div className={`${styles.recentGrid} ${!isAdmin ? styles.singleColumn : ""}`}>
         <section className={styles.panel}>
           <PanelHeader id="loading-artikel-terakhir" title="Recent articles" detail="Terakhir diperbarui" />
           <SkeletonRows count={5} />
         </section>
-        {isAdmin && (
+        <div className={styles.stack}>
+          {isAdmin && (
+            <section className={styles.panel}>
+              <PanelHeader id="loading-aktivitas-terakhir" title="Admin activity" detail="Perubahan terbaru di CMS" />
+              <SkeletonRows count={4} />
+            </section>
+          )}
           <section className={styles.panel}>
-            <PanelHeader id="loading-aktivitas-terakhir" title="Admin activity" detail="Perubahan terbaru di CMS" />
-            <SkeletonRows count={5} />
+            <PanelHeader id="loading-aset-situs" title="Site assets" detail="Media, dokumen, dan banner" />
+            <div className={styles.assetSkeletons}>
+              {Array.from({ length: 3 }, (_, index) => (
+                <div className={styles.assetSkeleton} key={index}>
+                  <span className={styles.skeletonLabel} />
+                  <span className={styles.skeletonValue} />
+                </div>
+              ))}
+            </div>
           </section>
-        )}
-      </div>
-
-      <div className={styles.overview}>
-        <section className={styles.panel}>
-          <PanelHeader
-            id="loading-ringkasan-konten"
-            title="Content overview"
-            detail="Jumlah konten yang sudah terbit dan draf artikel"
-          />
-          <div className={styles.metricsGrid}>
-            {Array.from({ length: 4 }, (_, index) => (
-              <div className={styles.metricSkeleton} key={index}>
-                <span className={styles.skeletonLabel} />
-                <span className={styles.skeletonValue} />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className={styles.panel}>
-          <PanelHeader id="loading-aset-situs" title="Site assets" detail="Media, dokumen, dan banner" />
-          <div className={styles.assetSkeletons}>
-            {Array.from({ length: 3 }, (_, index) => (
-              <div className={styles.assetSkeleton} key={index}>
-                <span className={styles.skeletonLabel} />
-                <span className={styles.skeletonValue} />
-              </div>
-            ))}
-          </div>
-        </section>
+        </div>
       </div>
     </main>
   );
@@ -230,10 +230,66 @@ export function DashboardPage() {
   }
 
   const { ringkasan, aktivitas, artikelTerbaru } = data;
+  const totalArtikel = ringkasan.artikelTerbit + ringkasan.artikelDraf;
+  const persenTerbit =
+    totalArtikel > 0 ? Math.round((ringkasan.artikelTerbit / totalArtikel) * 100) : 0;
 
   return (
     <main className={styles.dashboard}>
       <DashboardHeader isAdmin={isAdmin} />
+
+      <section className={styles.panel} aria-labelledby="ringkasan-konten">
+        <h2 id="ringkasan-konten" className={styles.srOnly}>
+          Content overview
+        </h2>
+        <div className={styles.metricsGrid}>
+          <KartuAngka
+            label="Published articles"
+            angka={ringkasan.artikelTerbit}
+            to="/artikel"
+            hint="Lihat artikel"
+            tone="published"
+          />
+          <KartuAngka
+            label="Draft articles"
+            angka={ringkasan.artikelDraf}
+            to="/artikel"
+            hint="Lihat draf"
+            tone="draft"
+          />
+          <KartuAngka
+            label="Published pages"
+            angka={ringkasan.halaman}
+            to="/halaman"
+            hint="Lihat halaman"
+            tone="published"
+          />
+          <KartuAngka
+            label="Published products"
+            angka={ringkasan.produk}
+            to="/produk"
+            hint="Lihat produk"
+            tone="published"
+          />
+        </div>
+        {totalArtikel > 0 && (
+          <div className={styles.split}>
+            <span>
+              <b>{persenTerbit}%</b> artikel sudah terbit
+            </span>
+            <div
+              className={styles.splitBar}
+              role="img"
+              aria-label={`${ringkasan.artikelTerbit} artikel terbit dari ${totalArtikel}`}
+            >
+              <i style={{ width: `${persenTerbit}%` }} />
+            </div>
+            <span>
+              {ringkasan.artikelTerbit} terbit · {ringkasan.artikelDraf} draf
+            </span>
+          </div>
+        )}
+      </section>
 
       <div className={`${styles.recentGrid} ${!isAdmin ? styles.singleColumn : ""}`}>
         <section className={styles.panel} aria-labelledby="artikel-terakhir">
@@ -276,94 +332,70 @@ export function DashboardPage() {
           )}
         </section>
 
-        {isAdmin && (
-          <section className={styles.panel} aria-labelledby="aktivitas-terakhir">
-            <PanelHeader
-              id="aktivitas-terakhir"
-              title="Admin activity"
-              detail={`${Math.min(aktivitas.length, 5)} perubahan terbaru di CMS`}
-              to="/aktivitas"
-            />
+        <div className={styles.stack}>
+          {isAdmin && (
+            <section className={styles.panel} aria-labelledby="aktivitas-terakhir">
+              <PanelHeader
+                id="aktivitas-terakhir"
+                title="Admin activity"
+                detail={`${Math.min(aktivitas.length, 5)} perubahan terbaru di CMS`}
+                to="/aktivitas"
+              />
 
-            {aktivitas.length === 0 ? (
-              <p className={styles.emptyState}>Belum ada aktivitas tercatat.</p>
-            ) : (
-              <ul className={styles.activityList}>
-                {aktivitas.slice(0, 5).map((log) => (
-                  <li className={styles.activityRow} key={log.id}>
-                    <span className={styles.activityTimelineMarker} aria-hidden="true" />
-                    <span className={styles.activityLabel}>{LABEL_AKSI[log.action]}</span>
-                    <span className={styles.rowMain}>
-                      <span className={styles.rowTitle}>
-                        {log.summary ?? LABEL_ENTITAS[log.entity] ?? log.entity}
+              {aktivitas.length === 0 ? (
+                <p className={styles.emptyState}>Belum ada aktivitas tercatat.</p>
+              ) : (
+                <ul className={styles.activityList}>
+                  {aktivitas.slice(0, 5).map((log) => (
+                    <li className={styles.activityRow} key={log.id}>
+                      <span className={styles.activityTimelineMarker} aria-hidden="true" />
+                      <span className={styles.rowMain}>
+                        <span className={styles.rowTitle}>
+                          {log.summary ?? LABEL_ENTITAS[log.entity] ?? log.entity}
+                        </span>
+                        <span className={styles.rowMeta}>
+                          {LABEL_AKSI[log.action]} · {log.user?.name ?? "Tidak dikenali"} · {waktuRelatif(log.createdAt)}
+                        </span>
                       </span>
-                      <span className={styles.rowMeta}>
-                        {log.user?.name ?? "Tidak dikenali"} · {waktuRelatif(log.createdAt)}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+          <section className={styles.panel} aria-labelledby="aset-situs">
+            <PanelHeader id="aset-situs" title="Site assets" detail="Media, dokumen, dan banner" />
+            <ul className={styles.assetList}>
+              <AssetLink label="Saved media" count={ringkasan.media} to="/media" icon={Images} />
+              <AssetLink label="Published documents" count={ringkasan.dokumen} to="/laporan" icon={FileArchive} />
+              <AssetLink label="Active banners" count={ringkasan.sliderAktif} to="/slider" icon={GalleryHorizontal} />
+            </ul>
           </section>
-        )}
-      </div>
-
-      <div className={styles.overview}>
-        <section className={styles.panel} aria-labelledby="ringkasan-konten">
-          <PanelHeader
-            id="ringkasan-konten"
-            title="Content overview"
-            detail="Jumlah konten terbit dan draf artikel"
-          />
-          <div className={styles.metricsGrid}>
-            <KartuAngka
-              label="Published articles"
-              angka={ringkasan.artikelTerbit}
-              to="/artikel"
-              tone="published"
-            />
-            <KartuAngka
-              label="Draft articles"
-              angka={ringkasan.artikelDraf}
-              to="/artikel"
-              tone="draft"
-            />
-            <KartuAngka
-              label="Published pages"
-              angka={ringkasan.halaman}
-              to="/halaman"
-              tone="published"
-            />
-            <KartuAngka
-              label="Published products"
-              angka={ringkasan.produk}
-              to="/produk"
-              tone="published"
-            />
-          </div>
-        </section>
-
-        <section className={styles.panel} aria-labelledby="aset-situs">
-          <PanelHeader id="aset-situs" title="Site assets" detail="Media, dokumen, dan banner" />
-          <ul className={styles.assetList}>
-            <AssetLink label="Saved media" count={ringkasan.media} to="/media" />
-            <AssetLink label="Published documents" count={ringkasan.dokumen} to="/laporan" />
-            <AssetLink label="Active banners" count={ringkasan.sliderAktif} to="/slider" />
-          </ul>
-        </section>
+        </div>
       </div>
     </main>
   );
 }
 
-function AssetLink({ label, count, to }: { label: string; count: number; to: string }) {
+function AssetLink({
+  label,
+  count,
+  to,
+  icon: Icon,
+}: {
+  label: string;
+  count: number;
+  to: string;
+  icon: typeof Images;
+}) {
   return (
     <li>
       <Link className={styles.assetRow} to={to}>
+        <span className={styles.assetIcon}>
+          <Icon size={16} aria-hidden="true" />
+        </span>
         <span>{label}</span>
         <span className={styles.assetCount}>{count}</span>
-        <ArrowRight className={styles.assetArrow} size={15} aria-hidden="true" />
       </Link>
     </li>
   );

@@ -33,10 +33,10 @@ function Tombol({
       onClick={onClick}
       title={title}
       disabled={nonaktif}
-      className={`rounded p-2 transition ${
+      className={`rounded-[8px] p-2 transition ${
         aktif
-          ? 'bg-brand-100 text-brand-700'
-          : 'text-slate-600 hover:bg-slate-200'
+          ? 'bg-[var(--ad-accent-soft)] text-[var(--ad-accent)]'
+          : 'text-[var(--ad-muted)] hover:bg-[var(--ad-hover)] hover:text-[var(--ad-ink)]'
       } disabled:opacity-30`}
     >
       {children}
@@ -45,7 +45,7 @@ function Tombol({
 }
 
 function Pemisah() {
-  return <div className="mx-1 my-1 w-px bg-slate-300" />;
+  return <div className="mx-1 my-1 w-px bg-[var(--ad-line)]" />;
 }
 
 export function EditorToolbar({
@@ -82,7 +82,7 @@ export function EditorToolbar({
   }
 
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 p-1.5">
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-[var(--ad-line)] bg-[var(--ad-surface)] p-2">
       <Tombol
         aktif={editor.isActive('bold')}
         onClick={() => editor.chain().focus().toggleMark('bold').run()}
@@ -236,7 +236,7 @@ export function EditorToolbar({
         </Tombol>
 
         {bukaWarna === 'teks' && (
-          <div className="absolute left-0 top-full z-20 mt-1 flex gap-1 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+          <div className="absolute left-0 top-full z-20 mt-1 flex gap-1 rounded-[12px] border border-[var(--ad-line)] bg-white p-2.5 shadow-[0_12px_32px_rgb(21_26_46/16%)]">
             {WARNA_TEKS.map((w) => (
               <button
                 key={w.nilai}
@@ -246,7 +246,7 @@ export function EditorToolbar({
                   editor.chain().focus().setColor(w.nilai).run();
                   setBukaWarna(null);
                 }}
-                className="h-6 w-6 rounded border border-slate-200"
+                className="h-6 w-6 rounded-[7px] border border-[var(--ad-line)]"
                 style={{ backgroundColor: w.nilai }}
               />
             ))}
@@ -257,7 +257,7 @@ export function EditorToolbar({
                 editor.chain().focus().unsetColor().run();
                 setBukaWarna(null);
               }}
-              className="rounded p-1 text-slate-500 hover:bg-slate-100"
+              className="rounded-[7px] p-1 text-[var(--ad-muted)] hover:bg-[var(--ad-hover)]"
             >
               <Eraser size={14} />
             </button>
@@ -275,7 +275,7 @@ export function EditorToolbar({
         </Tombol>
 
         {bukaWarna === 'sorot' && (
-          <div className="absolute left-0 top-full z-20 mt-1 flex gap-1 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+          <div className="absolute left-0 top-full z-20 mt-1 flex gap-1 rounded-[12px] border border-[var(--ad-line)] bg-white p-2.5 shadow-[0_12px_32px_rgb(21_26_46/16%)]">
             {WARNA_SOROT.map((w) => (
               <button
                 key={w.nilai}
@@ -285,7 +285,7 @@ export function EditorToolbar({
                   editor.chain().focus().toggleHighlight({ color: w.nilai }).run();
                   setBukaWarna(null);
                 }}
-                className="h-6 w-6 rounded border border-slate-200"
+                className="h-6 w-6 rounded-[7px] border border-[var(--ad-line)]"
                 style={{ backgroundColor: w.nilai }}
               />
             ))}
@@ -296,7 +296,7 @@ export function EditorToolbar({
                 editor.chain().focus().unsetHighlight().run();
                 setBukaWarna(null);
               }}
-              className="rounded p-1 text-slate-500 hover:bg-slate-100"
+              className="rounded-[7px] p-1 text-[var(--ad-muted)] hover:bg-[var(--ad-hover)]"
             >
               <Eraser size={14} />
             </button>

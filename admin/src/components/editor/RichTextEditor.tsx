@@ -65,17 +65,17 @@ export function RichTextEditor({ value, onChange, enableImageAlignment = false }
   const jumlahKarakter = editor.storage.characterCount?.characters() ?? 0;
 
   return (
-    <div className="overflow-hidden rounded-md border border-slate-300 bg-white focus-within:border-brand-500">
+    <div className="overflow-hidden rounded-[12px] border border-[var(--ad-line)] bg-white transition focus-within:border-[var(--ad-accent)] focus-within:shadow-[0_0_0_3px_rgb(0_67_130/14%)]">
       {modeHtml ? (
         <>
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2">
+          <div className="flex items-center justify-between border-b border-[var(--ad-line)] bg-[var(--ad-bg)] px-3 py-2">
             <p className="text-xs text-slate-500">
               Mode HTML — tag yang tidak diizinkan akan dibuang saat disimpan
             </p>
             <button
               type="button"
               onClick={keModeVisual}
-              className="flex items-center gap-1.5 rounded px-2 py-1 text-sm text-slate-600 hover:bg-slate-200"
+              className="flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-sm font-medium text-[var(--ad-muted)] hover:bg-[var(--ad-hover)]"
             >
               <Eye size={15} />
               Mode visual
@@ -108,7 +108,7 @@ export function RichTextEditor({ value, onChange, enableImageAlignment = false }
         </>
       )}
 
-      <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-500">
+      <div className="flex items-center justify-between border-t border-[var(--ad-line)] bg-[var(--ad-bg)] px-3 py-2 text-xs text-slate-500">
         <span>
           {jumlahKata} kata &middot; {jumlahKarakter} karakter
         </span>
@@ -117,7 +117,7 @@ export function RichTextEditor({ value, onChange, enableImageAlignment = false }
           <button
             type="button"
             onClick={keModeHtml}
-            className="flex items-center gap-1.5 rounded px-2 py-1 hover:bg-slate-200"
+            className="flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 hover:bg-[var(--ad-hover)]"
           >
             <Code2 size={14} />
             Mode HTML

@@ -2889,7 +2889,7 @@ html:has(.page-builder-preview-stage) {
   }
 }
 .page-builder-shell {
-  --pb-blue: #2b388f;
+  --pb-blue: #004382;
   --pb-orange: #f48121;
   --pb-ink: #0c142d;
   --pb-muted: #687087;
@@ -2937,8 +2937,8 @@ html:has(.page-builder-preview-stage) {
 }
 
 .page-builder-save-button:hover:not(:disabled) {
-  border-color: #202a70;
-  background: #202a70;
+  border-color: #00356a;
+  background: #00356a;
   color: #fff;
 }
 
@@ -3542,7 +3542,7 @@ html:has(.page-builder-preview-stage) {
   border: 1px solid #d7dce5;
   background: #fff;
   padding: 8px 12px;
-  color: #2b388f;
+  color: #004382;
   font-size: 14px;
   font-weight: 600;
 }

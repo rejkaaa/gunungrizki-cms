@@ -146,12 +146,8 @@ export function ProductListPage() {
 
   return (
     <main className={s.page} data-ui="product-list">
-      <section className={s.sheet} aria-labelledby="product-list-title">
         <header className={s.header}>
           <div className={s.headingCopy}>
-            <span className={s.headingMark} aria-hidden="true">
-              <Package size={18} />
-            </span>
             <div>
               <h1 id="product-list-title" className={s.title}>
                 Products
@@ -170,6 +166,7 @@ export function ProductListPage() {
             </Link>
           )}
         </header>
+      <section className={s.sheet} aria-labelledby="product-list-title">
 
         <nav className={s.sectionTabs} aria-label="Product sections">
           <button

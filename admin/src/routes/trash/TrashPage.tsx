@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock3, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -64,6 +64,26 @@ export function TrashPage() {
       return response.data;
     },
   });
+  const countQueries = useQueries({
+    queries: TABS.map((item) => ({
+      queryKey: ["trash", item.key],
+      queryFn: async () => {
+        const response = await (
+          item.key === "posts"
+            ? getTrashPosts()
+            : item.key === "pages"
+              ? getTrashPages()
+              : item.key === "products"
+                ? getTrashProducts()
+                : getTrashDocuments()
+        );
+        return response.data;
+      },
+    })),
+  });
+  const tabCounts = Object.fromEntries(
+    TABS.map((item, index) => [item.key, countQueries[index].data?.length]),
+  ) as Record<TrashTab, number | undefined>;
   const items = trashQuery.data ?? [];
   const loading = trashQuery.isLoading;
   const loadError = trashQuery.isError ? getApiErrorMessage(trashQuery.error) : "";
@@ -144,6 +164,9 @@ export function TrashPage() {
               className={styles.tab}
             >
               {item.label}
+              {tabCounts[item.key] !== undefined && (
+                <span className={styles.tabCount}>{tabCounts[item.key]}</span>
+              )}
             </button>
           ))}
         </nav>

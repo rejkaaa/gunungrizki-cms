@@ -140,8 +140,8 @@ export class AuthService {
     return { message: 'Seluruh sesi dicabut' };
   }
 
-  async daftarSesi(userId: string) {
-    return this.prisma.refreshToken.findMany({
+  async daftarSesi(userId: string, currentSessionId?: string) {
+    const sessions = await this.prisma.refreshToken.findMany({
       where: {
         userId,
         revokedAt: null,
@@ -159,6 +159,10 @@ export class AuthService {
         createdAt: 'desc',
       },
     });
+    return sessions.map((session) => ({
+      ...session,
+      isCurrent: session.id === currentSessionId,
+    }));
   }
 
   async cabutSesi(userId: string, sessionId: string) {

@@ -152,8 +152,8 @@ export class AuthController {
   @Get('sessions')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
-  sessions(@CurrentUser('id') userId: string) {
-    return this.authService.daftarSesi(userId);
+  sessions(@CurrentUser() user: { id: string; sessionId?: string }) {
+    return this.authService.daftarSesi(user.id, user.sessionId);
   }
 
   @Delete('sessions/:id')

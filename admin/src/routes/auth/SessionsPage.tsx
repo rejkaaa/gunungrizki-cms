@@ -1,9 +1,43 @@
 import { useEffect, useState } from "react";
+import { Monitor, Smartphone } from "lucide-react";
 import { api, revokeSession, type SessionItem } from "@/lib/api";
+import styles from "./SessionsPage.module.css";
+
+function describeDevice(userAgent: string | null) {
+  if (!userAgent) return { label: "Unknown device", mobile: false };
+  const browser = /Edg\//.test(userAgent)
+    ? "Edge"
+    : /OPR\/|Opera/.test(userAgent)
+      ? "Opera"
+      : /Chrome\//.test(userAgent)
+        ? "Chrome"
+        : /Firefox\//.test(userAgent)
+          ? "Firefox"
+          : /Safari\//.test(userAgent)
+            ? "Safari"
+            : null;
+  const os = /Windows/.test(userAgent)
+    ? "Windows"
+    : /Android/.test(userAgent)
+      ? "Android"
+      : /iPhone|iPad|iOS/.test(userAgent)
+        ? "iOS"
+        : /Mac OS X|Macintosh/.test(userAgent)
+          ? "macOS"
+          : /Linux/.test(userAgent)
+            ? "Linux"
+            : null;
+  const label = [browser, os].filter(Boolean).join(" · ");
+  return {
+    label: label || "Unknown device",
+    mobile: /Android|iPhone|iPad|Mobile/.test(userAgent),
+  };
+}
 
 export function SessionsPage() {
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   async function loadSessions() {
     try {
@@ -15,7 +49,12 @@ export function SessionsPage() {
   }
 
   async function cabut(id: string) {
+    if (confirmId !== id) {
+      setConfirmId(id);
+      return;
+    }
     await revokeSession(id);
+    setConfirmId(null);
     setSessions((prev) => prev.filter((session) => session.id !== id));
   }
 
@@ -23,52 +62,64 @@ export function SessionsPage() {
     loadSessions();
   }, []);
 
-  if (loading) {
-    return <p className="p-6">Loading sessions...</p>;
-  }
-
   return (
-    <section className="p-6">
-      <h1 className="text-2xl font-bold text-slate-800">Active sessions</h1>
+    <div className={styles.page}>
+      <section className={styles.workspace}>
+        <div>
+          <h1 className={styles.heading}>Active sessions</h1>
+          <p className={styles.summary}>
+            Kelola perangkat yang sedang menggunakan akun Anda.
+          </p>
+        </div>
 
-      <p className="mt-2 text-sm text-slate-500">
-        Kelola perangkat yang sedang menggunakan akun Anda.
-      </p>
+        <p className={styles.note}>
+          Mencabut sesi akan langsung mengeluarkan perangkat itu dari CMS. Jika Anda mencabut sesi perangkat ini, Anda akan diminta masuk lagi.
+        </p>
 
-      <div className="mt-6 space-y-3">
-        {sessions.length === 0 ? (
-          <p className="text-slate-500">No active sessions.</p>
+        {loading ? (
+          <p className={styles.state}>Loading sessions...</p>
+        ) : sessions.length === 0 ? (
+          <p className={styles.state}>No active sessions.</p>
         ) : (
-          sessions.map((session) => (
-            <div
-              key={session.id}
-              className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-4"
-            >
-              <div>
-                <p className="font-medium text-slate-800">
-                  {session.userAgent ?? "Unknown device"}
-                </p>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  IP: {session.ipAddress ?? "-"}
-                </p>
-
-                <p className="text-sm text-slate-500">
-                  Signed in: {new Date(session.createdAt).toLocaleString("id-ID")}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => cabut(session.id)}
-                className="rounded-md border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-              >
-                Revoke session
-              </button>
-            </div>
-          ))
+          <ul className={styles.list}>
+            {[...sessions].sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent)).map((session) => {
+              const device = describeDevice(session.userAgent);
+              const DeviceIcon = device.mobile ? Smartphone : Monitor;
+              const confirming = confirmId === session.id;
+              return (
+                <li key={session.id} className={styles.card}>
+                  <span className={styles.icon} aria-hidden="true">
+                    <DeviceIcon size={20} />
+                  </span>
+                  <div className={styles.info}>
+                    <p className={styles.device}>
+                      {device.label}
+                      {session.isCurrent && <span className={styles.current}>Perangkat ini</span>}
+                    </p>
+                    <p className={styles.meta}>
+                      IP {session.ipAddress ?? "-"} · Signed in{" "}
+                      {new Date(session.createdAt).toLocaleString("id-ID")}
+                    </p>
+                    {session.userAgent && (
+                      <p className={styles.raw} title={session.userAgent}>
+                        {session.userAgent}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => cabut(session.id)}
+                    onBlur={() => setConfirmId((id) => (id === session.id ? null : id))}
+                    className={`${styles.revoke} ${confirming ? styles.revokeConfirm : ""}`}
+                  >
+                    {confirming ? "Click again to revoke" : "Revoke session"}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

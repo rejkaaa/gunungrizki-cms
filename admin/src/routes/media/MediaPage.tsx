@@ -193,42 +193,21 @@ export function MediaPage() {
     <div className={styles.page} data-ui="asset-library">
       <main className={styles.workspace} aria-busy={isLoading}>
         <header className={styles.header}>
-          <div className={styles.headerCopy}>
-            <p className={styles.eyebrow}><span className={styles.eyebrowMark} /> SHARED LIBRARY <span className={styles.eyebrowDivider}>/</span> BPR GUNUNG RIZKI</p>
-            <h1>Media Library</h1>
-            <p className={styles.headerDescription}>Temukan, unggah, dan rapikan gambar yang digunakan di konten.</p>
-          </div>
-          <div className={styles.assetCount} aria-live="polite">
-            <span className={styles.assetCountIcon}><Images size={19} aria-hidden="true" /></span>
-            <span className={styles.assetCountText}>
-              <strong>{data ? data.meta.total : "—"}</strong>
-              <span>assets stored</span>
-            </span>
-          </div>
-          <span className={styles.headerAccent} aria-hidden="true" />
+          <h1>Media Library</h1>
+          <p className={styles.headerDescription}>Temukan, unggah, dan rapikan gambar yang digunakan di konten.</p>
+          <span className={styles.assetCount} aria-live="polite">
+            {data ? data.meta.total : "—"} assets stored
+          </span>
         </header>
 
         {!isInlineEditing && (
-          <section className={styles.uploadPanel} aria-labelledby="upload-heading">
-            <div className={styles.uploadHeading}>
-              <span className={styles.uploadIcon}><ImagePlus size={17} aria-hidden="true" /></span>
-              <div>
-                <h2 id="upload-heading">Upload assets</h2>
-                <p>Tambahkan gambar ke pustaka media.</p>
-              </div>
-            </div>
+          <section className={styles.uploadPanel} aria-label="Upload assets">
             <BulkUpload />
           </section>
         )}
 
         <section className={styles.libraryPanel} aria-labelledby="library-heading">
-          <div className={styles.libraryHeading}>
-            <div>
-              <p className={styles.sectionKicker}>MEDIA</p>
-              <h2 id="library-heading">All assets</h2>
-            </div>
-            <span className={styles.libraryHint}>Pilih gambar untuk melihat detail dan penggunaannya</span>
-          </div>
+          <h2 id="library-heading" className="sr-only">All assets</h2>
 
           <div className={styles.toolbar}>
             <div className={`${styles.searchField} ${isInlineEditing ? styles.searchDisabled : ""}`}>

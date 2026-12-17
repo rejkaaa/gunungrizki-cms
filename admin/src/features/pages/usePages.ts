@@ -64,6 +64,22 @@ export type PageSummary = {
   externalLinks?: ExternalMenuLinkSummary[];
 };
 
+export type PublishedNavigationPage = Pick<
+  PageSummary,
+  "id" | "title" | "slug" | "status" | "isMenuGroup" | "headerPosition" | "order" | "parentId"
+> & {
+  children?: { id: string; title: string; slug: string | null; order: number }[];
+  staticLinks?: StaticMenuLinkSummary[];
+  externalLinks?: ExternalMenuLinkSummary[];
+};
+
+export type PublishedPageNavigation = {
+  pages: PublishedNavigationPage[];
+  staticLinksCatalog: StaticMenuLinkCatalogItem[];
+  assignedStaticLinkKeys: StaticMenuLinkKey[];
+  productCategories: { id: string; name: string; slug: string; order: number }[];
+};
+
 export type PageDetail = PageSummary & {
   content: string;
   layoutData: HydratedPageLayoutData | null;
@@ -102,6 +118,16 @@ export function usePages() {
     queryFn: async () => {
       const res = await api.get("/pages");
       return res.data as PageSummary[];
+    },
+  });
+}
+
+export function usePublishedPageNavigation() {
+  return useQuery({
+    queryKey: ["pages", "published-navigation"],
+    queryFn: async () => {
+      const res = await api.get("/pages/published-navigation");
+      return res.data as PublishedPageNavigation;
     },
   });
 }

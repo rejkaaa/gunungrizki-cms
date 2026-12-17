@@ -38,7 +38,8 @@ const JUMLAH = new Intl.NumberFormat("id-ID");
 
 export function DocumentListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const section: Section = searchParams.get("tab") === "kategori" ? "CATEGORIES" : "DOCUMENTS";
+  const section: Section =
+    searchParams.get("tab") === "kategori" ? "CATEGORIES" : "DOCUMENTS";
   const {
     data: documents,
     isLoading,
@@ -117,7 +118,9 @@ export function DocumentListPage() {
   const jumlahTerbit = semuaDokumen.filter(
     (doc) => doc.status === "PUBLISHED",
   ).length;
-  const jumlahDraf = semuaDokumen.filter((doc) => doc.status === "DRAFT").length;
+  const jumlahDraf = semuaDokumen.filter(
+    (doc) => doc.status === "DRAFT",
+  ).length;
   const totalUnduhan = semuaDokumen.reduce(
     (total, doc) => total + doc.downloadCount,
     0,
@@ -139,7 +142,11 @@ export function DocumentListPage() {
         </header>
         <ul className={s.documentList}>
           {perTahun[nilaiTahun].map((doc) => (
-            <BarisDokumen key={doc.id} doc={doc} categories={categories ?? []} />
+            <BarisDokumen
+              key={doc.id}
+              doc={doc}
+              categories={categories ?? []}
+            />
           ))}
         </ul>
       </section>
@@ -170,25 +177,41 @@ export function DocumentListPage() {
                 : "Atur kategori yang digunakan untuk mengelompokkan laporan."}
             </p>
           </div>
-          {section === "DOCUMENTS" && <button
-            type="button"
-            onClick={() => setBukaForm(true)}
-            className={s.uploadButton}
-          >
-            <Upload size={16} aria-hidden="true" />
-            Upload report
-          </button>}
-          <span className={s.headerIndex} aria-hidden="true">01 / ARSIP</span>
+          {section === "DOCUMENTS" && (
+            <button
+              type="button"
+              onClick={() => setBukaForm(true)}
+              className={s.uploadButton}
+            >
+              <Upload size={16} aria-hidden="true" />
+              Upload report
+            </button>
+          )}
+          <span className={s.headerIndex} aria-hidden="true">
+            01 / ARSIP
+          </span>
         </header>
 
         <nav className={s.sectionTabs} aria-label="Report sections">
-          <button type="button" aria-pressed={section === "DOCUMENTS"} className={s.sectionTab} onClick={() => switchSection("DOCUMENTS")}>
+          <button
+            type="button"
+            aria-pressed={section === "DOCUMENTS"}
+            className={s.sectionTab}
+            onClick={() => switchSection("DOCUMENTS")}
+          >
             Documents
             <span className={s.tabCount}>{semuaDokumen.length}</span>
           </button>
-          <button type="button" aria-pressed={section === "CATEGORIES"} className={s.sectionTab} onClick={() => switchSection("CATEGORIES")}>
+          <button
+            type="button"
+            aria-pressed={section === "CATEGORIES"}
+            className={s.sectionTab}
+            onClick={() => switchSection("CATEGORIES")}
+          >
             Categories
-            {categories && <span className={s.tabCount}>{categories.length}</span>}
+            {categories && (
+              <span className={s.tabCount}>{categories.length}</span>
+            )}
           </button>
         </nav>
 
@@ -196,167 +219,239 @@ export function DocumentListPage() {
           <section className={s.library}>
             <DocumentCategoryManagementPanel />
           </section>
-        ) : <>
-        <section className={s.metrics} aria-label="Report overview">
-          <Metric label="All documents" value={JUMLAH.format(semuaDokumen.length)} />
-          <Metric label="Published" value={JUMLAH.format(jumlahTerbit)} tone="green" />
-          <Metric label="Drafts" value={JUMLAH.format(jumlahDraf)} tone="amber" />
-          <Metric label="Total downloads" value={JUMLAH.format(totalUnduhan)} tone="blue" />
-        </section>
-
-        <section className={s.library} aria-labelledby="report-list-heading">
-          <div className={s.libraryHeader}>
-            <div>
-              <p className={s.sectionEyebrow}>Company archive</p>
-              <h2 id="report-list-heading">Reports</h2>
-              <p className={s.libraryDescription}>
-                {isLoading
-                  ? "Memuat daftar dokumen..."
-                  : tahunArsip.length > 0 && tahun === "ALL"
-                    ? `${JUMLAH.format(jumlahLaporanTerbaru)} laporan di 4 tahun terbaru · ${JUMLAH.format(jumlahLaporanArsip)} laporan di arsip sebelumnya`
-                    : adaFilterAktif || tahun !== "ALL"
-                      ? `${JUMLAH.format(dokumenTerfilter.length)} laporan cocok dengan filter`
-                      : `${JUMLAH.format(dokumenTerfilter.length)} dari ${JUMLAH.format(semuaDokumen.length)} laporan`}
-              </p>
-            </div>
-            <span className={s.libraryMark} aria-hidden="true">GR / PDF</span>
-          </div>
-
-          <div className={s.toolbar}>
-            <label className={s.searchField}>
-              <Search size={16} aria-hidden="true" />
-              <span className={s.srOnly}>Search reports</span>
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search by title or filename"
-                type="search"
+        ) : (
+          <>
+            <section className={s.metrics} aria-label="Report overview">
+              <Metric
+                label="All documents"
+                value={JUMLAH.format(semuaDokumen.length)}
               />
-            </label>
+              <Metric
+                label="Published"
+                value={JUMLAH.format(jumlahTerbit)}
+                tone="green"
+              />
+              <Metric
+                label="Drafts"
+                value={JUMLAH.format(jumlahDraf)}
+                tone="amber"
+              />
+              <Metric
+                label="Total downloads"
+                value={JUMLAH.format(totalUnduhan)}
+                tone="blue"
+              />
+            </section>
 
-            <label className={s.filterField}>
-              <span className={s.srOnly}>Filter by category</span>
-              <SelectControl
-                value={kategori}
-                onChange={(event) =>
-                  setKategori(event.target.value)
-                }
-              >
-                <option value="ALL">All categories</option>
-                {categories?.map((category) => (
-                  <option key={category.id} value={category.id}>{category.name}</option>
-                ))}
-              </SelectControl>
-            </label>
-
-            <label className={s.filterField}>
-              <span className={s.srOnly}>Filter by year</span>
-              <SelectControl
-                value={tahun}
-                onChange={(event) => {
-                  setTahun(event.target.value);
-                  if (event.target.value === "ALL") setArsipDibuka(false);
-                }}
-              >
-                <option value="ALL">All years</option>
-                {tahunTersedia.map((nilai) => (
-                  <option key={nilai} value={nilai}>{nilai}</option>
-                ))}
-              </SelectControl>
-            </label>
-
-            <div className={s.statusFilters} role="group" aria-label="Filter by status">
-              {([
-                ["ALL", "All"],
-                ["PUBLISHED", "Published"],
-                ["DRAFT", "Drafts"],
-              ] as const).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setStatus(value)}
-                  aria-pressed={status === value}
-                  className={status === value ? s.statusFilterActive : s.statusFilter}
-                >
-                  {label}
-                  {value === "ALL" && <span>{semuaDokumen.length}</span>}
-                  {value === "PUBLISHED" && <span>{jumlahTerbit}</span>}
-                  {value === "DRAFT" && <span>{jumlahDraf}</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={s.listBody}>
-            {isLoading && (
-              <div className={s.stateMessage} role="status" aria-live="polite">
-                <span className={s.loadingMark} aria-hidden="true" />
-                <p>Loading report archive...</p>
-              </div>
-            )}
-
-            {isError && (
-              <div className={s.stateMessage} role="alert">
-                <p>{getApiErrorMessage(error)}</p>
-                <button type="button" onClick={() => void refetch()} className={s.inlineAction}>
-                  <RotateCcw size={14} aria-hidden="true" />
-                  Retry
-                </button>
-              </div>
-            )}
-
-            {!isLoading && !isError && semuaDokumen.length === 0 && (
-              <div className={s.emptyState}>
-                <span className={s.emptyIcon}><FileArchive size={22} aria-hidden="true" /></span>
-                <h3>No reports yet</h3>
-                <p>Unggah dokumen PDF pertama agar bisa dikelola dan ditampilkan di website.</p>
-                <button type="button" onClick={() => setBukaForm(true)} className={s.emptyAction}>
-                  <Upload size={15} aria-hidden="true" />
-                  Upload report
-                </button>
-              </div>
-            )}
-
-            {!isLoading && !isError && semuaDokumen.length > 0 && dokumenTerfilter.length === 0 && (
-              <div className={s.emptyState}>
-                <span className={s.emptyIcon}><Search size={21} aria-hidden="true" /></span>
-                <h3>No matching reports</h3>
-                <p>Coba ubah kata kunci atau filter yang dipilih.</p>
-                <button type="button" onClick={resetFilter} className={s.inlineAction}>
-                  <FilterX size={15} aria-hidden="true" />
-                  Clear all filters
-                </button>
-              </div>
-            )}
-
-            {!isLoading && !isError && tahunUtamaTerfilter.map(renderKelompokTahun)}
-
-            {!isLoading && !isError && tahunArsipTerfilter.length > 0 && (
-              <details
-                className={s.archiveGroup}
-                open={arsipDibuka}
-                onToggle={(event) => setArsipDibuka(event.currentTarget.open)}
-              >
-                <summary className={s.archiveSummary}>
-                  <span className={s.archiveSummaryText}>
-                    <strong>Older archive</strong>
-                    <span>
-                      {JUMLAH.format(jumlahLaporanArsip)} laporan · {tahunArsip.length} tahun
-                    </span>
-                  </span>
-                  <ChevronDown size={17} aria-hidden="true" className={s.archiveChevron} />
-                </summary>
-                <div className={s.archiveContent}>
-                  {tahunArsipTerfilter.map(renderKelompokTahun)}
+            <section
+              className={s.library}
+              aria-labelledby="report-list-heading"
+            >
+              <div className={s.libraryHeader}>
+                <div>
+                  <p className={s.sectionEyebrow}>Company archive</p>
+                  <h2 id="report-list-heading">Reports</h2>
+                  <p className={s.libraryDescription}>
+                    {isLoading
+                      ? "Memuat daftar dokumen..."
+                      : tahunArsip.length > 0 && tahun === "ALL"
+                        ? `${JUMLAH.format(jumlahLaporanTerbaru)} laporan di 4 tahun terbaru · ${JUMLAH.format(jumlahLaporanArsip)} laporan di arsip sebelumnya`
+                        : adaFilterAktif || tahun !== "ALL"
+                          ? `${JUMLAH.format(dokumenTerfilter.length)} laporan cocok dengan filter`
+                          : `${JUMLAH.format(dokumenTerfilter.length)} dari ${JUMLAH.format(semuaDokumen.length)} laporan`}
+                  </p>
                 </div>
-              </details>
-            )}
-          </div>
-        </section>
-        </>}
+                <span className={s.libraryMark} aria-hidden="true">
+                  GR / PDF
+                </span>
+              </div>
+
+              <div className={s.toolbar}>
+                <label className={s.searchField}>
+                  <Search size={16} aria-hidden="true" />
+                  <span className={s.srOnly}>Search reports</span>
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search by title or filename"
+                    type="search"
+                  />
+                </label>
+
+                <label className={s.filterField}>
+                  <span className={s.srOnly}>Filter by category</span>
+                  <SelectControl
+                    value={kategori}
+                    onChange={(event) => setKategori(event.target.value)}
+                  >
+                    <option value="ALL">All categories</option>
+                    {categories?.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </SelectControl>
+                </label>
+
+                <label className={s.filterField}>
+                  <span className={s.srOnly}>Filter by year</span>
+                  <SelectControl
+                    value={tahun}
+                    onChange={(event) => {
+                      setTahun(event.target.value);
+                      if (event.target.value === "ALL") setArsipDibuka(false);
+                    }}
+                  >
+                    <option value="ALL">All years</option>
+                    {tahunTersedia.map((nilai) => (
+                      <option key={nilai} value={nilai}>
+                        {nilai}
+                      </option>
+                    ))}
+                  </SelectControl>
+                </label>
+
+                <div
+                  className={s.statusFilters}
+                  role="group"
+                  aria-label="Filter by status"
+                >
+                  {(
+                    [
+                      ["ALL", "All"],
+                      ["PUBLISHED", "Published"],
+                      ["DRAFT", "Drafts"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setStatus(value)}
+                      aria-pressed={status === value}
+                      className={
+                        status === value ? s.statusFilterActive : s.statusFilter
+                      }
+                    >
+                      {label}
+                      {value === "ALL" && <span>{semuaDokumen.length}</span>}
+                      {value === "PUBLISHED" && <span>{jumlahTerbit}</span>}
+                      {value === "DRAFT" && <span>{jumlahDraf}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className={s.listBody}>
+                {isLoading && (
+                  <div
+                    className={s.stateMessage}
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <span className={s.loadingMark} aria-hidden="true" />
+                    <p>Loading report archive...</p>
+                  </div>
+                )}
+
+                {isError && (
+                  <div className={s.stateMessage} role="alert">
+                    <p>{getApiErrorMessage(error)}</p>
+                    <button
+                      type="button"
+                      onClick={() => void refetch()}
+                      className={s.inlineAction}
+                    >
+                      <RotateCcw size={14} aria-hidden="true" />
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                {!isLoading && !isError && semuaDokumen.length === 0 && (
+                  <div className={s.emptyState}>
+                    <span className={s.emptyIcon}>
+                      <FileArchive size={22} aria-hidden="true" />
+                    </span>
+                    <h3>No reports yet</h3>
+                    <p>
+                      Unggah dokumen PDF pertama agar bisa dikelola dan
+                      ditampilkan di website.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setBukaForm(true)}
+                      className={s.emptyAction}
+                    >
+                      <Upload size={15} aria-hidden="true" />
+                      Upload report
+                    </button>
+                  </div>
+                )}
+
+                {!isLoading &&
+                  !isError &&
+                  semuaDokumen.length > 0 &&
+                  dokumenTerfilter.length === 0 && (
+                    <div className={s.emptyState}>
+                      <span className={s.emptyIcon}>
+                        <Search size={21} aria-hidden="true" />
+                      </span>
+                      <h3>No matching reports</h3>
+                      <p>Coba ubah kata kunci atau filter yang dipilih.</p>
+                      <button
+                        type="button"
+                        onClick={resetFilter}
+                        className={s.inlineAction}
+                      >
+                        <FilterX size={15} aria-hidden="true" />
+                        Clear all filters
+                      </button>
+                    </div>
+                  )}
+
+                {!isLoading &&
+                  !isError &&
+                  tahunUtamaTerfilter.map(renderKelompokTahun)}
+
+                {!isLoading && !isError && tahunArsipTerfilter.length > 0 && (
+                  <details
+                    className={s.archiveGroup}
+                    open={arsipDibuka}
+                    onToggle={(event) =>
+                      setArsipDibuka(event.currentTarget.open)
+                    }
+                  >
+                    <summary className={s.archiveSummary}>
+                      <span className={s.archiveSummaryText}>
+                        <strong>Older archive</strong>
+                        <span>
+                          {JUMLAH.format(jumlahLaporanArsip)} laporan ·{" "}
+                          {tahunArsip.length} tahun
+                        </span>
+                      </span>
+                      <ChevronDown
+                        size={17}
+                        aria-hidden="true"
+                        className={s.archiveChevron}
+                      />
+                    </summary>
+                    <div className={s.archiveContent}>
+                      {tahunArsipTerfilter.map(renderKelompokTahun)}
+                    </div>
+                  </details>
+                )}
+              </div>
+            </section>
+          </>
+        )}
       </div>
 
-      {bukaForm && section === "DOCUMENTS" && <FormUnggah categories={categories ?? []} onTutup={() => setBukaForm(false)} />}
+      {bukaForm && section === "DOCUMENTS" && (
+        <FormUnggah
+          categories={categories ?? []}
+          onTutup={() => setBukaForm(false)}
+        />
+      )}
     </main>
   );
 }
@@ -386,7 +481,13 @@ function Metric({
   );
 }
 
-function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: DocumentCategory[] }) {
+function BarisDokumen({
+  doc,
+  categories,
+}: {
+  doc: DocumentItem;
+  categories: DocumentCategory[];
+}) {
   const updateDoc = useUpdateDocument(doc.id);
   const deleteDoc = useDeleteDocument();
   const confirm = useConfirm();
@@ -441,12 +542,17 @@ function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: Docu
     }
   }
 
-  const nilaiMaksimum = Math.max(...(statistik ?? []).map((item) => item.count), 1);
+  const nilaiMaksimum = Math.max(
+    ...(statistik ?? []).map((item) => item.count),
+    1,
+  );
 
   return (
     <li className={s.documentItem}>
       <div className={s.documentRow}>
-        <span className={s.documentIcon}><FileText size={19} aria-hidden="true" /></span>
+        <span className={s.documentIcon}>
+          <FileText size={19} aria-hidden="true" />
+        </span>
         <div className={s.documentInfo}>
           <h4 title={doc.title}>{doc.title}</h4>
           <div className={s.documentMeta}>
@@ -457,11 +563,15 @@ function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: Docu
           </div>
         </div>
         <div className={s.documentActions}>
-          <label className={s.srOnly} htmlFor={`status-${doc.id}`}>Status for {doc.title}</label>
+          <label className={s.srOnly} htmlFor={`status-${doc.id}`}>
+            Status for {doc.title}
+          </label>
           <SelectControl
             id={`status-${doc.id}`}
             value={doc.status}
-            onChange={(event) => ubahStatus(event.target.value as "DRAFT" | "PUBLISHED")}
+            onChange={(event) =>
+              ubahStatus(event.target.value as "DRAFT" | "PUBLISHED")
+            }
             disabled={updateDoc.isPending}
             className={`${s.statusSelect} ${doc.status === "PUBLISHED" ? s.statusSelectPublished : s.statusSelectDraft}`}
           >
@@ -470,7 +580,10 @@ function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: Docu
           </SelectControl>
           <button
             type="button"
-            onClick={() => { setCategoryId(doc.categoryId); setDialogKategori(true); }}
+            onClick={() => {
+              setCategoryId(doc.categoryId);
+              setDialogKategori(true);
+            }}
             className={s.categoryButton}
             aria-label={`Edit category for ${doc.title}`}
             title="Edit category"
@@ -508,42 +621,68 @@ function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: Docu
               <span className={s.sectionEyebrow}>Document activity</span>
               <h5>Downloads by month</h5>
             </div>
-            <span className={s.statsTotal}>{JUMLAH.format(doc.downloadCount)} total downloads</span>
+            <span className={s.statsTotal}>
+              {JUMLAH.format(doc.downloadCount)} total downloads
+            </span>
           </div>
 
-          {memuatStatistik && <p className={s.statsMessage} role="status">Loading stats...</p>}
+          {memuatStatistik && (
+            <p className={s.statsMessage} role="status">
+              Loading stats...
+            </p>
+          )}
           {statistikError && (
             <div className={s.statsMessage} role="alert">
               <span>Statistik belum dapat dimuat.</span>
-              <button type="button" onClick={() => void ulangStatistik()} className={s.inlineAction}>
+              <button
+                type="button"
+                onClick={() => void ulangStatistik()}
+                className={s.inlineAction}
+              >
                 Retry
               </button>
             </div>
           )}
           {!memuatStatistik && !statistikError && statistik?.length === 0 && (
-            <p className={s.statsMessage}>Belum ada unduhan yang tercatat per bulan.</p>
+            <p className={s.statsMessage}>
+              Belum ada unduhan yang tercatat per bulan.
+            </p>
           )}
-          {!memuatStatistik && !statistikError && statistik && statistik.length > 0 && (
-            <div className={s.chart} role="img" aria-label={`Download stats for ${doc.title}`}>
-              {statistik.map((item) => (
-                <div key={item.month} className={s.chartColumn}>
-                  <span className={s.chartValue}>{JUMLAH.format(item.count)}</span>
-                  <div className={s.chartTrack}>
-                    <span
-                      className={s.chartBar}
-                      style={{ height: `${item.count === 0 ? 3 : Math.max((item.count / nilaiMaksimum) * 100, 8)}%` }}
-                    />
+          {!memuatStatistik &&
+            !statistikError &&
+            statistik &&
+            statistik.length > 0 && (
+              <div
+                className={s.chart}
+                role="img"
+                aria-label={`Download stats for ${doc.title}`}
+              >
+                {statistik.map((item) => (
+                  <div key={item.month} className={s.chartColumn}>
+                    <span className={s.chartValue}>
+                      {JUMLAH.format(item.count)}
+                    </span>
+                    <div className={s.chartTrack}>
+                      <span
+                        className={s.chartBar}
+                        style={{
+                          height: `${item.count === 0 ? 3 : Math.max((item.count / nilaiMaksimum) * 100, 8)}%`,
+                        }}
+                      />
+                    </div>
+                    <span className={s.chartLabel}>{item.month}</span>
                   </div>
-                  <span className={s.chartLabel}>{item.month}</span>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
         </div>
       )}
 
       {dialogKategori && (
-        <div className={s.modalBackdrop} onClick={() => setDialogKategori(false)}>
+        <div
+          className={s.modalBackdrop}
+          onClick={() => setDialogKategori(false)}
+        >
           <section
             className={s.categoryDialog}
             role="dialog"
@@ -556,30 +695,53 @@ function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: Docu
                 <p className={s.sectionEyebrow}>Report settings</p>
                 <h2 id={`change-category-${doc.id}`}>Edit category</h2>
               </div>
-              <button type="button" onClick={() => setDialogKategori(false)} className={s.closeButton} aria-label="Close dialog">
+              <button
+                type="button"
+                onClick={() => setDialogKategori(false)}
+                className={s.closeButton}
+                aria-label="Close dialog"
+              >
                 <X size={18} aria-hidden="true" />
               </button>
             </header>
             <div className={s.dialogBody}>
               <p className={s.categoryDialogTitle}>{doc.title}</p>
-              <label className={s.formField} htmlFor={`change-category-select-${doc.id}`}>
+              <label
+                className={s.formField}
+                htmlFor={`change-category-select-${doc.id}`}
+              >
                 <span className={s.dialogLabel}>Report category</span>
                 <SelectControl
                   id={`change-category-select-${doc.id}`}
                   className={s.textInput}
+                  menuZIndex={10060}
                   value={categoryId}
                   onChange={(event) => setCategoryId(event.target.value)}
                 >
-                  {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
                 </SelectControl>
               </label>
             </div>
             <footer className={s.dialogFooter}>
-              <button type="button" onClick={() => setDialogKategori(false)} className={s.cancelButton}>Cancel</button>
+              <button
+                type="button"
+                onClick={() => setDialogKategori(false)}
+                className={s.cancelButton}
+              >
+                Cancel
+              </button>
               <button
                 type="button"
                 onClick={() => void simpanKategori()}
-                disabled={updateDoc.isPending || categoryId === doc.categoryId || categories.length === 0}
+                disabled={
+                  updateDoc.isPending ||
+                  categoryId === doc.categoryId ||
+                  categories.length === 0
+                }
                 className={s.publishButton}
               >
                 {updateDoc.isPending ? "Saving..." : "Save category"}
@@ -592,7 +754,13 @@ function BarisDokumen({ doc, categories }: { doc: DocumentItem; categories: Docu
   );
 }
 
-function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: DocumentCategory[] }) {
+function FormUnggah({
+  onTutup,
+  categories,
+}: {
+  onTutup: () => void;
+  categories: DocumentCategory[];
+}) {
   const createDoc = useCreateDocument();
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -607,7 +775,11 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
     }
     if (categories.some((category) => category.id === categoryId)) return;
     setCategoryId(
-      (categories.find((category) => category.id === "20000000-0000-4000-8000-000000000001") ?? categories[0]).id,
+      (
+        categories.find(
+          (category) => category.id === "20000000-0000-4000-8000-000000000001",
+        ) ?? categories[0]
+      ).id,
     );
   }, [categories, categoryId]);
 
@@ -658,7 +830,12 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
             <p className={s.sectionEyebrow}>Company archive</p>
             <h2 id="upload-report-heading">Upload report</h2>
           </div>
-          <button type="button" onClick={onTutup} className={s.closeButton} aria-label="Close dialog">
+          <button
+            type="button"
+            onClick={onTutup}
+            className={s.closeButton}
+            aria-label="Close dialog"
+          >
             <X size={18} aria-hidden="true" />
           </button>
         </header>
@@ -677,7 +854,9 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
 
             {file ? (
               <div className={s.selectedFile}>
-                <span className={s.selectedFileIcon}><FileText size={18} aria-hidden="true" /></span>
+                <span className={s.selectedFileIcon}>
+                  <FileText size={18} aria-hidden="true" />
+                </span>
                 <div className={s.selectedFileCopy}>
                   <strong title={file.name}>{file.name}</strong>
                   <span>PDF · {formatUkuran(file.size)}</span>
@@ -700,7 +879,9 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
                 onClick={() => fileInput.current?.click()}
                 className={s.uploadZone}
               >
-                <span className={s.uploadZoneIcon}><Upload size={18} aria-hidden="true" /></span>
+                <span className={s.uploadZoneIcon}>
+                  <Upload size={18} aria-hidden="true" />
+                </span>
                 <strong>Choose report file</strong>
                 <span>Format PDF · Maksimal 25 MB</span>
               </button>
@@ -730,7 +911,9 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
                 disabled={categories.length === 0}
               >
                 {categories.map((category) => (
-                  <option key={category.id} value={category.id}>{category.name}</option>
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
                 ))}
               </SelectControl>
             </label>
@@ -743,7 +926,9 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
                 className={s.textInput}
               >
                 {tahunPilihan.map((value) => (
-                  <option key={value} value={value}>{value}</option>
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
                 ))}
               </SelectControl>
             </label>
@@ -757,7 +942,9 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
           <button
             type="button"
             onClick={() => void simpan("DRAFT")}
-            disabled={createDoc.isPending || !file || !title.trim() || !categoryId}
+            disabled={
+              createDoc.isPending || !file || !title.trim() || !categoryId
+            }
             className={s.saveDraftButton}
           >
             Save draft
@@ -765,7 +952,9 @@ function FormUnggah({ onTutup, categories }: { onTutup: () => void; categories: 
           <button
             type="button"
             onClick={() => void simpan("PUBLISHED")}
-            disabled={createDoc.isPending || !file || !title.trim() || !categoryId}
+            disabled={
+              createDoc.isPending || !file || !title.trim() || !categoryId
+            }
             className={s.publishButton}
           >
             {createDoc.isPending ? "Uploading..." : "Publish"}
