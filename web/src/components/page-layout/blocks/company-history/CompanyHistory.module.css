@@ -122,27 +122,13 @@
 
 .shape {
   position: relative;
-  width: min(100%, 20rem);
+  width: min(100%, 34rem);
   margin: 0;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
+  border-radius: 20px;
   background: var(--c);
   transform: translateY(var(--sy, 0));
-}
-.arch {
-  border-radius: 999px 999px 28px 28px;
-}
-.circle {
-  border-radius: 50%;
-  aspect-ratio: 1;
-}
-.round {
-  border-radius: 36px;
-  aspect-ratio: 1;
-}
-.pill {
-  border-radius: 999px;
-  aspect-ratio: 3 / 4;
 }
 .img {
   display: block;
@@ -195,7 +181,7 @@
     justify-items: center;
   }
   .item .shape {
-    width: min(100%, 24rem);
+    width: 100%;
     justify-self: end;
   }
   .item .text {

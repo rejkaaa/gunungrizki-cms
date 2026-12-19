@@ -905,6 +905,7 @@ function FormUnggah({
               <span className={s.dialogLabel}>Category</span>
               <SelectControl
                 id="report-category"
+                menuZIndex={10060}
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
                 className={s.textInput}
@@ -921,6 +922,7 @@ function FormUnggah({
               <span className={s.dialogLabel}>Report year</span>
               <SelectControl
                 id="report-year"
+                menuZIndex={10060}
                 value={year}
                 onChange={(event) => setYear(Number(event.target.value))}
                 className={s.textInput}

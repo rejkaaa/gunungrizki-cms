@@ -42,7 +42,10 @@ export function StaticMenuLinkDialog({
 }: Props) {
   const saveLink = useSaveStaticMenuLink();
   const availableLinks = useMemo(
-    () => catalog.filter((item) => item.key === link?.key || !assignedKeys.has(item.key)),
+    () =>
+      catalog.filter(
+        (item) => item.key === link?.key || !assignedKeys.has(item.key),
+      ),
     [assignedKeys, catalog, link?.key],
   );
   const initialDestination = initialGroupId
@@ -51,12 +54,14 @@ export function StaticMenuLinkDialog({
       ? `position:${initialHeaderPosition}`
       : "products";
   const [destination, setDestination] = useState(initialDestination);
-  const [selectedKey, setSelectedKey] = useState<StaticMenuLinkKey>(link?.key ?? availableLinks[0]?.key ?? "ARTIKEL");
-  const key = link?.key ?? (
-    availableLinks.some((item) => item.key === selectedKey)
-      ? selectedKey
-      : availableLinks[0]?.key ?? selectedKey
+  const [selectedKey, setSelectedKey] = useState<StaticMenuLinkKey>(
+    link?.key ?? availableLinks[0]?.key ?? "ARTIKEL",
   );
+  const key =
+    link?.key ??
+    (availableLinks.some((item) => item.key === selectedKey)
+      ? selectedKey
+      : (availableLinks[0]?.key ?? selectedKey));
   const selectedLink = catalog.find((item) => item.key === key);
   const [label, setLabel] = useState(link?.customLabel ?? "");
   const [order, setOrder] = useState(link?.order ?? initialOrder);
@@ -75,26 +80,30 @@ export function StaticMenuLinkDialog({
     }
     if (destinationValue === "products") {
       const orders = catalog
-        .filter((item) =>
-          item.originalLocation === "PRODUCTS" &&
-          !item.groupId &&
-          item.key !== link?.key &&
-          item.key !== selectedKeyValue,
+        .filter(
+          (item) =>
+            item.originalLocation === "PRODUCTS" &&
+            !item.groupId &&
+            item.key !== link?.key &&
+            item.key !== selectedKeyValue,
         )
         .map((item) => item.order);
       return Math.max(0, ...orders) + 1;
     }
 
-    const headerPosition = destinationValue.slice("position:".length) as HeaderMenuPosition;
+    const headerPosition = destinationValue.slice(
+      "position:".length,
+    ) as HeaderMenuPosition;
     const groupOrders = groups
       .filter((group) => group.headerPosition === headerPosition)
       .map((group) => group.order);
     const linkOrders = catalog
-      .filter((item) =>
-        !item.groupId &&
-        item.headerPosition === headerPosition &&
-        item.key !== link?.key &&
-        item.key !== selectedKeyValue,
+      .filter(
+        (item) =>
+          !item.groupId &&
+          item.headerPosition === headerPosition &&
+          item.key !== link?.key &&
+          item.key !== selectedKeyValue,
       )
       .map((item) => item.order);
     return Math.max(0, ...groupOrders, ...linkOrders) + 1;
@@ -115,11 +124,19 @@ export function StaticMenuLinkDialog({
       ? destination.slice("group:".length)
       : null;
     const headerPosition = destination.startsWith("position:")
-      ? destination.slice("position:".length) as HeaderMenuPosition
+      ? (destination.slice("position:".length) as HeaderMenuPosition)
       : null;
     try {
-      await saveLink.mutateAsync({ groupId, headerPosition, key, label, order });
-      toast.success(link ? "Link navigasi diperbarui" : "Link statis ditambahkan");
+      await saveLink.mutateAsync({
+        groupId,
+        headerPosition,
+        key,
+        label,
+        order,
+      });
+      toast.success(
+        link ? "Link navigasi diperbarui" : "Link statis ditambahkan",
+      );
       onClose();
     } catch (error) {
       toast.error(getApiErrorMessage(error));
@@ -141,7 +158,9 @@ export function StaticMenuLinkDialog({
         className="page-builder-dialog max-w-xl"
       >
         <header className="page-builder-dialog-header">
-          <h2 id="static-link-dialog-title">{link ? "Edit static link" : "Add static link"}</h2>
+          <h2 id="static-link-dialog-title">
+            {link ? "Edit static link" : "Add static link"}
+          </h2>
           <button type="button" aria-label="Close" onClick={onClose}>
             <X size={18} />
           </button>
@@ -161,7 +180,9 @@ export function StaticMenuLinkDialog({
                 }}
               >
                 {availableLinks.map((item) => (
-                  <option key={item.key} value={item.key}>{item.defaultLabel} · {item.href}</option>
+                  <option key={item.key} value={item.key}>
+                    {item.defaultLabel} · {item.href}
+                  </option>
                 ))}
               </SelectControl>
               {selectedLink && <small>Fixed URL: {selectedLink.href}</small>}
@@ -188,19 +209,27 @@ export function StaticMenuLinkDialog({
                 {selectedLink?.originalLocation !== "PRODUCTS" && (
                   <optgroup label="Navbar position">
                     {HEADER_POSITIONS.map((position) => (
-                      <option key={position.value} value={`position:${position.value}`}>
+                      <option
+                        key={position.value}
+                        value={`position:${position.value}`}
+                      >
                         {position.label}
                       </option>
                     ))}
                   </optgroup>
                 )}
                 <optgroup label="Menu group">
-                {groups.map((group) => (
-                  <option key={group.id} value={`group:${group.id}`}>{group.title}</option>
-                ))}
+                  {groups.map((group) => (
+                    <option key={group.id} value={`group:${group.id}`}>
+                      {group.title}
+                    </option>
+                  ))}
                 </optgroup>
               </SelectControl>
-              <small>Link dapat ditampilkan di posisi navbar atau dimasukkan ke grup menu.</small>
+              <small>
+                Link dapat ditampilkan di posisi navbar atau dimasukkan ke grup
+                menu.
+              </small>
             </label>
             <label>
               Header label
@@ -220,15 +249,27 @@ export function StaticMenuLinkDialog({
                 value={order}
                 onChange={(event) => setOrder(Number(event.target.value))}
               />
-              <small>Angka kecil tampil lebih dahulu. Gunakan nomor berbeda dari item lain di posisi yang sama.</small>
+              <small>
+                Angka kecil tampil lebih dahulu. Gunakan nomor berbeda dari item
+                lain di posisi yang sama.
+              </small>
             </label>
           </div>
           <footer className="page-builder-dialog-footer flex justify-end gap-2">
-            <button type="button" className="page-form-settings-button" onClick={onClose}>Cancel</button>
+            <button
+              type="button"
+              className="page-form-settings-button"
+              onClick={onClose}
+            >
+              Cancel
+            </button>
             <button
               type="submit"
               className="page-form-publish"
-              disabled={saveLink.isPending || !availableLinks.some((item) => item.key === key)}
+              disabled={
+                saveLink.isPending ||
+                !availableLinks.some((item) => item.key === key)
+              }
             >
               {saveLink.isPending ? "Saving..." : "Save link"}
             </button>

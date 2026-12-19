@@ -78,6 +78,25 @@ export function PagePdfInspector({
         />
       </label>
 
+      <fieldset className="page-builder-pdf-orient">
+        <legend>Orientasi tampilan</legend>
+        {(["portrait", "landscape"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={
+              (stringProp(block.props, "orientation") === "landscape"
+                ? "landscape"
+                : "portrait") === value
+            }
+            onClick={() => onPropsChange({ orientation: value })}
+          >
+            <span className={`page-builder-pdf-orient-icon is-${value}`} aria-hidden="true" />
+            {value === "portrait" ? "Portrait · A4" : "Landscape · A4"}
+          </button>
+        ))}
+      </fieldset>
+
       <label>
         Pilih PDF
         <SelectControl

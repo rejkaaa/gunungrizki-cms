@@ -161,6 +161,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       title: "Dokumen kebijakan",
       assetId: "",
       filename: "",
+      orientation: "portrait",
     },
   },
   {

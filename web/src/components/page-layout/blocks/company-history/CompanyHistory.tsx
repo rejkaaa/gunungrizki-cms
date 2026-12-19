@@ -22,7 +22,6 @@ type Entry = {
 };
 
 const PALETTE = ["#0b1b33", "#12301f", "#34190f", "#0c2431", "#2a1a33"] as const;
-const SHAPES = ["arch", "circle", "round", "pill"] as const;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -120,7 +119,7 @@ export function CompanyHistory({
                     {entry.year}
                   </span>
                 )}
-                <figure className={`${styles.shape} ${styles[SHAPES[i % SHAPES.length]]}`}>
+                <figure className={styles.shape}>
                   {src ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img className={styles.img} src={src} alt={alt} loading="lazy" decoding="async" />

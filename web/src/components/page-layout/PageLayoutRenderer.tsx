@@ -545,8 +545,10 @@ function BlockContent({
     const previewUrl = pdfAssetUrl(assetId, "preview");
     const downloadUrl = pdfAssetUrl(assetId, "download");
 
+    const landscape = stringProp(props, "orientation", "portrait") === "landscape";
+
     return (
-      <div className={styles.pdfViewer}>
+      <div className={`${styles.pdfViewer} ${landscape ? styles.pdfLandscape : ""}`}>
         <div className={styles.pdfToolbar}>
           <div className={styles.pdfHeading}>
             <FileText size={21} aria-hidden="true" />

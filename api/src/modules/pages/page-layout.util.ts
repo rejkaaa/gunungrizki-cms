@@ -769,6 +769,8 @@ function sanitizeBlock(
         title: boundedString(inputProps.title, 'Judul PDF', 180),
         assetId,
         filename: boundedString(inputProps.filename, 'Nama berkas PDF', 255),
+        orientation:
+          inputProps.orientation === 'landscape' ? 'landscape' : 'portrait',
       };
       break;
     }

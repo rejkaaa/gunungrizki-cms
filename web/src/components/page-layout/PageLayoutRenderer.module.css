@@ -169,7 +169,10 @@
 }
 
 .text {
-  max-width: 68ch;
+  max-width: none;
+  /* sama dengan editor page builder: spasi ganda dipertahankan dan kata panjang ikut terpotong */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--page-ink, #45545b);
   font-size: 1rem;
   line-height: 1.55;
@@ -195,6 +198,15 @@
 
 .pageLayout .text :global(p + p) {
   margin-top: 0.25em;
+}
+
+/* paragraf kosong (Enter dua kali di editor) tetap memakan satu baris, seperti di page builder */
+.pageLayout .text :global(p:empty)::before,
+.pageLayout .text :global(h1:empty)::before,
+.pageLayout .text :global(h2:empty)::before,
+.pageLayout .text :global(h3:empty)::before,
+.pageLayout .text :global(h4:empty)::before {
+  content: "\200b";
 }
 
 .pageLayout .text :global(h1) {
@@ -657,6 +669,14 @@
   margin-inline: auto;
   background: var(--page-surface-raised, #eceef3);
   color: var(--page-ink, #0c142d);
+}
+
+.pdfLandscape {
+  max-width: 64rem;
+}
+
+.pdfLandscape .pdfFrame {
+  aspect-ratio: 297 / 240;
 }
 
 .pdfToolbar {

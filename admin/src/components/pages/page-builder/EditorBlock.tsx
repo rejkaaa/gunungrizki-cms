@@ -566,7 +566,10 @@ export function EditorBlock({
           </button>
         )}
         {component === "pdf-viewer" && (
-          <div className="page-builder-pdf-preview">
+          <div
+            className="page-builder-pdf-preview"
+            data-orientation={stringProp(props, "orientation", "portrait") === "landscape" ? "landscape" : "portrait"}
+          >
             <div className="page-builder-pdf-preview-heading">
               <FileText size={23} aria-hidden="true" />
               <div>
