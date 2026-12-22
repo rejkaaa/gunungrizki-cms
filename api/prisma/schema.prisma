@@ -153,6 +153,7 @@ model Media {
 
   featuredFor Post[]      @relation("PostFeaturedImage")
   ogForPosts  Post[]      @relation("PostOgImage")
+  documentCovers Document[] @relation("DocumentCoverImage")
   inGalleries PostMedia[]
   featuredForPostDrafts PostWorkingDraft[] @relation("PostDraftFeaturedImage")
   ogForPostDrafts PostWorkingDraft[] @relation("PostDraftOgImage")
@@ -469,6 +470,8 @@ model Document {
   title      String
   categoryId String
   category   DocumentCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  coverImageId String?
+  coverImage Media? @relation("DocumentCoverImage", fields: [coverImageId], references: [id], onDelete: SetNull)
   year       Int
 
   filename   String // nama asli: "Laporan Tahunan 2025.pdf"
@@ -489,6 +492,7 @@ model Document {
   downloads    DocumentDownload[]
 
   @@index([categoryId])
+  @@index([coverImageId])
   @@index([status, categoryId, year, deletedAt])
   @@map("documents")
 }
@@ -537,13 +541,14 @@ model PageAsset {
 }
 
 model Slider {
-  id       String  @id @default(uuid())
-  title    String?
-  subtitle String?
-  linkUrl  String?
-  linkText String?
-  order    Int     @default(0)
-  isActive Boolean @default(true)
+  id          String  @id @default(uuid())
+  title       String?
+  subtitle    String?
+  description String?
+  linkUrl     String?
+  linkText    String?
+  order       Int     @default(0)
+  isActive    Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -42,7 +42,7 @@ export default function ShelfSection({ id, year, count, children }: Props) {
           </span>
         ) : null}
       </div>
-      <ul ref={rowRef} className={s.row} tabIndex={0} aria-label={`Dokumen ${year}`}>
+      <ul ref={rowRef} className={s.row} tabIndex={0} aria-label={`Dokumen ${year}`} data-lenis-prevent>
         {children}
       </ul>
     </section>

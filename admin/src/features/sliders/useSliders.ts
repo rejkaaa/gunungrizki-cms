@@ -6,6 +6,7 @@ export type Slider = {
   id: string;
   title: string | null;
   subtitle: string | null;
+  description: string | null;
   linkUrl: string | null;
   linkText: string | null;
   order: number;
@@ -23,6 +24,7 @@ export type SliderPayload = {
   mobileImageId?: string | null;
   title?: string | null;
   subtitle?: string | null;
+  description?: string | null;
   linkUrl?: string | null;
   linkText?: string | null;
   order?: number;

@@ -9,8 +9,12 @@ export type HeroSlide = {
   text?: string;
   /** URL gambar dari CMS. Bila kosong, dipakai ilustrasi kontur. */
   image?: string;
+  /** Rasio gambar sumber desktop (lebar / tinggi). */
+  imageRatio?: number;
   /** URL gambar mobile dari CMS. Bila kosong, dipakai fallback gambar desktop. */
   mobileImage?: string;
+  /** Rasio gambar sumber mobile (lebar / tinggi). */
+  mobileImageRatio?: number;
   palette: Palette;
   phase: number;
 };
@@ -58,6 +62,10 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
 
 const PHASES = [0.9, 2.6, 4.3];
 
+function mediaRatio(media: { width: number | null; height: number | null } | null | undefined) {
+  return media?.width && media.height ? media.width / media.height : undefined;
+}
+
 /** Dipakai hanya bila CMS tidak mengembalikan banner aktif. */
 const FALLBACK_SLIDES: HeroSlide[] = [
   { id: "f-1", name: "Tabungan", tagline: "Menabung dengan tenang.", text: "Setor dan tarik langsung di kantor, tercatat rapi di buku tabungan.", palette: PALETTES[0], phase: PHASES[0] },
@@ -67,15 +75,21 @@ const FALLBACK_SLIDES: HeroSlide[] = [
 
 /** Banner CMS memakai objek Media; tautan banner sengaja tidak dipakai. */
 export function toHeroSlides(items: readonly SliderItem[] | null | undefined): HeroSlide[] {
-  const list = (items ?? []).filter((slide) => slide.title?.trim());
+  const list = items ?? [];
   if (list.length === 0) return FALLBACK_SLIDES;
-  return list.map((s, k) => ({
-    id: s.id,
-    name: s.title!.trim(),
-    tagline: s.subtitle?.trim() ?? "",
-    image: mediaUrl(s.image, "large"),
-    mobileImage: s.mobileImage ? mediaUrl(s.mobileImage, "large") : undefined,
-    palette: PALETTES[k % PALETTES.length],
-    phase: PHASES[k % PHASES.length] + k,
-  }));
+  return list.map((s, k) => {
+    const name = s.title?.trim() ?? "";
+    return {
+      id: s.id,
+      name,
+      tagline: name ? s.subtitle?.trim() ?? "" : "",
+      text: name ? s.description?.trim() || undefined : undefined,
+      image: mediaUrl(s.image),
+      imageRatio: mediaRatio(s.image),
+      mobileImage: s.mobileImage ? mediaUrl(s.mobileImage) : undefined,
+      mobileImageRatio: mediaRatio(s.mobileImage),
+      palette: PALETTES[k % PALETTES.length],
+      phase: PHASES[k % PHASES.length] + k,
+    };
+  });
 }

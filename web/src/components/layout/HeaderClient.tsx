@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import type { NavItem, NavLink } from "./nav";
+import { lockSmoothScroll } from "@/lib/smooth-scroll";
 import styles from "./HeaderClient.module.css";
 
 type Props = {
@@ -21,7 +22,7 @@ type Props = {
 };
 
 /** Mulai 861px memakai navigasi desktop; sampai 860px memakai panel seluler. */
-const DESKTOP_MQ = "(min-width: 861px)";
+const DESKTOP_MQ = "(min-width: 1041px)";
 /** Jeda sebelum dropdown tertutup saat pointer keluar. */
 const CLOSE_DELAY = 140;
 /** Header berubah solid ketika scrollY melewati tinggi viewport dikurangi nilai ini. */
@@ -136,6 +137,26 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const navRef = useRef<HTMLElement>(null);
+  const indRef = useRef<HTMLSpanElement>(null);
+
+  /* Penanda hover geser: satu "pil" yang berpindah mengikuti tautan yang disorot. */
+  const moveIndicator = useCallback((target: EventTarget | null) => {
+    const nav = navRef.current;
+    const ind = indRef.current;
+    if (!nav || !ind || !(target instanceof Element)) return;
+    const item = target.closest("li[data-nav-item]");
+    const link = item?.firstElementChild;
+    if (!(link instanceof HTMLElement) || link.dataset.navPlain !== undefined) return;
+    const navBox = nav.getBoundingClientRect();
+    const box = link.getBoundingClientRect();
+    ind.style.setProperty("--x", `${box.left - navBox.left}px`);
+    ind.style.setProperty("--w", `${box.width}px`);
+    nav.dataset.hover = "true";
+  }, []);
+  const hideIndicator = useCallback(() => {
+    if (navRef.current) delete navRef.current.dataset.hover;
+  }, []);
 
   const solid = !isHome || scrolled || mobileOpen;
 
@@ -220,6 +241,7 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
     if (!mobileOpen) return;
     const root = document.documentElement;
     const prev = root.style.overflow;
+    const unlockScroll = lockSmoothScroll();
     root.style.overflow = "hidden";
     const mq = window.matchMedia(DESKTOP_MQ);
     const onChange = (e: MediaQueryListEvent) => {
@@ -228,6 +250,7 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
     mq.addEventListener("change", onChange);
     return () => {
       root.style.overflow = prev;
+      unlockScroll();
       mq.removeEventListener("change", onChange);
     };
   }, [mobileOpen]);
@@ -260,7 +283,7 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
       className={cx(styles.header, solid && styles.solid, mobileOpen && styles.mobileOpen)}
     >
       <div className={styles.bar}>
-        {/* Logo: dua kotak ukuran sama (168 × 28) agar navbar tidak bergeser. */}
+        {/* Logo: dua kotak ukuran sama (210 × 35) agar navbar tidak bergeser. */}
         <div className={styles.brand}>
           <span
             className={cx(styles.logo, styles.logoWhite)}
@@ -277,8 +300,21 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
         </div>
 
         {/* ---------- Desktop ---------- */}
-        <nav className={styles.desktopNav} aria-label="Navigasi utama">
-          <ul className={styles.list}>
+        <nav
+          ref={navRef}
+          className={styles.desktopNav}
+          aria-label="Navigasi utama"
+          onPointerLeave={hideIndicator}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hideIndicator();
+          }}
+        >
+          <span ref={indRef} className={styles.ind} aria-hidden="true" />
+          <ul
+            className={styles.list}
+            onPointerOver={(e) => moveIndicator(e.target)}
+            onFocus={(e) => moveIndicator(e.target)}
+          >
             {items.map((item, i) => {
               const links = linksOf(item);
               const active = isItemActive(pathname, item);
@@ -289,6 +325,7 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
                 return (
                   <li
                     key={`${item.label}-${i}`}
+                    data-nav-item=""
                     className={cx(styles.item, open && styles.itemOpen)}
                     onPointerEnter={(e) => {
                       if (e.pointerType !== "mouse") return;
@@ -340,7 +377,7 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
               }
 
               return (
-                <li key={`${item.label}-${i}`} className={styles.item}>
+                <li key={`${item.label}-${i}`} data-nav-item="" className={styles.item}>
                   {item.href ? (
                     <NavAnchor
                       link={{ label: item.label, href: item.href, external: item.external }}
@@ -349,7 +386,9 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
                       onNavigate={closeAll}
                     />
                   ) : (
-                    <span className={cx(styles.link, styles.plain)}>{item.label}</span>
+                    <span data-nav-plain="" className={cx(styles.link, styles.plain)}>
+                      {item.label}
+                    </span>
                   )}
                 </li>
               );
@@ -377,6 +416,7 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
         id={panelId}
         ref={panelRef}
         className={cx(styles.panel, mobileOpen && styles.panelOpen)}
+        data-lenis-prevent
         aria-hidden={!mobileOpen}
       >
         <nav className={styles.panelNav} aria-label="Navigasi seluler">

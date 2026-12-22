@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { mediaUrl, type Media } from "@/lib/api";
+import { lockSmoothScroll } from "@/lib/smooth-scroll";
 
 export function GaleriArtikel({ foto }: { foto: Media[] }) {
   const [aktif, setAktif] = useState<number | null>(null);
@@ -55,11 +56,14 @@ export function GaleriArtikel({ foto }: { foto: Media[] }) {
     }
 
     window.addEventListener("keydown", tombol);
+    const previousOverflow = document.body.style.overflow;
+    const unlockScroll = lockSmoothScroll();
     document.body.style.overflow = "hidden";
 
     return () => {
       window.removeEventListener("keydown", tombol);
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
+      unlockScroll();
     };
   }, [aktif, foto.length]);
 
@@ -79,6 +83,7 @@ export function GaleriArtikel({ foto }: { foto: Media[] }) {
         <div
           ref={strip}
           className="galeri-strip flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-2"
+          data-lenis-prevent
         >
           {foto.map((media, i) => (
             <button
@@ -123,7 +128,8 @@ export function GaleriArtikel({ foto }: { foto: Media[] }) {
       {/* Lightbox */}
       {aktif !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/90 p-4"
+          data-lenis-prevent
           onClick={() => setAktif(null)}
         >
           <button

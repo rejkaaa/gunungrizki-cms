@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { scrollToSection } from "@/lib/smooth-scroll";
 import s from "./Laporan.module.css";
 
 export type YearItem = { id: string; label: string; count?: number };
@@ -56,7 +57,7 @@ export default function YearNav({ years }: { years: YearItem[] }) {
   }, [years]);
 
   return (
-    <nav ref={navRef} className={s.sc} aria-label="Lompat ke tahun">
+    <nav ref={navRef} className={s.sc} aria-label="Lompat ke tahun" data-lenis-prevent>
       <span
         className={`${s.scind} ${ready ? "" : s.still}`}
         style={{ width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)` }}
@@ -72,7 +73,10 @@ export default function YearNav({ years }: { years: YearItem[] }) {
             type="button"
             className={s.scb}
             aria-current={i === active}
-            onClick={() => document.getElementById(y.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            onClick={() => {
+              const target = document.getElementById(y.id);
+              if (target) scrollToSection(target);
+            }}
           >
             {y.label}
             {y.count !== undefined ? <i>{y.count}</i> : null}

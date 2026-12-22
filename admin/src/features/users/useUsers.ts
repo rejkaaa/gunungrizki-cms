@@ -28,6 +28,7 @@ export type CreateUserPayload = {
 export type UpdateUserPayload = {
   id: string;
   name?: string;
+  username?: string;
   role?: UserRole;
   isActive?: boolean;
 };

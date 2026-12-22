@@ -28,6 +28,11 @@ export class CreateSliderDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(300)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(500)
   linkUrl?: string;
 

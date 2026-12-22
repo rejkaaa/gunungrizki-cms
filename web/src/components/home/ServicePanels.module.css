@@ -11,12 +11,11 @@
 .pa path { stroke: var(--rz-ln); }
 .bgImage { z-index: 0; object-fit: cover; transition: transform 1.4s var(--rz-ease); }
 .panelTint { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, color-mix(in srgb, var(--rz-bg1) 8%, transparent) 0%, color-mix(in srgb, var(--rz-bg1) 70%, transparent) 58%, var(--rz-bg1) 100%); }
-.imageTint { background: linear-gradient(180deg, rgb(7 13 20 / 20%) 0%, rgb(7 13 20 / 44%) 48%, rgb(7 13 20 / 84%) 100%); }
 .on .pa { transform: scale(1.12) rotate(3deg); }
 .on .bgImage { transform: scale(1.045); }
 .pt { position: relative; z-index: 2; }
 .pt { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
-.pt h3 { margin: 0; font-size: clamp(1.6rem, 2.6vw, 2.25rem); font-weight: 700; font-stretch: 110%; line-height: 1; letter-spacing: -0.025em; }
+.pt h3 { margin: 0; font-size: clamp(1.6rem, 2.6vw, 2.25rem); font-weight: 700; font-stretch: 110%; line-height: 1; letter-spacing: -0.025em; text-shadow: 0 2px 12px rgb(0 0 0 / 60%); }
 .ar { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.5); color: #fff; display: grid; place-items: center; transition: background-color 0.3s, color 0.3s; }
 .pn:not(.on) .ar { display: none; }
 .on .ar { background: #fff; color: #111; border-color: #fff; }

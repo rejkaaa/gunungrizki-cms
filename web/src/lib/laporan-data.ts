@@ -8,6 +8,7 @@ export const toArsipDoc = (d: DocumentItem): ArsipDoc => ({
   id: String(d.id),
   title: d.title,
   category: d.category,
+  coverImage: d.coverImage,
   sizeLabel: formatBytes(d.size),
   url: downloadUrl(d.id),
 });

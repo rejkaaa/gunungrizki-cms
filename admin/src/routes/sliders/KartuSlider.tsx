@@ -43,15 +43,17 @@ export function KartuSlider({
   const confirm = useConfirm();
   const [title, setTitle] = useState(slider.title ?? "");
   const [subtitle, setSubtitle] = useState(slider.subtitle ?? "");
+  const [description, setDescription] = useState(slider.description ?? "");
   const [linkUrl, setLinkUrl] = useState(slider.linkUrl ?? "");
   const [linkText, setLinkText] = useState(slider.linkText ?? "");
 
   useEffect(() => {
     setTitle(slider.title ?? "");
     setSubtitle(slider.subtitle ?? "");
+    setDescription(slider.description ?? "");
     setLinkUrl(slider.linkUrl ?? "");
     setLinkText(slider.linkText ?? "");
-  }, [slider.id, slider.title, slider.subtitle, slider.linkUrl, slider.linkText]);
+  }, [slider.id, slider.title, slider.subtitle, slider.description, slider.linkUrl, slider.linkText]);
 
   async function simpan(payload: Record<string, unknown>) {
     try {
@@ -64,7 +66,7 @@ export function KartuSlider({
   }
 
   function simpanJikaBerubah(
-    field: "title" | "subtitle" | "linkUrl" | "linkText",
+    field: "title" | "subtitle" | "description" | "linkUrl" | "linkText",
     nilai: string,
   ) {
     const lama = slider[field] ?? "";
@@ -297,6 +299,19 @@ export function KartuSlider({
               onBlur={() => simpanJikaBerubah("subtitle", subtitle)}
               placeholder="Teks pendukung untuk banner"
               autoComplete="off"
+            />
+          </label>
+
+          <label className={s.field} htmlFor={`slider-description-${slider.id}`}>
+            <span>Description</span>
+            <textarea
+              id={`slider-description-${slider.id}`}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              onBlur={() => simpanJikaBerubah("description", description)}
+              placeholder="Kalimat singkat di bawah subtitle (opsional)"
+              maxLength={300}
+              rows={3}
             />
           </label>
 

@@ -21,6 +21,10 @@ export class CreateDocumentDto {
   @IsUUID()
   categoryId!: string;
 
+  @IsOptional()
+  @IsUUID()
+  coverImageId?: string | null;
+
   @Type(() => Number)
   @IsInt()
   @Min(2000, { message: 'Tahun minimal 2000' })

@@ -11,6 +11,7 @@ export type PublicDocumentSummary = {
   year: number;
   size: number;
   category: ArsipCategory;
+  coverImage: { storedName: string; alt: string | null } | null;
 };
 
 export type PublishedDocumentYear = { year: number; count: number };
@@ -40,6 +41,7 @@ export type ArsipDoc = {
   id: string;
   title: string;
   category: ArsipCategory;
+  coverImage: { storedName: string; alt: string | null } | null;
   sizeLabel: string;
   url: string;
 };

@@ -41,7 +41,6 @@ export default function ArsipCard({ post, variant, index }: { post: Post; varian
   }, [media.length, paused]);
 
   const go = (d: number) => setI((v) => (v + d + media.length) % media.length);
-  const showText = variant === "f" || variant === "w";
   const categories = categoriesOfPost(post);
 
   return (
@@ -92,7 +91,6 @@ export default function ArsipCard({ post, variant, index }: { post: Post; varian
             {post.title}
           </Link>
         </h3>
-        {showText && post.excerpt ? <p>{post.excerpt}</p> : null}
       </div>
     </article>
   );

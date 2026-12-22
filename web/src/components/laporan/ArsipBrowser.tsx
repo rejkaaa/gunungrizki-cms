@@ -359,7 +359,7 @@ export default function ArsipBrowser({
           />
         </div>
         {categories.length > 1 ? (
-          <div className={s.chips} role="group" aria-label="Kategori laporan">
+          <div className={s.chips} role="group" aria-label="Kategori laporan" data-lenis-prevent>
             <button
               type="button"
               className={s.chip}

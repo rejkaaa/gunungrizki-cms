@@ -211,6 +211,7 @@ export type DocumentItem = {
     slug: string;
     order: number;
   };
+  coverImage: Pick<Media, "storedName" | "alt"> | null;
   year: number;
   filename: string;
   size: number;
@@ -221,6 +222,7 @@ export type SliderItem = {
   id: string;
   title: string | null;
   subtitle: string | null;
+  description?: string | null;
   linkUrl: string | null;
   linkText: string | null;
   order: number;

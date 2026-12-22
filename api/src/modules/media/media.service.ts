@@ -68,7 +68,7 @@ export class MediaService {
     const full = await image
       .clone()
       .resize({ width: FULL_WIDTH, withoutEnlargement: true })
-      .webp({ quality: 85 })
+      .webp({ quality: 90 })
       .toBuffer();
 
     await fs.writeFile(path.join(this.uploadDir, `${storedName}.webp`), full);
@@ -223,6 +223,7 @@ export class MediaService {
       sebagaiGambarProduk,
       diKategoriProduk,
       diSlider,
+      sebagaiCoverLaporan,
     ] = await Promise.all([
       this.prisma.post.findMany({
         where: { featuredImageId: id },
@@ -279,6 +280,10 @@ export class MediaService {
           imageId: true,
           mobileImageId: true,
         },
+      }),
+      this.prisma.document.findMany({
+        where: { coverImageId: id },
+        select: { id: true, title: true, status: true },
       }),
     ]);
 
@@ -369,6 +374,13 @@ export class MediaService {
         id: s.id,
         judul: s.title ?? 'Banner tanpa judul',
         rute: '/slider',
+      })),
+      ...sebagaiCoverLaporan.map((document) => ({
+        jenis: 'Laporan' as const,
+        peran: 'Cover laporan',
+        id: document.id,
+        judul: document.title,
+        rute: '/laporan',
       })),
     ];
 

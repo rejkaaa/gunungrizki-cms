@@ -40,6 +40,7 @@ export function toArsipDoc(document: PublicDocumentSummary): ArsipDoc {
     id: document.id,
     title: document.title,
     category: document.category,
+    coverImage: document.coverImage,
     sizeLabel,
     url: downloadUrl(document.id),
   };

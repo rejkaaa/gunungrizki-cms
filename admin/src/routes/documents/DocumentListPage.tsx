@@ -2,12 +2,12 @@ import { SelectControl } from "@/components/ui/SelectControl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  ArrowRightLeft,
   BarChart3,
   ChevronDown,
   FileArchive,
   FileText,
   FilterX,
+  Pencil,
   RotateCcw,
   Search,
   Trash2,
@@ -30,6 +30,8 @@ import { toast } from "sonner";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import s from "./DocumentListPage.module.css";
 import { DocumentCategoryManagementPanel } from "./DocumentCategoryManagementPanel";
+import { FeaturedImagePicker } from "@/components/media/FeaturedImagePicker";
+import type { Media } from "@/features/posts/usePosts";
 
 type StatusFilter = "ALL" | "PUBLISHED" | "DRAFT";
 type Section = "DOCUMENTS" | "CATEGORIES";
@@ -492,8 +494,7 @@ function BarisDokumen({
   const deleteDoc = useDeleteDocument();
   const confirm = useConfirm();
   const [lihatStatistik, setLihatStatistik] = useState(false);
-  const [dialogKategori, setDialogKategori] = useState(false);
-  const [categoryId, setCategoryId] = useState(doc.categoryId);
+  const [dialogEdit, setDialogEdit] = useState(false);
   const {
     data: statistik,
     isLoading: memuatStatistik,
@@ -509,16 +510,6 @@ function BarisDokumen({
           ? "Dokumen diterbitkan"
           : "Dokumen dikembalikan ke draf",
       );
-    } catch (err) {
-      toast.error(getApiErrorMessage(err));
-    }
-  }
-
-  async function simpanKategori() {
-    try {
-      await updateDoc.mutateAsync({ categoryId });
-      toast.success("Kategori laporan diperbarui");
-      setDialogKategori(false);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -580,16 +571,13 @@ function BarisDokumen({
           </SelectControl>
           <button
             type="button"
-            onClick={() => {
-              setCategoryId(doc.categoryId);
-              setDialogKategori(true);
-            }}
+            onClick={() => setDialogEdit(true)}
             className={s.categoryButton}
-            aria-label={`Edit category for ${doc.title}`}
-            title="Edit category"
+            aria-label={`Edit report ${doc.title}`}
+            title="Edit report"
           >
-            <ArrowRightLeft size={15} aria-hidden="true" />
-            <span>Category</span>
+            <Pencil size={15} aria-hidden="true" />
+            <span>Edit</span>
           </button>
           <button
             type="button"
@@ -678,79 +666,271 @@ function BarisDokumen({
         </div>
       )}
 
-      {dialogKategori && (
-        <div
-          className={s.modalBackdrop}
-          onClick={() => setDialogKategori(false)}
-        >
-          <section
-            className={s.categoryDialog}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`change-category-${doc.id}`}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <header className={s.dialogHeader}>
-              <div>
-                <p className={s.sectionEyebrow}>Report settings</p>
-                <h2 id={`change-category-${doc.id}`}>Edit category</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDialogKategori(false)}
-                className={s.closeButton}
-                aria-label="Close dialog"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </header>
-            <div className={s.dialogBody}>
-              <p className={s.categoryDialogTitle}>{doc.title}</p>
-              <label
-                className={s.formField}
-                htmlFor={`change-category-select-${doc.id}`}
-              >
-                <span className={s.dialogLabel}>Report category</span>
-                <SelectControl
-                  id={`change-category-select-${doc.id}`}
-                  className={s.textInput}
-                  menuZIndex={10060}
-                  value={categoryId}
-                  onChange={(event) => setCategoryId(event.target.value)}
-                >
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </SelectControl>
-              </label>
-            </div>
-            <footer className={s.dialogFooter}>
-              <button
-                type="button"
-                onClick={() => setDialogKategori(false)}
-                className={s.cancelButton}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void simpanKategori()}
-                disabled={
-                  updateDoc.isPending ||
-                  categoryId === doc.categoryId ||
-                  categories.length === 0
-                }
-                className={s.publishButton}
-              >
-                {updateDoc.isPending ? "Saving..." : "Save category"}
-              </button>
-            </footer>
-          </section>
-        </div>
-      )}
+      {dialogEdit ? (
+        <FormEditDokumen
+          doc={doc}
+          categories={categories}
+          onTutup={() => setDialogEdit(false)}
+        />
+      ) : null}
     </li>
+  );
+}
+
+function FormEditDokumen({
+  doc,
+  categories,
+  onTutup,
+}: {
+  doc: DocumentItem;
+  categories: DocumentCategory[];
+  onTutup: () => void;
+}) {
+  const updateDoc = useUpdateDocument(doc.id);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [title, setTitle] = useState(doc.title);
+  const [filename, setFilename] = useState(doc.filename);
+  const [categoryId, setCategoryId] = useState(doc.categoryId);
+  const [year, setYear] = useState(String(doc.year));
+  const [coverImage, setCoverImage] = useState<Media | null>(doc.coverImage);
+  const [file, setFile] = useState<File | null>(null);
+
+  function pilihBerkas(berkas: File | undefined) {
+    if (!berkas) return;
+    setFile(berkas);
+    setFilename(berkas.name);
+  }
+
+  function batalGantiBerkas() {
+    setFile(null);
+    setFilename(doc.filename);
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
+  async function simpan() {
+    const tahun = Number(year);
+    if (title.trim().length < 3) {
+      toast.error("Judul laporan minimal 3 karakter");
+      return;
+    }
+    if (!filename.trim()) {
+      toast.error("Nama berkas PDF wajib diisi");
+      return;
+    }
+    if (!Number.isInteger(tahun) || tahun < 2000 || tahun > 2100) {
+      toast.error("Tahun laporan harus antara 2000 dan 2100");
+      return;
+    }
+
+    try {
+      await updateDoc.mutateAsync({
+        title: title.trim(),
+        filename: filename.trim(),
+        categoryId,
+        coverImageId: coverImage?.id ?? null,
+        year: tahun,
+        file: file ?? undefined,
+      });
+      toast.success("Laporan berhasil diperbarui");
+      onTutup();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
+  }
+
+  const yearNumber = Number(year);
+  const adaPerubahan =
+    title.trim() !== doc.title ||
+    filename.trim() !== doc.filename ||
+    categoryId !== doc.categoryId ||
+    coverImage?.id !== doc.coverImage?.id ||
+    yearNumber !== doc.year ||
+    file !== null;
+  const valid =
+    title.trim().length >= 3 &&
+    filename.trim().length > 0 &&
+    Number.isInteger(yearNumber) &&
+    yearNumber >= 2000 &&
+    yearNumber <= 2100 &&
+    categoryId.length > 0;
+
+  return (
+    <div
+      className={s.modalBackdrop}
+      onClick={() => {
+        if (!updateDoc.isPending) onTutup();
+      }}
+    >
+      <section
+        className={s.uploadDialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`edit-report-heading-${doc.id}`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className={s.dialogHeader}>
+          <div>
+            <p className={s.sectionEyebrow}>Company archive</p>
+            <h2 id={`edit-report-heading-${doc.id}`}>Edit report</h2>
+          </div>
+          <button
+            type="button"
+            onClick={onTutup}
+            className={s.closeButton}
+            aria-label="Close dialog"
+            disabled={updateDoc.isPending}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className={s.dialogBody}>
+          <label className={s.formField} htmlFor={`edit-report-title-${doc.id}`}>
+            <span className={s.dialogLabel}>Report title</span>
+            <input
+              id={`edit-report-title-${doc.id}`}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              className={s.textInput}
+              maxLength={200}
+              autoComplete="off"
+            />
+          </label>
+
+          <label className={s.formField} htmlFor={`edit-report-filename-${doc.id}`}>
+            <span className={s.dialogLabel}>PDF filename for downloads</span>
+            <input
+              id={`edit-report-filename-${doc.id}`}
+              value={filename}
+              onChange={(event) => setFilename(event.target.value)}
+              className={s.textInput}
+              maxLength={255}
+              autoComplete="off"
+            />
+            <span className={s.statsMessage}>
+              The report title and downloaded PDF filename are separate.
+            </span>
+          </label>
+
+          <div className={s.formGrid}>
+            <label className={s.formField} htmlFor={`edit-report-category-${doc.id}`}>
+              <span className={s.dialogLabel}>Category</span>
+              <SelectControl
+                id={`edit-report-category-${doc.id}`}
+                className={s.textInput}
+                menuZIndex={10060}
+                value={categoryId}
+                onChange={(event) => setCategoryId(event.target.value)}
+                disabled={categories.length === 0}
+              >
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </SelectControl>
+            </label>
+
+            <label className={s.formField} htmlFor={`edit-report-year-${doc.id}`}>
+              <span className={s.dialogLabel}>Report year</span>
+              <input
+                id={`edit-report-year-${doc.id}`}
+                type="number"
+                min={2000}
+                max={2100}
+                step={1}
+                value={year}
+                onChange={(event) => setYear(event.target.value)}
+                className={s.textInput}
+              />
+            </label>
+          </div>
+
+          <div className={s.uploadField}>
+            <span className={s.dialogLabel}>Cover image (optional)</span>
+            <span className={s.statsMessage}>
+              Shown on the public report cards. Choose an image from Media Library or upload one.
+            </span>
+            <FeaturedImagePicker value={coverImage} onChange={setCoverImage} />
+          </div>
+
+          <div className={s.uploadField}>
+            <span className={s.dialogLabel}>Current PDF</span>
+            <div className={s.selectedFile}>
+              <span className={s.selectedFileIcon}>
+                <FileText size={18} aria-hidden="true" />
+              </span>
+              <div className={s.selectedFileCopy}>
+                <strong title={doc.filename}>{doc.filename}</strong>
+                <span>PDF · {formatUkuran(doc.size)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className={s.uploadField}>
+            <span className={s.dialogLabel}>Replace PDF (optional)</span>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={(event) => pilihBerkas(event.target.files?.[0])}
+              className={s.fileInput}
+              aria-label="Choose replacement PDF"
+            />
+            {file ? (
+              <div className={s.selectedFile}>
+                <span className={s.selectedFileIcon}>
+                  <FileText size={18} aria-hidden="true" />
+                </span>
+                <div className={s.selectedFileCopy}>
+                  <strong title={file.name}>{file.name}</strong>
+                  <span>Replacement · PDF · {formatUkuran(file.size)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={batalGantiBerkas}
+                  className={s.removeFileButton}
+                  aria-label="Remove replacement PDF"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                className={s.uploadZone}
+              >
+                <span className={s.uploadZoneIcon}>
+                  <Upload size={18} aria-hidden="true" />
+                </span>
+                <strong>Choose replacement PDF</strong>
+                <span>PDF only · Maximum 25 MB · Current PDF stays if unchanged</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <footer className={s.dialogFooter}>
+          <button
+            type="button"
+            onClick={onTutup}
+            className={s.cancelButton}
+            disabled={updateDoc.isPending}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => void simpan()}
+            disabled={updateDoc.isPending || !valid || !adaPerubahan}
+            className={s.publishButton}
+          >
+            {updateDoc.isPending ? "Saving..." : "Save changes"}
+          </button>
+        </footer>
+      </section>
+    </div>
   );
 }
 
@@ -767,6 +947,7 @@ function FormUnggah({
   const [title, setTitle] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [year, setYear] = useState(new Date().getFullYear());
+  const [coverImage, setCoverImage] = useState<Media | null>(null);
 
   useEffect(() => {
     if (categories.length === 0) {
@@ -803,7 +984,14 @@ function FormUnggah({
         toast.error("Tambahkan kategori laporan terlebih dahulu");
         return;
       }
-      await createDoc.mutateAsync({ file, title, categoryId, year, status });
+      await createDoc.mutateAsync({
+        file,
+        title,
+        categoryId,
+        coverImageId: coverImage?.id,
+        year,
+        status,
+      });
       toast.success(`"${title}" berhasil diunggah`);
       onTutup();
     } catch (err) {
@@ -934,6 +1122,14 @@ function FormUnggah({
                 ))}
               </SelectControl>
             </label>
+          </div>
+
+          <div className={s.uploadField}>
+            <span className={s.dialogLabel}>Cover image (optional)</span>
+            <span className={s.statsMessage}>
+              Shown on the public report cards. Choose an image from Media Library or upload one.
+            </span>
+            <FeaturedImagePicker value={coverImage} onChange={setCoverImage} />
           </div>
         </div>
 

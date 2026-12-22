@@ -214,7 +214,7 @@ export function PostFormPage() {
       document.body.style.overflow = previousOverflow;
       if (sidebar) {
         sidebar.inert = previousInert;
-        if (previousAriaHidden === null) sidebar.removeAttribute("aria-hidden");
+        if (previousAriaHidden == null) sidebar.removeAttribute("aria-hidden");
         else sidebar.setAttribute("aria-hidden", previousAriaHidden);
       }
     };

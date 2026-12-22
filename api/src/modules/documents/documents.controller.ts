@@ -89,8 +89,8 @@ export class DocumentsController {
       limits: {
         fileSize: MAX_PDF_SIZE,
         files: 1,
-        fields: 4,
-        parts: 5,
+        fields: 5,
+        parts: 6,
         fieldSize: 1024,
       },
     }),
@@ -109,13 +109,25 @@ export class DocumentsController {
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, UploadConcurrencyGuard)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: MAX_PDF_SIZE,
+        files: 1,
+        fields: 5,
+        parts: 6,
+        fieldSize: 1024,
+      },
+    }),
+  )
   update(
     @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
     @Body() dto: UpdateDocumentDto,
     @CurrentUser('id') userId: string,
   ) {
-    return this.documentsService.update(id, dto, userId);
+    return this.documentsService.update(id, dto, userId, file);
   }
 
   @Post(':id/restore')

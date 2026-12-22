@@ -120,7 +120,6 @@ export default function HomeArticles({
             <Cover a={event} index={0} sizes="(max-width: 860px) 100vw, 60vw" />
             <Meta a={event} />
             <h3>{event.title}</h3>
-            {event.excerpt ? <p>{event.excerpt}</p> : null}
           </Link>
           {info.length > 0 ? (
             <div className={s.list}>

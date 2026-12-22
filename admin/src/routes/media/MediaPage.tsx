@@ -2,7 +2,6 @@ import { useMemo, useState, type ChangeEvent } from "react";
 import {
   ArrowUpRight,
   Grid2x2,
-  ImagePlus,
   Images,
   LoaderCircle,
   Pencil,

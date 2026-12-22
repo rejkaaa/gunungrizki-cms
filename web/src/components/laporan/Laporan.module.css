@@ -45,9 +45,12 @@
   background: radial-gradient(70% 80% at 85% 20%, color-mix(in srgb, var(--rz-hl) 24%, transparent), transparent 70%), var(--rz-bg1);
 }
 .recent .pa { opacity: 0.65; }
+.recentCover, .recentShade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.recentCover { object-fit: cover; }
+.recentShade { background: linear-gradient(90deg, rgba(5, 13, 25, 0.82), rgba(5, 13, 25, 0.42) 58%, rgba(5, 13, 25, 0.2)); }
 .recent:hover .pa, .recent:focus-visible .pa { transform: scale(1.08) rotate(2deg); }
 .recent:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 3px; }
-.nt, .rdl { position: relative; }
+.nt, .rdl { position: relative; z-index: 1; }
 .tag { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 99px; background: #f48121; color: #10201a; font-size: 0.78rem; font-weight: 600; }
 .nn { display: block; margin-top: 0.9rem; max-width: 24ch; font-size: clamp(1.6rem, 3.4vw, 2.6rem); font-weight: 700; font-stretch: 108%; line-height: 1.05; letter-spacing: -0.025em; text-wrap: balance; }
 .nm { display: block; margin-top: 0.6rem; color: #e6dcc7; font-variant-numeric: tabular-nums; }
@@ -93,10 +96,13 @@
   transition: transform 0.55s var(--rz-ease), box-shadow 0.55s var(--rz-ease);
 }
 .cvc .pa { opacity: 0.7; }
+.coverImage, .coverShade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.coverImage { object-fit: cover; }
+.coverShade { background: linear-gradient(180deg, rgba(5, 13, 25, 0.52), rgba(5, 13, 25, 0.16) 38%, rgba(5, 13, 25, 0.78)); }
 .link:hover .pa, .link:focus-visible .pa { transform: scale(1.12) rotate(4deg); }
 .link:hover .cvc, .link:focus-visible .cvc { transform: translateY(-8px) rotate(-1.2deg); box-shadow: inset 7px 0 0 rgba(255, 255, 255, 0.07), 0 26px 34px -18px rgba(0, 0, 0, 0.7); }
 .link:focus-visible { outline: 2px solid var(--rz-ink); outline-offset: 3px; }
-.ch, .ct { position: relative; }
+.ch, .ct { position: relative; z-index: 1; }
 .ch { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
 .cy { font-size: 2.3rem; font-weight: 700; font-stretch: 108%; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .cb { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; padding: 0.2rem 0.5rem; border-radius: 99px; border: 1px solid rgba(247, 241, 227, 0.4); color: #e6dcc7; }

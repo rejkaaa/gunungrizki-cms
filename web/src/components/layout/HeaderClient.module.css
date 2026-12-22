@@ -14,7 +14,7 @@
   --h-accent: #f48121; /* oranye logo */
   --h-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --h-gutter: clamp(1.25rem, 5vw, 4rem);
-  --h-over: #ffffff; /* teks di atas hero */
+  --h-over: #f7f1e3; /* teks di atas hero */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -85,13 +85,13 @@
   outline-offset: 3px;
 }
 
-/* ---- Logo: kotak tetap 168 × 28 --------------------------------------- */
+/* ---- Logo: kotak tetap 210 × 35 --------------------------------------- */
 .brand {
   position: relative;
   flex: none;
   display: block;
-  width: 168px;
-  height: 28px;
+  width: 210px;
+  height: 35px;
   border-radius: 6px;
 }
 .logo {
@@ -101,8 +101,8 @@
   line-height: 0;
 }
 .logo > * {
-  width: 168px;
-  height: 28px;
+  width: 210px;
+  height: 35px;
 }
 /* Transparan: logo putih. Solid: logo warna (token tema --rz-lw / --rz-lc). */
 .logoWhite {
@@ -120,7 +120,29 @@
 
 /* ---- Navigasi desktop -------------------------------------------------- */
 .desktopNav {
+  position: relative;
   margin-left: auto;
+}
+/* Penanda hover geser (posisi diatur lewat --x dan --w dari HeaderClient). */
+.ind {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 2.5rem;
+  width: var(--w, 0);
+  transform: translate(var(--x, 0), -50%);
+  border-radius: 99px;
+  background: rgba(247, 241, 227, 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.45s var(--h-ease), width 0.45s var(--h-ease), opacity 0.25s,
+    background-color 0.4s;
+}
+.desktopNav[data-hover] .ind {
+  opacity: 1;
+}
+.solid .ind {
+  background: var(--h-hair);
 }
 .list {
   list-style: none;
@@ -153,14 +175,6 @@
   text-decoration: none;
   cursor: pointer;
   transition: background-color 0.3s;
-}
-.link:hover,
-.itemOpen > .link {
-  background: rgba(255, 255, 255, 0.16);
-}
-.solid .link:hover,
-.solid .itemOpen > .link {
-  background: var(--h-hover);
 }
 .plain {
   cursor: default;
@@ -198,10 +212,9 @@
 .menu {
   position: absolute;
   top: calc(100% + 0.7rem);
-  left: 0;
-  width: max-content;
-  min-width: 15rem;
-  max-width: min(24rem, 92vw);
+  left: 50%;
+  translate: -50% 0;
+  width: min(21rem, 92vw);
   margin: 0;
   padding: 0.5rem;
   list-style: none;
@@ -231,10 +244,15 @@
   transform: none;
   transition-delay: 0s;
 }
-/* Dua item terakhir rata kanan agar tidak keluar viewport. */
-.item:nth-last-child(-n + 2) > .menu {
+/* Menu berada di tengah pemicunya; item pertama rata kiri, terakhir rata kanan. */
+.item:first-child > .menu {
+  left: 0;
+  translate: 0;
+}
+.item:last-child > .menu {
   left: auto;
   right: 0;
+  translate: 0;
 }
 
 .menuLink {
@@ -242,7 +260,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.7rem 0.85rem;
+  padding: 0.65rem 0.8rem;
   border-radius: 12px;
   color: inherit;
   font-size: 0.95rem;
@@ -418,7 +436,7 @@
 }
 
 /* ---- Responsif --------------------------------------------------------- */
-@media (max-width: 860px) {
+@media (max-width: 1040px) {
   .desktopNav {
     display: none;
   }
@@ -426,7 +444,7 @@
     display: inline-block;
   }
 }
-@media (min-width: 861px) {
+@media (min-width: 1041px) {
   .panel {
     display: none;
   }

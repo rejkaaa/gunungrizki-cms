@@ -52,7 +52,7 @@ export default function ServicePanels({ groups }: { groups: readonly ServiceGrou
               highlight={[5, 13]}
             />
           )}
-          <span className={`${s.panelTint} ${g.image ? s.imageTint : ""}`} aria-hidden="true" />
+          {!g.image ? <span className={s.panelTint} aria-hidden="true" /> : null}
           <div className={s.pt}>
             <h3>{g.name}</h3>
             <span className={s.ar}><Arrow /></span>

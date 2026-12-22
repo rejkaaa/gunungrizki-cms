@@ -10,7 +10,7 @@ import logoPutih from "@/assets/logonama_putih.png";
  * kontrasnya hanya 1,9:1 dan kata "gunung rizki" menghilang.
  */
 export type BrandTone = "color" | "white";
-/** "header" = tinggi 28 px. "footer" = tinggi 32 px. */
+/** "header" = tinggi 35 px. "footer" = tinggi 32 px. */
 export type BrandVariant = "header" | "footer";
 
 const LOGO: Record<BrandTone, StaticImageData | null> = {
@@ -18,8 +18,8 @@ const LOGO: Record<BrandTone, StaticImageData | null> = {
   white: logoPutih,
 };
 
-const HEIGHT_PX: Record<BrandVariant, number> = { header: 28, footer: 32 };
-const HEADER_LOGO_WIDTH_PX = 168;
+const HEIGHT_PX: Record<BrandVariant, number> = { header: 35, footer: 32 };
+const HEADER_LOGO_WIDTH_PX = 210;
 const IMAGE_CLASS: Record<BrandVariant, string> = {
   header: "gr-brand__logo",
   footer: "gr-brand__logo",

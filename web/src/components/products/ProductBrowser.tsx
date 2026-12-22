@@ -86,7 +86,7 @@ export default function ProductBrowser({ products, type, phase }: Props) {
 
   return (
     <div className={`${s.cb} ${s["c-top"]}`} id="daftar-produk">
-      <div ref={selRef} className={s["cb-sel"]} role="tablist" aria-orientation="vertical" aria-label="Pilih produk" onKeyDown={onKey}>
+      <div ref={selRef} className={s["cb-sel"]} role="tablist" aria-orientation="vertical" aria-label="Pilih produk" onKeyDown={onKey} data-lenis-prevent>
         <span
           className={s["cb-ind"]}
           aria-hidden="true"
@@ -121,7 +121,6 @@ export default function ProductBrowser({ products, type, phase }: Props) {
             {p.image ? (
               <>
                 <Image src={p.image.src} alt={p.image.alt} fill sizes="(max-width: 900px) 100vw, 60vw" className={s.photo} />
-                <span className={s.shade} aria-hidden="true" />
               </>
             ) : (
               <ContourArt className={s.pa} viewBox="0 0 600 600" align="xMaxYMax slice" cx={470} cy={470} count={26} step={26} r0={20} phase={phase + at * 0.9} highlight={[8, 16]} />

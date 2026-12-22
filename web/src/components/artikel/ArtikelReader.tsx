@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Heading } from "@/lib/artikel-toc";
+import { scrollToSection } from "@/lib/smooth-scroll";
 import s from "./ArtikelDetail.module.css";
 
 /** Batang progres baca di tepi atas layar, dihitung dari elemen isi artikel. */
@@ -70,7 +71,8 @@ export function TocNav({ headings }: { headings: Heading[] }) {
           aria-current={i === active ? "location" : undefined}
           onClick={(e) => {
             e.preventDefault();
-            document.getElementById(h.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+            const target = document.getElementById(h.id);
+            if (target) scrollToSection(target);
           }}
         >
           {h.text}

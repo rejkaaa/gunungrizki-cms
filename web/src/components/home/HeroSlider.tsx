@@ -122,7 +122,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                     src={sl.image}
                     alt=""
                     fill
-                    sizes="100vw"
+                    sizes="(max-width: 768px) 0px, 100vw"
                     preload={k === 0}
                     className={`${s.photo} ${s.photoDesktop}`}
                   />
@@ -130,7 +130,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                     src={sl.mobileImage}
                     alt=""
                     fill
-                    sizes="100vw"
+                    sizes="(max-width: 768px) 100vw, 0px"
                     preload={k === 0}
                     className={`${s.photo} ${s.photoMobile}`}
                   />
@@ -145,7 +145,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                   className={s.photo}
                 />
               )}
-              <span className={s.shade} />
+              {sl.name ? <span className={s.shade} /> : null}
             </>
           ) : (
             <ContourArt
@@ -156,11 +156,13 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               phase={sl.phase} sx={1.25} highlight={[9, 17]}
             />
           )}
-          <div className={s.tx}>
-            <h2>{sl.name}</h2>
-            <p className={s.tg}>{sl.tagline}</p>
-            {sl.text ? <p className={s.ds}>{sl.text}</p> : null}
-          </div>
+          {sl.name ? (
+            <div className={s.tx}>
+              <h2>{sl.name}</h2>
+              {sl.tagline ? <p className={s.tg}>{sl.tagline}</p> : null}
+              {sl.text ? <p className={s.ds}>{sl.text}</p> : null}
+            </div>
+          ) : null}
         </article>
       ))}
 
@@ -171,7 +173,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               key={sl.id}
               type="button"
               className={s.dot}
-              aria-label={`Banner ${k + 1}: ${sl.name}`}
+              aria-label={sl.name ? `Banner ${k + 1}: ${sl.name}` : `Banner ${k + 1}`}
               aria-current={k === index}
               onClick={() => go(k)}
             >

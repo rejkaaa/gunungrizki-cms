@@ -20,6 +20,7 @@ const PUBLIC_DOCUMENT_SELECT = {
   title: true,
   year: true,
   size: true,
+  coverImage: { select: { storedName: true, alt: true } },
   category: {
     select: { id: true, name: true, slug: true, order: true },
   },
@@ -31,6 +32,18 @@ const PUBLIC_DOCUMENT_ORDER: Prisma.DocumentOrderByWithRelationInput[] = [
   { title: 'asc' },
   { id: 'asc' },
 ];
+
+function namaFilePdf(filename: string) {
+  const basename = path
+    .posix
+    .basename(filename.replace(/\\/g, '/'))
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim();
+  if (!basename) {
+    throw new BadRequestException('Nama berkas PDF tidak valid');
+  }
+  return /\.pdf$/i.test(basename) ? basename : `${basename}.pdf`;
+}
 
 @Injectable()
 export class DocumentsService {
@@ -63,6 +76,16 @@ export class DocumentsService {
       throw new NotFoundException('Kategori laporan tidak ditemukan');
     }
 
+    if (dto.coverImageId) {
+      const coverImage = await this.prisma.media.findUnique({
+        where: { id: dto.coverImageId },
+        select: { id: true },
+      });
+      if (!coverImage) {
+        throw new NotFoundException('Gambar cover laporan tidak ditemukan');
+      }
+    }
+
     await fs.mkdir(this.dir, { recursive: true });
 
     const storedName = randomUUID();
@@ -77,12 +100,13 @@ export class DocumentsService {
         filename: file.originalname,
         storedName,
         size: file.size,
+        coverImageId: dto.coverImageId ?? null,
         status,
         publishedAt:
           status === PostStatus.PUBLISHED ? new Date() : null,
         uploadedById: userId,
       },
-      include: { category: true },
+      include: { category: true, coverImage: true },
     });
 
     await this.audit.catat({
@@ -107,7 +131,7 @@ export class DocumentsService {
         { title: 'asc' },
       ],
       where: { deletedAt: null },
-      include: { category: true },
+      include: { category: true, coverImage: true },
     });
   }
 
@@ -124,6 +148,7 @@ export class DocumentsService {
         category: {
           select: { id: true, name: true, slug: true, order: true },
         },
+        coverImage: { select: { storedName: true, alt: true } },
       },
     });
 
@@ -290,12 +315,26 @@ export class DocumentsService {
     }));
   }
 
-  async update(id: string, dto: UpdateDocumentDto, userId: string) {
+  async update(
+    id: string,
+    dto: UpdateDocumentDto,
+    userId: string,
+    file?: Express.Multer.File,
+  ) {
     const doc = await this.findOne(id);
+
+    if (file && !file.buffer.subarray(0, PDF_MAGIC.length).equals(PDF_MAGIC)) {
+      throw new BadRequestException('Berkas harus berformat PDF');
+    }
 
     const data: Prisma.DocumentUpdateInput = {};
 
-    if (dto.title) data.title = dto.title;
+    if (dto.title !== undefined) data.title = dto.title;
+    if (dto.filename !== undefined) {
+      data.filename = namaFilePdf(dto.filename);
+    } else if (file) {
+      data.filename = namaFilePdf(file.originalname);
+    }
     if (dto.categoryId !== undefined) {
       const category = await this.prisma.documentCategory.findUnique({
         where: { id: dto.categoryId },
@@ -306,8 +345,37 @@ export class DocumentsService {
       }
       data.category = { connect: { id: dto.categoryId } };
     }
-    if (dto.year) data.year = dto.year;
+    if (dto.year !== undefined) data.year = dto.year;
     if (dto.status) data.status = dto.status;
+    if (dto.coverImageId !== undefined) {
+      if (dto.coverImageId === null) {
+        data.coverImage = { disconnect: true };
+      } else {
+        const coverImage = await this.prisma.media.findUnique({
+          where: { id: dto.coverImageId },
+          select: { id: true },
+        });
+        if (!coverImage) {
+          throw new NotFoundException('Gambar cover laporan tidak ditemukan');
+        }
+        data.coverImage = { connect: { id: dto.coverImageId } };
+      }
+    }
+
+    let replacementPath: string | undefined;
+    if (file) {
+      await fs.mkdir(this.dir, { recursive: true });
+      const storedName = randomUUID();
+      replacementPath = path.join(this.dir, `${storedName}.pdf`);
+      try {
+        await fs.writeFile(replacementPath, file.buffer, { flag: 'wx' });
+      } catch (error) {
+        await fs.unlink(replacementPath).catch(() => undefined);
+        throw error;
+      }
+      data.storedName = storedName;
+      data.size = file.size;
+    }
 
     const baruTerbit =
       dto.status === PostStatus.PUBLISHED && doc.status === PostStatus.DRAFT;
@@ -317,21 +385,36 @@ export class DocumentsService {
 
     if (baruTerbit) data.publishedAt = new Date();
 
-    const hasil = await this.prisma.document.update({
-      where: { id },
-      data,
-      include: { category: true },
-    });
+    const hasil = await this.prisma.document
+      .update({
+        where: { id },
+        data,
+        include: { category: true, coverImage: true },
+      })
+      .catch(async (error) => {
+        if (replacementPath) {
+          await fs.unlink(replacementPath).catch(() => undefined);
+        }
+        throw error;
+      });
+
+    if (replacementPath) {
+      await fs
+        .unlink(path.join(this.dir, `${doc.storedName}.pdf`))
+        .catch(() => undefined);
+    }
 
     await this.audit.catat({
       action: AuditAction.UPDATE,
       entity: 'Document',
       entityId: id,
-      summary: baruTerbit
-        ? `Menerbitkan dokumen: ${hasil.title} (${hasil.year})`
-        : ditarik
-          ? `Menarik dokumen dari publikasi: ${hasil.title} (${hasil.year})`
-          : `Mengubah dokumen: ${hasil.title} (${hasil.year})`,
+      summary: file
+        ? `Mengganti berkas dokumen: ${hasil.title} (${hasil.year})`
+        : baruTerbit
+          ? `Menerbitkan dokumen: ${hasil.title} (${hasil.year})`
+          : ditarik
+            ? `Menarik dokumen dari publikasi: ${hasil.title} (${hasil.year})`
+            : `Mengubah dokumen: ${hasil.title} (${hasil.year})`,
       userId,
     });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { scrollToSection } from "../../../../lib/smooth-scroll";
 import styles from "./CompanyHistory.module.css";
 
 /**
@@ -80,8 +81,7 @@ export function CompanyHistoryMotion({ years, signature, children }: { years: st
     const target = [...(rootRef.current?.querySelectorAll<HTMLElement>("[data-ch-item]") ?? [])].find(
       (el) => el.dataset.year === year,
     );
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    if (target) scrollToSection(target, "center");
   };
 
   return (

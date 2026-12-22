@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import "lenis/dist/lenis.css";
 import "@/styles/base.css";
 import "@/styles/public.css";
 import "@/styles/tokens.css";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
 import PublicRouteMotion from "@/components/layout/PublicRouteMotion";
+import SmoothScrollRoot from "@/components/layout/SmoothScrollRoot";
 import WhatsAppFab from "@/components/layout/WhatsAppFab";
 import JsonLd from "@/components/seo/JsonLd";
 import { organizationJsonLd } from "@/lib/seo";
@@ -59,7 +61,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="id" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -73,6 +75,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="gr-site">
+        <SmoothScrollRoot />
         <JsonLd data={organizationJsonLd()} />
         <a className="gr-skip" href="#main">
           Lewati ke konten utama
