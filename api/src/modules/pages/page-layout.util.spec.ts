@@ -442,6 +442,55 @@ describe('sanitizePageLayout', () => {
     });
   });
 
+  it('persists form privacy consent settings and rejects unsafe links', () => {
+    const build = (props: Record<string, unknown>) =>
+      sanitizePageLayout({
+        version: 2,
+        sections: [
+          {
+            id: 'section_1',
+            minRows: 4,
+            mobileMinRows: 4,
+            padding: 13,
+            backgroundColor: '#ffffff',
+            color: '#263238',
+            blocks: [
+              {
+                id: 'form_1',
+                component: 'form',
+                x: 0,
+                y: 0,
+                w: 8,
+                h: 6,
+                props: {
+                  actionUrl: '/kirim',
+                  fields: [
+                    { name: 'nama', label: 'Nama', type: 'text', required: true },
+                  ],
+                  ...props,
+                },
+              },
+            ],
+          },
+        ],
+      });
+
+    const layout = build({
+      consentEnabled: true,
+      consentText: 'Saya setuju data saya diproses.',
+      privacyUrl: '/kebijakan-privasi',
+    });
+    const props = (
+      layout.sections[0].blocks[0] as { props: Record<string, unknown> }
+    ).props;
+    expect(props.consentEnabled).toBe(true);
+    expect(props.consentText).toBe('Saya setuju data saya diproses.');
+    expect(props.privacyUrl).toBe('/kebijakan-privasi');
+
+    expect(() => build({ privacyUrl: 'javascript:alert(1)' })).toThrow();
+    expect(() => build({ privacyUrl: '//evil.example' })).toThrow();
+  });
+
   it('persists button style, layout, transforms, and animation settings', () => {
     const layout = sanitizePageLayout({
       version: 2,
@@ -494,5 +543,111 @@ describe('sanitizePageLayout', () => {
       animationDuration: 700,
       borderRadius: 16,
     });
+  });
+});
+
+describe('sanitizePageLayout text typography', () => {
+  const layoutWith = (props: Record<string, unknown>) =>
+    sanitizePageLayout({
+      version: 1,
+      sections: [
+        {
+          id: 'section_1',
+          minRows: 6,
+          padding: 13,
+          backgroundColor: '#ffffff',
+          color: '#263238',
+          blocks: [
+            {
+              id: 'text_1',
+              component: 'text',
+              x: 3,
+              y: 1,
+              w: 14,
+              h: 2,
+              props: { html: '<p>Isi</p>', ...props },
+            },
+          ],
+        },
+      ],
+    });
+
+  it('keeps valid base typography and drops empty values', () => {
+    const props = layoutWith({
+      fontSize: 28,
+      lineHeight: 140,
+      letterSpacing: -2,
+      fontFamily: 'mono',
+    }).sections[0].blocks[0].props;
+    expect(props).toMatchObject({
+      fontSize: 28,
+      lineHeight: 140,
+      letterSpacing: -2,
+      fontFamily: 'mono',
+    });
+
+    const empty = layoutWith({ fontSize: null, fontFamily: '' }).sections[0]
+      .blocks[0].props;
+    expect(empty).not.toHaveProperty('fontSize');
+    expect(empty).not.toHaveProperty('fontFamily');
+  });
+
+  it.each([
+    { fontSize: 7 },
+    { fontSize: 201 },
+    { fontSize: 12.5 },
+    { lineHeight: 79 },
+    { letterSpacing: 51 },
+    { fontFamily: 'comic-sans' },
+  ])('rejects %j', (props) => {
+    expect(() => layoutWith(props)).toThrow(BadRequestException);
+  });
+});
+
+describe('sanitizePageLayout block entrance animation', () => {
+  const layoutWith = (component: string, props: Record<string, unknown>) => ({
+    version: 2,
+    sections: [
+      {
+        id: 'motion-section',
+        minRows: 4,
+        mobileMinRows: 4,
+        padding: 13,
+        backgroundColor: '#ffffff',
+        color: '#263238',
+        blocks: [
+          { id: 'motion-block', component, x: 0, y: 0, w: 6, h: 2, props },
+        ],
+      },
+    ],
+  });
+
+  it('keeps a valid entrance animation on blocks without their own inspector animation', () => {
+    const props = sanitizePageLayout(
+      layoutWith('line', { animation: 'rise', animationDuration: 900 }),
+    ).sections[0].blocks[0].props;
+    expect(props.animation).toBe('rise');
+    expect(props.animationDuration).toBe(900);
+  });
+
+  it('defaults the duration and drops the animation when it is none', () => {
+    const rise = sanitizePageLayout(layoutWith('line', { animation: 'zoom' }))
+      .sections[0].blocks[0].props;
+    expect(rise.animationDuration).toBe(600);
+    const none = sanitizePageLayout(layoutWith('line', { animation: 'none' }))
+      .sections[0].blocks[0].props;
+    expect(none.animation).toBeUndefined();
+    expect(none.animationDuration).toBeUndefined();
+  });
+
+  it('rejects unknown animations and out-of-range durations', () => {
+    expect(() =>
+      sanitizePageLayout(layoutWith('line', { animation: 'spin' })),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      sanitizePageLayout(
+        layoutWith('line', { animation: 'fade', animationDuration: 99999 }),
+      ),
+    ).toThrow(BadRequestException);
   });
 });

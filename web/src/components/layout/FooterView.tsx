@@ -23,7 +23,15 @@ const ICON: Record<SocialKind, ReactNode> = {
 };
 
 /** Footer tampilan baru. `logo` = logo putih (slot dari Footer.tsx). */
-export default function FooterView({ office, logo }: { office: OfficeInfo; logo: ReactNode }) {
+export default function FooterView({
+  office,
+  logo,
+  privacyHref,
+}: {
+  office: OfficeInfo;
+  logo: ReactNode;
+  privacyHref?: string;
+}) {
   return (
     <footer className={s.ft}>
       <div className={s.fi}>
@@ -72,6 +80,7 @@ export default function FooterView({ office, logo }: { office: OfficeInfo; logo:
         </div>
         <div className={s.cp}>
           <span>© All rights reserved. • {office.legalName} (d/h. {office.formerName})</span>
+          {privacyHref && <a className={s.pv} href={privacyHref}>Kebijakan Privasi</a>}
           <ThemeToggle />
         </div>
       </div>

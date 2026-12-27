@@ -28,7 +28,7 @@
   --fi-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   display: grid;
-  gap: 22px;
+  gap: 0;
   color: var(--fi-ink);
   font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
   font-size: 13px;
@@ -64,14 +64,7 @@
 .intro {
   display: grid;
   gap: 6px;
-}
-.root .intro h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 650;
-  font-stretch: 108%;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  padding: 16px 16px 14px;
 }
 .root .intro p {
   max-width: 46ch;
@@ -82,27 +75,6 @@
 }
 
 /* ---- kelompok ---- */
-.group {
-  display: grid;
-  gap: 12px;
-}
-.group + .group {
-  border-top: 1px solid var(--fi-hair);
-  padding-top: 20px;
-}
-.groupHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.root .groupHead h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 650;
-  font-stretch: 106%;
-  letter-spacing: -0.015em;
-}
 .method {
   padding: 2px 9px;
   border-radius: 99px;
@@ -169,24 +141,24 @@
 
 .root input.input:not([type="checkbox"]):not([type="color"]) {
   width: 100%;
-  min-height: 40px;
-  border: 1px solid var(--fi-hair);
-  border-radius: 12px;
-  background: #fff;
-  padding: 9px 12px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: #f2f4f6;
+  padding: 7px 10px;
   color: var(--fi-ink);
   font: inherit;
   font-size: 13px;
   line-height: 1.45;
-  transition: border-color 0.25s, box-shadow 0.25s;
+  transition: background-color 0.12s, box-shadow 0.12s;
 }
 .root input.input:not([type="checkbox"]):not([type="color"]):hover {
-  border-color: rgba(27, 42, 34, 0.38);
+  background: #ebeef1;
 }
 .root input.input:focus-visible {
-  outline: 2px solid transparent;
-  border-color: var(--fi-blue);
-  box-shadow: 0 0 0 3px var(--fi-blue-ring);
+  outline: 0;
+  background: #e4e9ee;
+  box-shadow: none;
 }
 .root input.input::placeholder {
   color: #9aa59e;

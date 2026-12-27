@@ -12,7 +12,7 @@ import type {
 } from "../../lib/page-layout";
 import {
   AlertTriangle, BadgeCheck, BarChart3, Bell, CheckCircle2, CircleHelp,
-  Clock, Download, ExternalLink, FileCheck, FileText, Handshake,
+  Clock, FileCheck, Handshake,
   HeartHandshake, Info, Landmark, Megaphone, PiggyBank, ShieldCheck, Star,
   Wallet,
 } from "lucide-react";
@@ -298,6 +298,13 @@ function getVideoEmbed(url: string) {
   return null;
 }
 
+/** Animasi masuk umum di pembungkus blok. Text, image, dan button menganimasikan isinya sendiri. */
+function blockEntrance(block: { component: string; props: Record<string, unknown> }) {
+  if (["text", "image", "button", "spacer"].includes(block.component)) return undefined;
+  const animation = stringProp(block.props, "animation", "none");
+  return ["fade", "rise", "zoom"].includes(animation) ? animation : undefined;
+}
+
 function BlockContent({
   block,
   mediaUrl,
@@ -353,6 +360,7 @@ function BlockContent({
           className={`${styles.text} ${sizeClass}`}
           style={{
             textAlign: stringProp(props, "align", "left") as "left" | "center" | "right",
+            ...textTypographyStyle(props),
           }}
           dangerouslySetInnerHTML={{ __html: html }}
         />
@@ -540,68 +548,19 @@ function BlockContent({
     const assetId = stringProp(props, "assetId");
     if (!assetId) return null;
 
-    const filename = stringProp(props, "filename");
-    const title = stringProp(props, "title") || filename || "Dokumen PDF";
+    const title = stringProp(props, "title") || "Dokumen PDF";
     const previewUrl = pdfAssetUrl(assetId, "preview");
-    const downloadUrl = pdfAssetUrl(assetId, "download");
 
     const landscape = stringProp(props, "orientation", "portrait") === "landscape";
 
     return (
       <div className={`${styles.pdfViewer} ${landscape ? styles.pdfLandscape : ""}`}>
-        <div className={styles.pdfToolbar}>
-          <div className={styles.pdfHeading}>
-            <FileText size={21} aria-hidden="true" />
-            <div>
-              <h2>{title}</h2>
-              {filename && <p>{filename}</p>}
-            </div>
-          </div>
-          <div className={styles.pdfActions}>
-            {preview ? (
-              <>
-                <span className={styles.pdfAction}>
-                  <ExternalLink size={16} aria-hidden="true" />
-                  Buka PDF
-                </span>
-                <span
-                  className={[styles.pdfAction, styles.pdfActionPrimary].join(" ")}
-                >
-                  <Download size={16} aria-hidden="true" />
-                  Unduh PDF
-                </span>
-              </>
-            ) : (
-              <>
-                <a
-                  className={styles.pdfAction}
-                  href={previewUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <ExternalLink size={16} aria-hidden="true" />
-                  Buka PDF
-                </a>
-                <a
-                  className={[styles.pdfAction, styles.pdfActionPrimary].join(" ")}
-                  href={downloadUrl}
-                >
-                  <Download size={16} aria-hidden="true" />
-                  Unduh PDF
-                </a>
-              </>
-            )}
-          </div>
-        </div>
         <iframe
           className={styles.pdfFrame}
           src={previewUrl}
           title={title}
           loading="lazy"
         />
-        <p className={styles.pdfFallback}>
-          Jika pratinjau tidak tampil, pilih Buka PDF atau Unduh PDF.
-        </p>
       </div>
     );
   }
@@ -647,6 +606,9 @@ function BlockContent({
     const fields = formFields(props);
     if (!fields.length) return null;
     const canSubmit = !preview && Boolean(actionUrl);
+    const consentEnabled = props.consentEnabled === true;
+    const consentText = stringProp(props, "consentText").trim();
+    const privacyUrl = safePublicHref(stringProp(props, "privacyUrl")) || "/kebijakan-privasi";
     const content = (
       <>
         {fields.map((field) => (
@@ -663,6 +625,15 @@ function BlockContent({
             )}
           </label>
         ))}
+        {consentEnabled && (
+          <label className={styles.formConsent}>
+            <input type="checkbox" name="persetujuan_data" value="ya" required />
+            <span>
+              {consentText || "Saya menyetujui data saya diproses untuk menanggapi permintaan ini sesuai"}{" "}
+              <a href={privacyUrl} target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>.
+            </span>
+          </label>
+        )}
         {!actionUrl && !preview && (
           <p className={styles.formNotice}>
             Formulir ini belum dapat dikirim. Atur alamat tujuan di CMS.
@@ -801,6 +772,33 @@ function BlockContent({
   return <div aria-hidden="true" className={styles.spacer} />;
 }
 
+const TEXT_FONT_FAMILIES: Record<string, string> = {
+  archivo: "Archivo, sans-serif",
+  mono: '"DM Mono", monospace',
+  serif: "Georgia, serif",
+};
+
+function optionalBounded(props: Record<string, unknown>, key: string, min: number, max: number) {
+  const raw = props[key];
+  if (raw === undefined || raw === null || raw === "") return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : undefined;
+}
+
+// Tipografi dasar blok teks dari page builder: ukuran px, tinggi baris %, spasi huruf % dan font situs.
+function textTypographyStyle(props: Record<string, unknown>): CSSProperties {
+  const fontSize = optionalBounded(props, "fontSize", 8, 200);
+  const lineHeight = optionalBounded(props, "lineHeight", 80, 250);
+  const letterSpacing = optionalBounded(props, "letterSpacing", -10, 50);
+  const fontFamily = TEXT_FONT_FAMILIES[String(props.fontFamily ?? "")];
+  return {
+    ...(fontSize !== undefined ? { fontSize: `${fontSize}px` } : {}),
+    ...(lineHeight !== undefined ? { lineHeight: lineHeight / 100 } : {}),
+    ...(letterSpacing !== undefined ? { letterSpacing: `${letterSpacing / 100}em` } : {}),
+    ...(fontFamily ? { fontFamily } : {}),
+  };
+}
+
 export function PageLayoutRenderer({
   layout,
   mediaUrl,
@@ -889,6 +887,7 @@ export function PageLayoutRenderer({
                 <div
                   key={block.id}
                   className={`${styles.block} ${block.component === "text" ? styles.textBlock : block.component === "heading" ? styles.headingBlock : ""} ${block.component === "article-feed" ? styles.articleFeedBlock : ""} ${block.component === "company-history" ? styles.companyHistoryBlock : ""}`}
+                  data-block-animation={blockEntrance(block)}
                   data-vertical-align={
                     block.component === "text" || block.component === "heading"
                       ? stringProp(block.props, "verticalAlign", "top")
@@ -901,6 +900,11 @@ export function PageLayoutRenderer({
                       block.component,
                     )
                       ? { overflow: "hidden" }
+                      : {}),
+                    ...(blockEntrance(block)
+                      ? {
+                          "--block-animation-duration": `${boundedNumberProp(block.props, "animationDuration", 600, 100, 3000)}ms`,
+                        }
                       : {}),
                     "--desktop-column": block.x + 1,
                     "--desktop-row": block.y + 1,

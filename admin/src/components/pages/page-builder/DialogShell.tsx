@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { RightSidebar } from "./RightSidebar";
-import type { PageBuilderBlock, PageLayoutMode } from "@/features/pages/page-layout";
+import type { PageBlockProps, PageBuilderBlock, PageLayoutMode } from "@/features/pages/page-layout";
 
 export function DialogShell({
   title,
@@ -12,6 +12,7 @@ export function DialogShell({
   block,
   layoutMode,
   onPlacementChange,
+  onPropsChange,
   closable,
 }: {
   title: string;
@@ -22,6 +23,7 @@ export function DialogShell({
   block?: PageBuilderBlock;
   layoutMode?: PageLayoutMode;
   onPlacementChange?: (placement: { x: number; y: number; w: number; h: number }) => void;
+  onPropsChange?: (partial: PageBlockProps) => void;
   closable?: boolean;
 }) {
   useEffect(() => {
@@ -43,7 +45,7 @@ export function DialogShell({
 
   if (mode === "inspector") {
     return (
-      <RightSidebar title={title} onClose={onClose} block={block} layoutMode={layoutMode} onPlacementChange={onPlacementChange} closable={closable}>{children}</RightSidebar>
+      <RightSidebar title={title} onClose={onClose} block={block} layoutMode={layoutMode} onPlacementChange={onPlacementChange} onPropsChange={onPropsChange} closable={closable}>{children}</RightSidebar>
     );
   }
 

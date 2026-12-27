@@ -30,7 +30,6 @@ export default function ShelfSection({ id, year, count, children }: Props) {
     <section className={s.sh} id={id} aria-label={`Laporan ${year}`}>
       <div className={s.shh}>
         <h2 className={s.shy}>{year}</h2>
-        <span className={s.shc}>{count} dokumen</span>
         {overflow ? (
           <span className={s.nvs}>
             <button type="button" className={s.nv} aria-label="Geser ke kiri" onClick={() => by(-1)}>

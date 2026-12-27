@@ -26,10 +26,10 @@
   --ol-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   display: grid;
-  gap: 18px;
+  gap: 0;
   color: var(--ol-ink);
   font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -58,7 +58,7 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--ol-ink2);
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 .label em {
@@ -87,16 +87,16 @@
 .root .input,
 .root .textarea {
   width: 100%;
-  min-height: 40px;
-  border: 1px solid var(--ol-hair);
-  border-radius: 12px;
-  background: #fff;
-  padding: 9px 12px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: #f2f4f6;
+  padding: 7px 10px;
   color: var(--ol-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.45;
-  transition: border-color 0.25s, box-shadow 0.25s;
+  transition: background-color 0.12s, box-shadow 0.12s;
 }
 .root .textarea {
   min-height: 84px;
@@ -104,13 +104,13 @@
 }
 .root .input:hover,
 .root .textarea:hover {
-  border-color: rgba(27, 42, 34, 0.38);
+  background: #ebeef1;
 }
 .root .input:focus-visible,
 .root .textarea:focus-visible {
-  outline: 2px solid transparent;
-  border-color: var(--ol-blue);
-  box-shadow: 0 0 0 3px var(--ol-blue-ring);
+  outline: 0;
+  background: #e4e9ee;
+  box-shadow: none;
 }
 .root .input::placeholder,
 .root .textarea::placeholder {
@@ -119,32 +119,18 @@
 .help {
   margin: 0;
   color: var(--ol-mute);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
 /* ---- kepala daftar ---- */
-.sectionHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 4px;
-}
-.sectionHead h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 650;
-  font-stretch: 106%;
-  letter-spacing: -0.015em;
-}
 .count {
   display: inline-block;
   padding: 2px 10px;
   border-radius: 99px;
   background: var(--ol-soft);
   color: var(--ol-ink);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition: background-color 0.3s, color 0.3s;
@@ -226,7 +212,7 @@
   border-radius: 50%;
   background: var(--ol-soft);
   color: var(--ol-ink2);
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition: background-color 0.35s, color 0.35s;
@@ -245,7 +231,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
+  font-size: 13.5px;
   font-weight: 650;
   font-stretch: 104%;
   letter-spacing: -0.01em;
@@ -361,7 +347,7 @@
   background: var(--ol-warn-bg);
   padding: 10px 12px;
   color: var(--ol-warn);
-  font-size: 14px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 .alert svg {
@@ -383,7 +369,7 @@
   gap: 8px;
 }
 .coordsHead strong {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 650;
   font-stretch: 104%;
   letter-spacing: -0.01em;
@@ -393,7 +379,7 @@
   align-items: center;
   gap: 5px;
   color: var(--ol-ink);
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -433,7 +419,7 @@ a.mapsLink:hover svg {
   align-items: flex-start;
   gap: 8px;
   color: var(--ol-ink2);
-  font-size: 14px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 .status svg {
@@ -518,7 +504,7 @@ a.mapsLink:hover svg {
   border-radius: 99px;
   background: none;
   color: var(--ol-danger);
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.25s, color 0.25s;
@@ -538,16 +524,16 @@ a.mapsLink:hover svg {
 .add {
   display: inline-flex;
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid var(--ol-hair);
-  border-radius: 99px;
-  background: #fff;
+  border: 0;
+  border-radius: 8px;
+  background: #f2f4f6;
   color: var(--ol-ink);
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color 0.3s, color 0.3s, border-color 0.3s;
 }

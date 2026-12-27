@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { NumberField, Segmented } from "./typography-controls";
 import {
   Columns2,
   BadgeCheck,
@@ -457,6 +458,21 @@ export function boundedNumberProp(
     : fallback;
 }
 
+/** Angka opsional: kembali null bila belum diisi, supaya bisa dibedakan dari nilai 0. */
+export function optionalNumberProp(
+  props: PageBlockProps,
+  key: string,
+  min: number,
+  max: number,
+) {
+  const raw = props[key];
+  if (raw === undefined || raw === null || raw === "") return null;
+  const value = Number(raw);
+  return Number.isFinite(value)
+    ? Math.max(min, Math.min(max, Math.round(value)))
+    : null;
+}
+
 export const TEXT_BLEND_MODES = [
   "normal",
   "multiply",
@@ -632,97 +648,56 @@ export function BorderRadiusControl({
   const custom = stringProp(props, "borderRadiusMode", "all") === "custom";
   const allRadius = radiusProp(props, "borderRadius");
 
-  const updateRadius = (key: string, value: string) => {
-    const radius = Math.max(0, Math.min(96, Math.round(Number(value) || 0)));
-    onChange({ [key]: radius });
-  };
-
   return (
-    <fieldset className="page-builder-radius-control">
-      <legend className="page-builder-radius-visually-hidden">Corner radius</legend>
-      <div
-        className="page-builder-radius-modes"
-        role="group"
-        aria-label="Corner radius mode"
-      >
-        <button
-          type="button"
-          className="page-builder-radius-mode-button"
-          aria-label="Uniform radius"
-          title="Uniform radius"
-          aria-pressed={!custom}
-          onClick={() => onChange({ borderRadiusMode: "all" })}
-        >
-          <CornerRadiusModeIcon mode="all" />
-          <span>Uniform</span>
-        </button>
-        <button
-          type="button"
-          className="page-builder-radius-mode-button"
-          aria-label="Set each corner"
-          title="Set each corner"
-          aria-pressed={custom}
-          onClick={() =>
-            onChange({
-              borderRadiusMode: "custom",
-              ...Object.fromEntries(
-                BORDER_RADIUS_CORNERS.map(({ key }) => [
-                  key,
-                  custom ? radiusProp(props, key, allRadius) : allRadius,
-                ]),
-              ),
-            })
-          }
-        >
-          <CornerRadiusModeIcon mode="custom" />
-          <span>Per corner</span>
-        </button>
-      </div>
+    <div className="pbi-radius">
+      <Segmented
+        label="Corner radius mode"
+        value={custom ? "custom" : "all"}
+        options={[
+          { value: "all", title: "Uniform radius", label: <span className="pbi-seg-icon"><CornerRadiusModeIcon mode="all" />Uniform</span> },
+          { value: "custom", title: "Set each corner", label: <span className="pbi-seg-icon"><CornerRadiusModeIcon mode="custom" />Per corner</span> },
+        ]}
+        onChange={(mode) =>
+          mode === "all"
+            ? onChange({ borderRadiusMode: "all" })
+            : onChange({
+                borderRadiusMode: "custom",
+                ...Object.fromEntries(
+                  BORDER_RADIUS_CORNERS.map(({ key }) => [
+                    key,
+                    custom ? radiusProp(props, key, allRadius) : allRadius,
+                  ]),
+                ),
+              })
+        }
+      />
       {!custom ? (
-        <label className="page-builder-radius-label page-builder-radius-uniform">
-          <span>All corners</span>
-          <span className="page-builder-radius-input-wrap">
-            <input
-              type="number"
+        <NumberField
+          label="Corner radius in pixels"
+          rowLabel="All corners"
+          value={allRadius}
+          min={0}
+          max={96}
+          unit="px"
+          onChange={(radius) => onChange({ borderRadius: radius })}
+        />
+      ) : (
+        <div className="pbi-pair">
+          {BORDER_RADIUS_CORNERS.map(({ key, label, position }) => (
+            <NumberField
+              key={key}
+              label={`${label} corner radius`}
+              prefix={<BorderRadiusCornerIcon position={position} />}
+              value={radiusProp(props, key, allRadius)}
               min={0}
               max={96}
-              step={1}
-              value={allRadius}
-              aria-label="Corner radius in pixels"
-              onChange={(event) =>
-                updateRadius("borderRadius", event.target.value)
-              }
+              unit="px"
+              onChange={(radius) => onChange({ [key]: radius })}
             />
-            <span>px</span>
-          </span>
-        </label>
-      ) : (
-        <div className="page-builder-radius-corners">
-          {BORDER_RADIUS_CORNERS.map(({ key, label, position }) => (
-            <label
-              className="page-builder-radius-label page-builder-radius-corner-field"
-              key={key}
-              title={label}
-            >
-              <BorderRadiusCornerIcon position={position} />
-              <span className="page-builder-radius-input-wrap">
-                <input
-                  type="number"
-                  min={0}
-                  max={96}
-                  step={1}
-                  value={radiusProp(props, key, allRadius)}
-                  aria-label={`${label} corner radius`}
-                  onChange={(event) => updateRadius(key, event.target.value)}
-                />
-                <span>px</span>
-              </span>
-            </label>
           ))}
         </div>
       )}
-      <small>Batas radius 0–96 px.</small>
-    </fieldset>
+    </div>
   );
 }
 

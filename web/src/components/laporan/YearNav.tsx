@@ -11,12 +11,12 @@ export default function YearNav({ years }: { years: YearItem[] }) {
   const navRef = useRef<HTMLElement>(null);
   const btns = useRef<(HTMLButtonElement | null)[]>([]);
   const [active, setActive] = useState(0);
-  const [box, setBox] = useState({ x: 0, y: 0, w: 0, h: 0 });
+  const [box, setBox] = useState({ x: 0, w: 0 });
   const [ready, setReady] = useState(false);
 
   const measure = useCallback(() => {
     const b = btns.current[active];
-    if (b) setBox({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight });
+    if (b) setBox({ x: b.offsetLeft, w: b.offsetWidth });
   }, [active]);
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export default function YearNav({ years }: { years: YearItem[] }) {
     <nav ref={navRef} className={s.sc} aria-label="Lompat ke tahun" data-lenis-prevent>
       <span
         className={`${s.scind} ${ready ? "" : s.still}`}
-        style={{ width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)` }}
+        style={{ width: box.w, transform: `translateX(${box.x}px)` }}
         aria-hidden="true"
       />
       <span className={s.sci}>
@@ -79,7 +79,6 @@ export default function YearNav({ years }: { years: YearItem[] }) {
             }}
           >
             {y.label}
-            {y.count !== undefined ? <i>{y.count}</i> : null}
           </button>
         ))}
       </span>

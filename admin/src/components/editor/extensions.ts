@@ -3,9 +3,11 @@ import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
 import TextAlign from "@tiptap/extension-text-align";
-import { TextStyle } from "@tiptap/extension-text-style";
+import { FontFamily, FontSize, TextStyle } from "@tiptap/extension-text-style";
+import { LetterSpacing } from "./letter-spacing";
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
+import { Subscript, Superscript } from "./script-marks";
 import Placeholder from "@tiptap/extension-placeholder";
 import CharacterCount from "@tiptap/extension-character-count";
 import { Table } from "@tiptap/extension-table";
@@ -17,6 +19,7 @@ function createEditorExtensions(enableImageAlignment = false): AnyExtension[] {
   return [
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4] },
+      link: false,
     }),
 
     Link.configure({
@@ -37,9 +40,14 @@ function createEditorExtensions(enableImageAlignment = false): AnyExtension[] {
     }),
 
     TextStyle,
+    FontSize,
+    FontFamily,
+    LetterSpacing,
     Color,
 
     Highlight.configure({ multicolor: true }),
+    Subscript,
+    Superscript,
 
     Placeholder.configure({
       placeholder: "Mulai menulis di sini...",
@@ -65,6 +73,14 @@ export const WARNA_TEKS = [
   { nama: "Hijau", nilai: "#15803d" },
   { nama: "Merah", nilai: "#b91c1c" },
   { nama: "Abu", nilai: "#64748b" },
+];
+
+export const PALET_TEKS = [
+  ...WARNA_TEKS,
+  { nama: "Biru merek", nilai: "#2b388f" },
+  { nama: "Oranye merek", nilai: "#f48121" },
+  { nama: "Hitam pekat", nilai: "#000000" },
+  { nama: "Putih", nilai: "#ffffff" },
 ];
 
 export const WARNA_SOROT = [

@@ -47,7 +47,7 @@ export function SectionSettingsDialog({
   const isFormBlock = settingsBlock?.component === "form";
 
   return (
-    <DialogShell title={settingsTitle} onClose={onClose} mode="inspector" block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange} closable={Boolean(settingsBlock)}>
+    <DialogShell title={settingsTitle} onClose={onClose} mode="inspector" block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange} onPropsChange={updateSelectedProps} closable={Boolean(settingsBlock)}>
       <div className="page-builder-settings-content">
         <div className="page-builder-settings-fields">
             {settingsBlock ? (
@@ -343,7 +343,7 @@ export function SectionSettingsDialog({
               removeBlock(settingsTargetSectionId, settingsBlock.id)
             }
           >
-            <Trash2 size={14} /> Delete block
+            <Trash2 size={14} /> Hapus blok
           </button>
         </footer>
       )}

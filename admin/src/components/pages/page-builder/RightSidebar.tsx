@@ -1,6 +1,17 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import type { PageBuilderBlock, PageLayoutMode } from "@/features/pages/page-layout";
+import type { PageBlockProps } from "@/features/pages/page-layout";
+import { PlacementFields } from "./PlacementFields";
+import { EntranceFields, hasEntranceFields } from "./EntranceFields";
+import { InspectorSection } from "./InspectorSection";
+
+const ENTRANCE_NAMES: Record<string, string> = { fade: "Memudar", rise: "Naik", zoom: "Perbesar" };
+
+function entranceSummary(props: PageBlockProps) {
+  const animation = typeof props.animation === "string" ? props.animation : "none";
+  return ENTRANCE_NAMES[animation] ?? "Tanpa animasi";
+}
 
 export function RightSidebar({
   title,
@@ -9,6 +20,7 @@ export function RightSidebar({
   block,
   layoutMode,
   onPlacementChange,
+  onPropsChange,
   closable = true,
 }: {
   title: string;
@@ -17,50 +29,11 @@ export function RightSidebar({
   block?: PageBuilderBlock;
   layoutMode?: PageLayoutMode;
   onPlacementChange?: (placement: { x: number; y: number; w: number; h: number }) => void;
+  /** Dipakai bagian "Animasi masuk" untuk blok yang tidak punya inspector animasi sendiri. */
+  onPropsChange?: (partial: PageBlockProps) => void;
   closable?: boolean;
 }) {
   const placement = block && layoutMode === "mobile" ? block.mobile : block;
-  const placementVersion = JSON.stringify([
-    block?.id,
-    layoutMode,
-    placement?.x,
-    placement?.y,
-    placement?.w,
-    placement?.h,
-  ]);
-  const [placementDraftState, setPlacementDraftState] = useState<{
-    version: string;
-    values: Partial<Record<"x" | "y" | "w" | "h", string>>;
-  }>({ version: "", values: {} });
-  const placementDrafts: Partial<Record<"x" | "y" | "w" | "h", string>> =
-    placementDraftState.version === placementVersion
-      ? placementDraftState.values
-      : {};
-
-  const commitPlacement = (key: "x" | "y" | "w" | "h") => {
-    if (!placement || !onPlacementChange) return;
-    const rawValue = placementDrafts[key];
-    if (rawValue === undefined) return;
-
-    const parsed = Number(rawValue);
-    const minimum = key === "w" || key === "h" ? 1 : 0;
-    if (rawValue.trim() && Number.isFinite(parsed)) {
-      onPlacementChange({
-        x: placement.x,
-        y: placement.y,
-        w: placement.w,
-        h: placement.h,
-        [key]: Math.max(minimum, Math.round(parsed)),
-      });
-    }
-
-    setPlacementDraftState((state) => {
-      const drafts = state.version === placementVersion ? state.values : {};
-      const { [key]: _draft, ...remaining } = drafts;
-      return { version: placementVersion, values: remaining };
-    });
-  };
-
   return (
     <aside className="page-builder-right-sidebar" aria-label={title}>
       <header className="page-builder-right-sidebar-header">
@@ -69,47 +42,27 @@ export function RightSidebar({
       </header>
       {children}
       {block && placement && onPlacementChange && (
-        <details className="page-builder-right-sidebar-layout">
-          <summary>Position &amp; size</summary>
-          <p className="page-builder-right-sidebar-layout-hint">
-            Nilai menggunakan satuan grid.
-          </p>
-          <div>
-            {(
-              [
-                ["x", "Column"],
-                ["y", "Row"],
-                ["w", "Width"],
-                ["h", "Height"],
-              ] as ["x" | "y" | "w" | "h", string][]
-            ).map(([key, label]) => (
-              <label key={key}>
-                {label}
-                <input
-                  type="number"
-                  min={key === "w" || key === "h" ? 1 : 0}
-                  step={1}
-                  inputMode="numeric"
-                  aria-label={`${label} blok dalam grid`}
-                  value={placementDrafts[key] ?? placement[key]}
-                  onChange={(event) =>
-                    setPlacementDraftState({
-                      version: placementVersion,
-                      values: {
-                        ...placementDrafts,
-                        [key]: event.target.value,
-                      },
-                    })
-                  }
-                  onBlur={() => commitPlacement(key)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                  }}
-                />
-              </label>
-            ))}
-          </div>
-        </details>
+        <InspectorSection
+          id="block.position"
+          title="Position & size"
+          summary={`${placement.w} × ${placement.h}`}
+        >
+          <PlacementFields
+            placement={placement}
+            layoutMode={layoutMode ?? "desktop"}
+            onChange={onPlacementChange}
+          />
+        </InspectorSection>
+      )}
+      {block && onPropsChange && hasEntranceFields(block.component) && (
+        <InspectorSection
+          id="block.entrance"
+          title="Entrance animation"
+          defaultOpen={false}
+          summary={entranceSummary(block.props)}
+        >
+          <EntranceFields props={block.props} onChange={onPropsChange} />
+        </InspectorSection>
       )}
     </aside>
   );

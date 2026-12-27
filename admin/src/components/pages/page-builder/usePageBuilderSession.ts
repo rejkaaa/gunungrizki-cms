@@ -18,6 +18,8 @@ export type PageBuilderView =
 
 export type PageBuilderSessionState = {
   selected: PageBuilderSelection | null;
+  /** Blok lain di section yang sama yang ikut terpilih (Shift/Ctrl+klik). `selected` adalah jangkarnya. */
+  extraSelectedIds: string[];
   activeSectionId: string | null;
   settingsTarget: PageBuilderInspectorTarget | null;
   view: PageBuilderView;
@@ -28,6 +30,8 @@ export type PageBuilderSessionState = {
 type SessionAction =
   | { type: "set-active-section"; sectionId: string }
   | { type: "select-block"; sectionId: string; blockId: string }
+  | { type: "toggle-block"; sectionId: string; blockId: string }
+  | { type: "select-blocks"; sectionId: string; blockIds: string[] }
   | { type: "open-section-settings"; sectionId: string }
   | { type: "show-section-settings"; sectionId: string }
   | { type: "target-section"; sectionId: string }
@@ -60,6 +64,7 @@ export function createPageBuilderSessionState(
   const firstSectionId = layout.sections[0]?.id ?? null;
   return {
     selected: null,
+    extraSelectedIds: [],
     activeSectionId: firstSectionId,
     settingsTarget: firstSectionId
       ? { sectionId: firstSectionId, blockId: null }
@@ -87,6 +92,12 @@ export function reconcilePageBuilderSession(
     selected = null;
   }
 
+  const extraSelectedIds = selected
+    ? state.extraSelectedIds.filter((id) => hasBlock(layout, selected!.sectionId, id))
+    : [];
+  const extraChanged =
+    extraSelectedIds.length !== state.extraSelectedIds.length;
+
   let settingsTarget = state.settingsTarget;
   if (settingsTarget && !findSection(layout, settingsTarget.sectionId)) {
     settingsTarget = null;
@@ -104,12 +115,19 @@ export function reconcilePageBuilderSession(
   if (
     activeSectionId === state.activeSectionId &&
     selected === state.selected &&
-    settingsTarget === state.settingsTarget
+    settingsTarget === state.settingsTarget &&
+    !extraChanged
   ) {
     return state;
   }
 
-  return { ...state, activeSectionId, selected, settingsTarget };
+  return {
+    ...state,
+    activeSectionId,
+    selected,
+    extraSelectedIds,
+    settingsTarget,
+  };
 }
 
 export function pageBuilderSessionReducer(
@@ -121,11 +139,57 @@ export function pageBuilderSessionReducer(
       return state.activeSectionId === action.sectionId
         ? state
         : { ...state, activeSectionId: action.sectionId };
+    case "toggle-block": {
+      if (!state.selected || state.selected.sectionId !== action.sectionId) {
+        return {
+          ...state,
+          activeSectionId: action.sectionId,
+          selected: { sectionId: action.sectionId, blockId: action.blockId },
+          extraSelectedIds: [],
+          settingsTarget: { sectionId: action.sectionId, blockId: action.blockId },
+        };
+      }
+      const current = [state.selected.blockId, ...state.extraSelectedIds];
+      const next = current.includes(action.blockId)
+        ? current.filter((id) => id !== action.blockId)
+        : [...current, action.blockId];
+      if (next.length === 0) {
+        return {
+          ...state,
+          selected: null,
+          extraSelectedIds: [],
+          settingsTarget: { sectionId: action.sectionId, blockId: null },
+        };
+      }
+      return {
+        ...state,
+        selected: { sectionId: action.sectionId, blockId: next[0] },
+        extraSelectedIds: next.slice(1),
+        settingsTarget: {
+          sectionId: action.sectionId,
+          blockId: next.length === 1 ? next[0] : null,
+        },
+      };
+    }
+    case "select-blocks": {
+      if (action.blockIds.length === 0) return state;
+      return {
+        ...state,
+        activeSectionId: action.sectionId,
+        selected: { sectionId: action.sectionId, blockId: action.blockIds[0] },
+        extraSelectedIds: action.blockIds.slice(1),
+        settingsTarget: {
+          sectionId: action.sectionId,
+          blockId: action.blockIds.length === 1 ? action.blockIds[0] : null,
+        },
+      };
+    }
     case "select-block":
       return {
         ...state,
         activeSectionId: action.sectionId,
         selected: { sectionId: action.sectionId, blockId: action.blockId },
+        extraSelectedIds: [],
         settingsTarget: { sectionId: action.sectionId, blockId: action.blockId },
       };
     case "open-section-settings":
@@ -133,12 +197,14 @@ export function pageBuilderSessionReducer(
         ...state,
         activeSectionId: action.sectionId,
         selected: null,
+        extraSelectedIds: [],
         settingsTarget: { sectionId: action.sectionId, blockId: null },
       };
     case "show-section-settings":
       return {
         ...state,
         selected: null,
+        extraSelectedIds: [],
         settingsTarget: { sectionId: action.sectionId, blockId: null },
       };
     case "target-section":
@@ -152,9 +218,10 @@ export function pageBuilderSessionReducer(
             ...state,
             activeSectionId: action.sectionId,
             selected: null,
+            extraSelectedIds: [],
             settingsTarget: { sectionId: action.sectionId, blockId: null },
           }
-        : { ...state, selected: null, settingsTarget: null };
+        : { ...state, selected: null, extraSelectedIds: [], settingsTarget: null };
     case "escape":
       if (state.toolDialogOpen) {
         return { ...state, toolDialogOpen: false };
@@ -162,10 +229,14 @@ export function pageBuilderSessionReducer(
       if (state.galleryOpen) {
         return { ...state, galleryOpen: false };
       }
-      if (state.settingsTarget?.blockId) {
+      if (
+        state.settingsTarget &&
+        (state.settingsTarget.blockId || state.extraSelectedIds.length > 0)
+      ) {
         return {
           ...state,
           selected: null,
+          extraSelectedIds: [],
           settingsTarget: {
             sectionId: state.settingsTarget.sectionId,
             blockId: null,
@@ -175,6 +246,7 @@ export function pageBuilderSessionReducer(
       return {
         ...state,
         selected: null,
+        extraSelectedIds: [],
         settingsTarget: state.activeSectionId
           ? { sectionId: state.activeSectionId, blockId: null }
           : null,
@@ -222,6 +294,12 @@ export function usePageBuilderSession(layout: PageLayoutEditorData) {
   const selectBlock = useCallback((sectionId: string, blockId: string) => {
     dispatch({ type: "select-block", sectionId, blockId });
   }, []);
+  const toggleBlock = useCallback((sectionId: string, blockId: string) => {
+    dispatch({ type: "toggle-block", sectionId, blockId });
+  }, []);
+  const selectBlocks = useCallback((sectionId: string, blockIds: string[]) => {
+    dispatch({ type: "select-blocks", sectionId, blockIds });
+  }, []);
   const openSectionSettings = useCallback((sectionId: string) => {
     dispatch({ type: "open-section-settings", sectionId });
   }, []);
@@ -249,6 +327,8 @@ export function usePageBuilderSession(layout: PageLayoutEditorData) {
     ...state,
     setActiveSection,
     selectBlock,
+    toggleBlock,
+    selectBlocks,
     openSectionSettings,
     showSectionSettings,
     targetSection,

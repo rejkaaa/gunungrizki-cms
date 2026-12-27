@@ -15,7 +15,6 @@ import {
   yearId,
 } from "@/lib/laporan";
 import DocCard from "./DocCard";
-import RecentCard from "./RecentCard";
 import ShelfSection from "./ShelfSection";
 import YearNav from "./YearNav";
 import s from "./Laporan.module.css";
@@ -87,7 +86,6 @@ export default function ArsipBrowser({
   const filtering = Boolean(query || categoryId);
   const years = archive?.years ?? [];
   const categories = archive?.categories ?? [];
-  const recent = archive?.recent ? toArsipDoc(archive.recent) : null;
   const olderYears = years.slice(4);
   const selectedArchiveGroup = selectedArchiveYear
     ? archiveGroups[selectedArchiveYear] ?? null
@@ -343,8 +341,6 @@ export default function ArsipBrowser({
 
   return (
     <>
-      {!filtering && recent ? <RecentCard doc={recent} /> : null}
-
       <div className={s.ctl}>
         <div className={s.sr}>
           <label htmlFor="cari-laporan" className="sr-only">Cari laporan</label>

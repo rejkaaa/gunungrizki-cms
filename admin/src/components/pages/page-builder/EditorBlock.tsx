@@ -32,6 +32,7 @@ import {
   TOOL_BY_TYPE, blockBorderRadius, boundedNumberProp, hasRoundedCorners,
   headingLevelProp, imageAspectRatioStyle, imageEffectFilter, imageShapeClipPath,
   mediaItemsProp, mediaProp, stringProp, textDesignStyle,
+  optionalNumberProp,
 } from "./block-utils";
 import { EditableHtml, InlineTextEditor } from "./text-editor";
 
@@ -90,6 +91,12 @@ export function EditorBlock({
   const [textFocusRequest, setTextFocusRequest] = useState(0);
   const [verticalAlignMenuOpen, setVerticalAlignMenuOpen] = useState(false);
   const verticalAlign = stringProp(props, "verticalAlign", "top");
+  const textTypography = {
+    fontSize: optionalNumberProp(props, "fontSize", 8, 200),
+    lineHeight: optionalNumberProp(props, "lineHeight", 80, 250),
+    letterSpacing: optionalNumberProp(props, "letterSpacing", -10, 50),
+    fontFamily: stringProp(props, "fontFamily", "") || null,
+  };
   const VerticalAlignIcon =
     verticalAlign === "middle"
       ? AlignVerticalJustifyCenter
@@ -393,6 +400,7 @@ export function EditorBlock({
             align={stringProp(props, "align", "left")}
             verticalAlign={stringProp(props, "verticalAlign", "top")}
             size={stringProp(props, "size", "medium")}
+            typography={textTypography}
             manualHeight={block.manualHeight}
             editMode={textEditMode}
             focusRequest={textFocusRequest}

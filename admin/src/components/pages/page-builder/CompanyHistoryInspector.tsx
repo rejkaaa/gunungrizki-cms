@@ -18,6 +18,7 @@ import {
   readCompanyHistory,
   type CompanyHistoryEntry,
 } from "./company-history";
+import { InspectorSection } from "./InspectorSection";
 import styles from "./CompanyHistoryInspector.module.css";
 
 /**
@@ -147,17 +148,13 @@ export function CompanyHistoryInspector({
       </div>
 
       <header className={styles.intro}>
-        <h2>Company history</h2>
         <p>Kronologi tonggak perusahaan. Urutan di sini sama dengan urutan di website, dari yang terlama ke terbaru.</p>
       </header>
 
-      <section className={styles.group} aria-labelledby={`${uid}-head`}>
-        <div className={styles.groupHead}>
-          <h3 id={`${uid}-head`}>Title and introduction</h3>
-        </div>
+      <InspectorSection id="history.intro" title="Title and introduction">
         <div className={styles.field}>
           <div className={styles.label}>
-            <label htmlFor={`${uid}-title`}>Title</label>
+            <label htmlFor={`${uid}-title`}>Judul</label>
             <Counter length={data.title.length} max={LIMITS.title} />
           </div>
           <input
@@ -173,7 +170,7 @@ export function CompanyHistoryInspector({
         </div>
         <div className={styles.field}>
           <div className={styles.label}>
-            <label htmlFor={`${uid}-desc`}>Introduction (optional)</label>
+            <label htmlFor={`${uid}-desc`}>Pengantar (opsional)</label>
             <Counter length={(data.description ?? "").length} max={LIMITS.description} />
           </div>
           <textarea
@@ -189,25 +186,27 @@ export function CompanyHistoryInspector({
             Teks biasa. Baris kosong memulai paragraf baru.
           </p>
         </div>
-      </section>
+      </InspectorSection>
 
-      <section className={styles.group} aria-labelledby={`${uid}-list`}>
-        <div className={styles.groupHead}>
-          <h3 id={`${uid}-list`}>Milestones</h3>
+      <InspectorSection
+        id="history.milestones"
+        title="Milestones"
+        action={
           <span className={cx(styles.count, full && styles.countFull)}>
             {entries.length}/{LIMITS.entries}
           </span>
-        </div>
+        }
+      >
 
         {unsorted && (
           <button type="button" className={styles.sortButton} onClick={sortByYear}>
-            <ArrowUpDown size={14} aria-hidden="true" /> Sort by oldest year
+            <ArrowUpDown size={14} aria-hidden="true" /> Urutkan dari tahun terlama
           </button>
         )}
 
         {entries.length === 0 ? (
           <div className={styles.empty}>
-            <p className={styles.emptyTitle}>No milestones yet</p>
+            <p className={styles.emptyTitle}>Belum ada tonggak</p>
             <p className={styles.help}>
               Tambahkan tonggak pertama. Isi tahun, judul, dan keterangannya sesuai teks sejarah resmi perusahaan.
               Blok ini tidak tampil di website sebelum ada tonggak yang berisi.
@@ -263,7 +262,7 @@ export function CompanyHistoryInspector({
                     <div className={styles.pair}>
                       <div className={styles.field}>
                         <div className={styles.label}>
-                          <label htmlFor={`${bodyId}-year`}>Year</label>
+                          <label htmlFor={`${bodyId}-year`}>Tahun</label>
                         </div>
                         <input
                           id={`${bodyId}-year`}
@@ -285,7 +284,7 @@ export function CompanyHistoryInspector({
                       </div>
                       <div className={styles.field}>
                         <div className={styles.label}>
-                          <label htmlFor={`${bodyId}-title`}>Milestone title</label>
+                          <label htmlFor={`${bodyId}-title`}>Judul tonggak</label>
                           <Counter length={entry.title.length} max={LIMITS.entryTitle} />
                         </div>
                         <input
@@ -307,7 +306,7 @@ export function CompanyHistoryInspector({
 
                     <div className={styles.field}>
                       <div className={styles.label}>
-                        <label htmlFor={`${bodyId}-desc`}>Description</label>
+                        <label htmlFor={`${bodyId}-desc`}>Keterangan</label>
                         <Counter length={entry.description.length} max={LIMITS.entryDescription} />
                       </div>
                       <textarea
@@ -325,10 +324,10 @@ export function CompanyHistoryInspector({
                         {thumb ? <img src={thumb} alt="" /> : <ImageIcon size={18} />}
                       </div>
                       <div className={styles.photoBody}>
-                        <p className={styles.photoLabel}>Photo (optional)</p>
+                        <p className={styles.photoLabel}>Foto (opsional)</p>
                         <div className={styles.photoActions}>
                           <button type="button" className={styles.softButton} onClick={() => setPickFor(entry.id)}>
-                          {hasPhoto ? "Change photo" : "Choose from Media Library"}
+                          {hasPhoto ? "Ganti foto" : "Pilih dari Pustaka Media"}
                           </button>
                           {hasPhoto && (
                             <button
@@ -345,7 +344,7 @@ export function CompanyHistoryInspector({
                     {hasPhoto && (
                       <div className={styles.field}>
                         <div className={styles.label}>
-                          <label htmlFor={`${bodyId}-alt`}>Photo alt text</label>
+                          <label htmlFor={`${bodyId}-alt`}>Teks alternatif foto</label>
                           <Counter length={(entry.alt ?? "").length} max={LIMITS.alt} />
                         </div>
                         <input
@@ -355,7 +354,7 @@ export function CompanyHistoryInspector({
                           autoComplete="off"
                           maxLength={LIMITS.alt}
                           value={entry.alt ?? ""}
-                        placeholder={entry.media?.alt || "Describe the photo"}
+                        placeholder={entry.media?.alt || "Jelaskan isi foto"}
                           onChange={(e) => patch(entry.id, { alt: e.target.value })}
                         />
                       </div>
@@ -368,7 +367,7 @@ export function CompanyHistoryInspector({
                         onClick={() => remove(entry.id)}
                       >
                         <Trash2 size={14} aria-hidden="true" />
-                      {confirming ? "Click again to delete" : "Delete milestone"}
+                      {confirming ? "Klik lagi untuk menghapus" : "Hapus tonggak"}
                       </button>
                     </div>
                   </div>
@@ -379,9 +378,9 @@ export function CompanyHistoryInspector({
         )}
 
         <button type="button" className={styles.add} onClick={add} disabled={full}>
-        <Plus size={15} aria-hidden="true" /> {full ? "Milestone limit reached" : "Add milestone"}
+        <Plus size={15} aria-hidden="true" /> {full ? "Batas tonggak tercapai" : "Tambah tonggak"}
         </button>
-      </section>
+      </InspectorSection>
 
       {pickFor && (
         <MediaDialog

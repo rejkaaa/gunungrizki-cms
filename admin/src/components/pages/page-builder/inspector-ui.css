@@ -1,0 +1,642 @@
+/* Inspector Page Builder: baris label-kontrol dan kolom angka ala Figma. */
+/* Inspector Page Builder: bagian yang bisa dilipat, baris label-kontrol, dan kolom angka ala Figma. */
+
+:root {
+  --pbi-ink: #1b2a22;
+  --pbi-muted: #5f6d75;
+  --pbi-faint: #8793a0;
+  --pbi-line: #e8ecef;
+  --pbi-field: #f2f4f6;
+  --pbi-field-hover: #e9edf0;
+  --pbi-field-focus: #e4e9ee;
+  --pbi-accent: #004382;
+  --pbi-accent-soft: #e6eef7;
+}
+
+/* ---------- Baris label + kontrol ---------- */
+
+.pbi-row {
+  display: grid;
+  min-height: 30px;
+  grid-template-columns: minmax(0, 1fr) 124px;
+  align-items: center;
+  gap: 12px;
+}
+
+.pbi-row-label {
+  min-width: 0;
+  color: var(--pbi-muted);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.pbi-row-label.is-scrub {
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.pbi-row-control {
+  display: flex;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.pbi-row-control > * {
+  max-width: 100%;
+}
+
+.pbi-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* ---------- Kolom angka ---------- */
+
+.pbi-num {
+  position: relative;
+  display: flex;
+  height: 30px;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  background: var(--pbi-field);
+  padding: 0 4px 0 9px;
+  color: var(--pbi-ink);
+  transition: background-color 120ms, box-shadow 120ms;
+}
+
+.pbi-num:hover {
+  background: var(--pbi-field-hover);
+}
+
+.pbi-num:focus-within {
+  background: var(--pbi-field-focus);
+}
+
+.pbi-num-prefix {
+  min-width: 12px;
+  flex: none;
+  color: var(--pbi-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.pbi-num.pbi-num.pbi-num > input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  outline: 0;
+}
+
+.pbi-num.pbi-num.pbi-num > input::placeholder {
+  color: var(--pbi-faint);
+}
+
+.pbi-num-unit {
+  flex: none;
+  color: var(--pbi-faint);
+  font-size: 11.5px;
+}
+
+.pbi-num-presets {
+  position: relative;
+  flex: none;
+}
+
+.pbi-num-presets > button {
+  display: grid;
+  width: 20px;
+  height: 22px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pbi-faint);
+  opacity: 0;
+  transition: opacity 120ms, background-color 120ms;
+}
+
+.pbi-num:hover .pbi-num-presets > button,
+.pbi-num:focus-within .pbi-num-presets > button,
+.pbi-num-presets > button[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.pbi-num-presets > button:hover {
+  background: rgb(0 0 0 / 0.06);
+  color: var(--pbi-ink);
+}
+
+.pbi-num-presets > ul {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  right: 0;
+  max-height: 220px;
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid var(--pbi-line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 4px;
+  list-style: none;
+  box-shadow: 0 10px 28px rgb(27 42 34 / 0.16);
+}
+
+.pbi-num-presets li > button {
+  display: block;
+  width: 100%;
+  min-width: 88px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 6px 10px;
+  color: var(--pbi-ink);
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pbi-num-presets li > button:hover,
+.pbi-num-presets li > button[aria-selected="true"] {
+  background: var(--pbi-accent-soft);
+  color: var(--pbi-accent);
+}
+
+/* Di toolbar teks, kolom angka dibuat ringkas. */
+
+.page-builder-text-toolbar .pbi-num,
+.pbi-num.is-toolbar {
+  height: 28px;
+  width: 78px;
+}
+
+/* ---------- Select, tombol segmen, dan toggle di sidebar ---------- */
+
+.page-builder-right-sidebar [data-select-control] {
+  width: 100%;
+  min-height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--pbi-field);
+  box-shadow: none;
+  font-size: 12.5px;
+}
+
+.page-builder-right-sidebar [data-select-control]:hover {
+  background-color: var(--pbi-field-hover);
+}
+
+.page-builder-right-sidebar [data-select-control]:focus-visible {
+  background-color: var(--pbi-field-focus);
+  box-shadow: none;
+  outline: 0;
+}
+
+/* ---------- Posisi & ukuran ---------- */
+
+.page-builder-placement {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+}
+
+.page-builder-placement-align {
+  display: flex;
+  gap: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pbi-field);
+  padding: 2px;
+}
+
+.page-builder-placement-align button {
+  display: grid;
+  height: 26px;
+  flex: 1;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pbi-muted);
+}
+
+.page-builder-placement-align button:hover:not(:disabled) {
+  background: #fff;
+  color: var(--pbi-accent);
+  box-shadow: 0 1px 2px rgb(27 42 34 / 0.12);
+}
+
+.page-builder-placement .page-builder-placement-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.page-builder-placement .page-builder-placement-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--pbi-faint);
+  font-size: 11.5px;
+}
+
+.page-builder-placement-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 4px 6px;
+  margin-left: -6px;
+  color: var(--pbi-muted);
+  font-size: 12px;
+}
+
+.page-builder-placement-lock:hover,
+.page-builder-placement-lock.is-active {
+  background: var(--pbi-accent-soft);
+  color: var(--pbi-accent);
+}
+
+/* ---------- Warna, saklar, segmen ---------- */
+
+.pbi-color {
+  display: flex;
+  height: 30px;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  background: var(--pbi-field);
+  padding: 0 8px;
+  color: var(--pbi-ink);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.pbi-color:hover {
+  background: var(--pbi-field-hover);
+}
+
+.pbi-color:focus-within {
+  background: var(--pbi-field-focus);
+}
+
+.pbi-color.pbi-color.pbi-color > input[type="color"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: none;
+  border: 1px solid rgb(0 0 0 / 0.14);
+  border-radius: 5px;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.pbi-color input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.pbi-color input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 4px;
+}
+
+.pbi-toggle {
+  position: relative;
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.pbi-toggle.pbi-toggle.pbi-toggle > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pbi-toggle-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  flex: none;
+  border-radius: 999px;
+  background: #cdd5da;
+  transition: background-color 160ms;
+}
+
+.pbi-toggle-track::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  content: "";
+  transition: transform 160ms cubic-bezier(0.2, 0.72, 0.2, 1);
+}
+
+.pbi-toggle > input:checked + .pbi-toggle-track {
+  background: var(--pbi-accent);
+}
+
+.pbi-toggle > input:checked + .pbi-toggle-track::after {
+  transform: translateX(12px);
+}
+
+.pbi-toggle > input:focus-visible + .pbi-toggle-track {
+  outline: 2px solid var(--pbi-accent);
+  outline-offset: 2px;
+}
+
+.pbi-seg {
+  display: flex;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--pbi-field);
+  padding: 2px;
+}
+
+.pbi-seg > button {
+  display: grid;
+  min-height: 26px;
+  flex: 1;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0 8px;
+  color: var(--pbi-muted);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color 120ms, color 120ms;
+}
+
+.pbi-seg > button:hover {
+  color: var(--pbi-ink);
+}
+
+.pbi-seg > button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--pbi-accent);
+  box-shadow: 0 1px 2px rgb(27 42 34 / 0.14);
+}
+
+.pbi-seg > button:focus-visible {
+  outline: 2px solid var(--pbi-accent);
+  outline-offset: 1px;
+}
+
+.pbi-pair-row {
+  display: grid;
+  gap: 6px;
+}
+
+.pbi-num.pbi-num.pbi-num > input::placeholder {
+  color: #7d8993;
+}
+
+/* Semua inspector di sidebar memakai lebar isi yang sama: bagian mengatur padding sendiri. */
+
+.page-builder-right-sidebar .page-builder-image-inspector-body {
+  padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pbi-num,
+  .pbi-num-presets > button,
+  .pbi-toggle-track,
+  .pbi-toggle-track::after,
+  .pbi-seg > button {
+    transition: none;
+  }
+}
+
+/* ---------- Bagian yang bisa dilipat ---------- */
+
+.pbi-section {
+  border-bottom: 1px solid var(--pbi-line);
+}
+
+.pbi-section-head {
+  display: flex;
+  align-items: center;
+}
+
+.pbi-section-head > h3 {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+
+.pbi-section-head > h3 > button {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 16px;
+  color: var(--pbi-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.pbi-section-head > h3 > button:hover {
+  background: #f6f8f9;
+}
+
+.pbi-section-head > h3 > button:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--pbi-accent);
+}
+
+.pbi-section-title {
+  flex: none;
+}
+
+.pbi-section-summary {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--pbi-faint);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pbi-section-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--pbi-faint);
+  transition: transform 200ms cubic-bezier(0.2, 0.72, 0.2, 1);
+}
+
+.pbi-section:not(.is-open) .pbi-section-chevron {
+  transform: rotate(-90deg);
+}
+
+.pbi-section-action {
+  display: flex;
+  flex: none;
+  padding-right: 12px;
+}
+
+.pbi-section-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 220ms cubic-bezier(0.2, 0.72, 0.2, 1);
+}
+
+.pbi-section.is-open > .pbi-section-body {
+  grid-template-rows: 1fr;
+}
+
+.pbi-section-inner {
+  min-height: 0;
+  overflow: hidden;
+  transition: overflow 0s 220ms;
+  transition-behavior: allow-discrete;
+}
+
+.pbi-section.is-open .pbi-section-inner {
+  overflow: visible;
+}
+
+.pbi-section-content {
+  display: grid;
+  gap: 8px;
+  padding: 2px 16px 16px;
+}
+
+.pbi-note {
+  margin: 2px 0 0;
+  color: var(--pbi-faint);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pbi-section-body,
+  .pbi-section-chevron,
+  .pbi-section-inner {
+    transition: none;
+  }
+}
+
+.pbi-seg-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pbi-seg-icon > svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.pbi-radius {
+  display: grid;
+  gap: 8px;
+}
+
+.pbi-radius .page-builder-radius-corner-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--pbi-faint);
+}
+
+.pbi-link-button {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pbi-accent-soft);
+  color: var(--pbi-accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pbi-link-button:hover {
+  background: #d9e6f3;
+}
+
+/* Tab Design/Animation memakai bagian yang bisa dilipat: isinya penuh lebar tanpa padding luar. */
+.page-builder-image-inspector-body:has(> .pbi-flush) {
+  padding: 0;
+}
+
+.pbi-flush {
+  display: grid;
+  gap: 0;
+}
+
+/* Inspector yang berisi bagian lipat: rapat ke tepi panel */
+.page-builder-settings-fields:has(.pbi-section) {
+  gap: 0;
+}
+
+.page-builder-settings-content .pbi-section:last-of-type {
+  border-bottom: 0;
+}
+
+/* Kolom di dalam kontrol .pbi-* tidak punya garis atau kotak sendiri,
+   apa pun state-nya; isian cukup berubah warna di pembungkusnya. */
+.pbi-num.pbi-num.pbi-num > input:focus,
+.pbi-num.pbi-num.pbi-num > input:focus-visible,
+.pbi-color.pbi-color.pbi-color input:focus,
+.pbi-color.pbi-color.pbi-color input:focus-visible {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: 0;
+}

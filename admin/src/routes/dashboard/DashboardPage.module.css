@@ -121,7 +121,6 @@
 .secondaryAction:focus-visible,
 .retryAction:focus-visible,
 .metric:focus-visible,
-.assetRow:focus-visible,
 .panelLink:focus-visible,
 .articleRow:focus-visible,
 .emptyAction:focus-visible {
@@ -192,7 +191,7 @@
 
 .metricsGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
 .metric {
@@ -288,49 +287,11 @@
   background: var(--d-ok);
 }
 
-.assetList,
 .articleList,
 .activityList {
   margin: 0;
   padding: 0 0 8px;
   list-style: none;
-}
-
-.assetRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 24px;
-  color: inherit;
-  font-size: 14px;
-  text-decoration: none;
-  transition: background-color 120ms ease;
-}
-
-.assetRow:hover {
-  background: var(--d-hover);
-}
-
-.assetIcon {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--d-accent-soft);
-  color: var(--d-accent);
-}
-
-.assetCount {
-  margin-left: auto;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 650;
-}
-
-.assetRow:hover .assetCount {
-  color: var(--d-accent);
 }
 
 .articleRow {
@@ -529,28 +490,6 @@
   height: 30px;
 }
 
-.assetSkeletons {
-  padding: 0 0 6px;
-}
-
-.assetSkeleton {
-  display: flex;
-  min-height: 52px;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid var(--d-line-soft);
-  padding: 0 24px;
-}
-
-.assetSkeleton .skeletonLabel {
-  width: 104px;
-}
-
-.assetSkeleton .skeletonValue {
-  width: 24px;
-  height: 17px;
-}
-
 .skeletonRows {
   padding: 0 24px 6px;
 }
@@ -587,6 +526,25 @@
   .recentGrid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .metricsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .metric,
+  .metricSkeleton {
+    border-bottom: 1px solid var(--d-line);
+  }
+
+  .metric:nth-child(3n),
+  .metricSkeleton:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .metric:nth-last-child(-n + 3),
+  .metricSkeleton:nth-last-child(-n + 3) {
+    border-bottom: 0;
+  }
 }
 
 @media (max-width: 800px) {
@@ -600,9 +558,19 @@
     padding: 16px 18px;
   }
 
+  .metric,
+  .metricSkeleton {
+    border-right: 1px solid var(--d-line);
+  }
+
   .metric:nth-child(2n),
   .metricSkeleton:nth-child(2n) {
     border-right: 0;
+  }
+
+  .metric:nth-last-child(-n + 3),
+  .metricSkeleton:nth-last-child(-n + 3) {
+    border-bottom: 1px solid var(--d-line);
   }
 
   .metric:nth-last-child(-n + 2),
@@ -615,14 +583,12 @@
   }
 
   .panelHeader,
-  .articleRow,
-  .assetRow {
+  .articleRow {
     padding-inline: 16px;
   }
 
   .activityList,
-  .skeletonRows,
-  .assetSkeleton {
+  .skeletonRows {
     padding-inline: 16px;
   }
 }

@@ -74,7 +74,7 @@ export function PagePdfInspector({
           value={stringProp(block.props, "title")}
           maxLength={180}
           onChange={(event) => onPropsChange({ title: event.target.value })}
-          placeholder="Example: Information Security Policy"
+          placeholder="Contoh: Kebijakan Keamanan Informasi"
         />
       </label>
 
@@ -92,7 +92,7 @@ export function PagePdfInspector({
             onClick={() => onPropsChange({ orientation: value })}
           >
             <span className={`page-builder-pdf-orient-icon is-${value}`} aria-hidden="true" />
-            {value === "portrait" ? "Portrait · A4" : "Landscape · A4"}
+            {value === "portrait" ? "Potret · A4" : "Lanskap · A4"}
           </button>
         ))}
       </fieldset>
@@ -133,7 +133,7 @@ export function PagePdfInspector({
         className="sr-only"
         type="file"
         accept="application/pdf,.pdf"
-        aria-label="Upload PDF file"
+        aria-label="Unggah berkas PDF"
         onChange={(event) => {
           handleUpload(event.currentTarget.files?.[0]);
           event.currentTarget.value = "";

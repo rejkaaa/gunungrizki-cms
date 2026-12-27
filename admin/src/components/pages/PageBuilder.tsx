@@ -41,6 +41,9 @@ import { NewBlockInspector } from "./page-builder/new-block-inspector";
 import { PagePdfInspector } from "./page-builder/pdf-inspector";
 import { ArticleFeedInspector } from "./page-builder/ArticleFeedInspector";
 import { RightSidebar } from "./page-builder/RightSidebar";
+import { PlacementBoundsContext } from "./page-builder/placement-bounds";
+import { MultiSelectPanel } from "./page-builder/MultiSelectPanel";
+import { clampGroupDelta, type PositionUpdates } from "./page-builder/selection-math";
 import { usePageHistory } from "./page-builder/useHistory";
 import { usePageBuilderSession } from "./page-builder/usePageBuilderSession";
 import { useCanvasZoom, type CanvasZoomPreset } from "./page-builder/useCanvasZoom";
@@ -67,6 +70,7 @@ export function PageBuilder({
   const session = usePageBuilderSession(value);
   const {
     selected,
+    extraSelectedIds,
     activeSectionId,
     settingsTarget,
     view,
@@ -131,6 +135,8 @@ export function PageBuilder({
   const selectedBlock = selectedSection?.blocks.find(
     (block) => block.id === selected?.blockId,
   );
+  const selectedIds = selected ? [selected.blockId, ...extraSelectedIds] : [];
+  const multiSelected = selectedIds.length > 1;
   const settingsSection = value.sections.find(
     (section) => section.id === settingsTarget?.sectionId,
   );
@@ -381,6 +387,11 @@ export function PageBuilder({
     }));
   };
 
+  const onBlockPropsChange = (partial: PageBlockProps) => {
+    if (!settingsTarget || !settingsBlock) return;
+    updateBlockProps(settingsTarget.sectionId, settingsBlock.id, { ...settingsBlock.props, ...partial });
+  };
+
   const onPlacementChange = (placement: { x: number; y: number; w: number; h: number }) => {
     if (!settingsTarget || !settingsBlock) return;
     const columns = layoutMode === "mobile" ? PAGE_GRID.mobileColumns : PAGE_GRID.columns;
@@ -405,18 +416,46 @@ export function PageBuilder({
 
   const nudgeSelected = (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => {
     if (!selected || !selectedBlock) return;
-    const placement = getBlockPlacement(selectedBlock, layoutMode);
     const columns = layoutMode === "mobile" ? PAGE_GRID.mobileColumns : PAGE_GRID.columns;
-    const next = {
-      ...placement,
-      x: Math.max(0, Math.min(columns - placement.w, placement.x + dx)),
-      y: Math.max(0, Math.min(499 - placement.h, placement.y + dy)),
-    };
+    const movable = (selectedSection?.blocks ?? []).filter(
+      (block) => selectedIds.includes(block.id) && block.props.pinned !== true,
+    );
+    if (movable.length === 0) return;
+    const delta = clampGroupDelta(
+      movable.map((block) => getBlockPlacement(block, layoutMode)),
+      dx,
+      dy,
+      columns,
+    );
+    if (delta.dx === 0 && delta.dy === 0) return;
     updateSection(selected.sectionId, (section) => ({
       ...section,
-      blocks: section.blocks.map((block) => block.id === selected.blockId
-        ? setBlockPlacement(block, layoutMode, next)
-        : block),
+      blocks: section.blocks.map((block) => {
+        if (!movable.some((item) => item.id === block.id)) return block;
+        const placement = getBlockPlacement(block, layoutMode);
+        return setBlockPlacement(block, layoutMode, {
+          ...placement,
+          x: placement.x + delta.dx,
+          y: placement.y + delta.dy,
+        });
+      }),
+    }), "instant");
+  };
+
+  const applyGroupPositions = (updates: PositionUpdates) => {
+    if (!selected) return;
+    updateSection(selected.sectionId, (section) => ({
+      ...section,
+      blocks: section.blocks.map((block) => {
+        const change = updates[block.id];
+        if (!change) return block;
+        const placement = getBlockPlacement(block, layoutMode);
+        return setBlockPlacement(block, layoutMode, {
+          ...placement,
+          x: change.x ?? placement.x,
+          y: change.y ?? placement.y,
+        });
+      }),
     }), "instant");
   };
 
@@ -429,11 +468,56 @@ export function PageBuilder({
   };
 
   const deleteSelected = () => {
-    if (selected) removeBlock(selected.sectionId, selected.blockId);
+    if (!selected) return;
+    if (!multiSelected) {
+      removeBlock(selected.sectionId, selected.blockId);
+      return;
+    }
+    updateSection(selected.sectionId, (section) => ({
+      ...section,
+      blocks: section.blocks.filter((block) => !selectedIds.includes(block.id)),
+    }), "instant");
   };
 
   const duplicateSelected = () => {
-    if (selected) duplicateBlock(selected.sectionId, selected.blockId);
+    if (!selected) return;
+    if (!multiSelected) {
+      duplicateBlock(selected.sectionId, selected.blockId);
+      return;
+    }
+    const section = value.sections.find((item) => item.id === selected.sectionId);
+    if (!section) return;
+    const originals = section.blocks.filter(
+      (block) => selectedIds.includes(block.id) && !isLegacyPageBlockType(block.component),
+    );
+    if (originals.length === 0) return;
+    let layer = Math.max(...section.blocks.map((block) => block.zIndex), 0);
+    let mobileLayer = Math.max(...section.blocks.map((block) => block.mobile.zIndex), 0);
+    const copies = originals.map((original): PageBuilderBlock => ({
+      ...original,
+      id: crypto.randomUUID(),
+      x: Math.min(PAGE_GRID.columns - original.w, original.x + 1),
+      y: original.y + 1,
+      zIndex: ++layer,
+      mobile: {
+        ...original.mobile,
+        x: Math.min(PAGE_GRID.mobileColumns - original.mobile.w, original.mobile.x + 1),
+        y: original.mobile.y + 1,
+        zIndex: ++mobileLayer,
+      },
+      props: structuredClone(original.props),
+    }));
+    updateSection(selected.sectionId, (current) => ({
+      ...current,
+      blocks: [...current.blocks, ...copies],
+    }), "instant");
+    session.selectBlocks(selected.sectionId, copies.map((copy) => copy.id));
+  };
+
+  const selectAllInActiveSection = () => {
+    const section = value.sections.find((item) => item.id === (selected?.sectionId ?? activeSectionId));
+    if (!section || section.blocks.length === 0) return;
+    session.selectBlocks(section.id, section.blocks.map((block) => block.id));
   };
 
   useKeyboardShortcuts({
@@ -444,13 +528,18 @@ export function PageBuilder({
     onEscape: escapeEditor,
     onDuplicate: duplicateSelected,
     onNudge: nudgeSelected,
+    onSelectAll: selectAllInActiveSection,
   });
 
   const settingsTitle = settingsBlock
     ? `${TOOL_BY_TYPE[settingsBlock.component].label} settings`
     : "Section settings";
 
+  const placementRows =
+    (layoutMode === "mobile" ? settingsSection?.mobileMinRows : settingsSection?.minRows) ?? null;
+
   return (
+    <PlacementBoundsContext.Provider value={{ rows: placementRows }}>
     <div ref={shellRef} className={`page-builder-shell ${styles.builder}`}>
       <div ref={topbarRef} className="page-builder-topbar">
         <div className="page-builder-topbar-actions">
@@ -702,9 +791,16 @@ export function PageBuilder({
                             ? selected.blockId
                             : null
                         }
-                        onSelectBlock={(blockId) => {
-                          session.selectBlock(section.id, blockId);
+                        selectedBlockIds={
+                          selected?.sectionId === section.id ? selectedIds : []
+                        }
+                        onSelectBlock={(blockId, additive) => {
+                          if (additive) session.toggleBlock(section.id, blockId);
+                          else session.selectBlock(section.id, blockId);
                         }}
+                        onSelectBlocks={(blockIds) =>
+                          session.selectBlocks(section.id, blockIds)
+                        }
                         onChangeBlock={(blockId, props) =>
                           updateBlockProps(section.id, blockId, props)
                         }
@@ -788,8 +884,25 @@ export function PageBuilder({
           />
         )}
 
-        {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "image" && (
-          <RightSidebar title="Image settings" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange}>
+        {view === "canvas" && multiSelected && selected && selectedSection && (
+          <RightSidebar
+            title={`${selectedIds.length} blocks selected`}
+            onClose={session.escape}
+          >
+            <MultiSelectPanel
+              boxes={selectedSection.blocks
+                .filter((block) => selectedIds.includes(block.id))
+                .map((block) => ({ id: block.id, ...getBlockPlacement(block, layoutMode) }))}
+              columns={layoutMode === "mobile" ? PAGE_GRID.mobileColumns : PAGE_GRID.columns}
+              onApply={applyGroupPositions}
+              onDuplicate={duplicateSelected}
+              onDelete={deleteSelected}
+            />
+          </RightSidebar>
+        )}
+
+        {view === "canvas" && !multiSelected && settingsTarget && settingsSection && settingsBlock?.component === "image" && (
+          <RightSidebar title="Image settings" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange} onPropsChange={onBlockPropsChange}>
             <PageImageInspector
               block={settingsBlock}
               activeTab={imageInspectorTab}
@@ -803,7 +916,7 @@ export function PageBuilder({
         )}
 
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "button" && (
-          <RightSidebar title="Button settings" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange}>
+          <RightSidebar title="Button settings" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange} onPropsChange={onBlockPropsChange}>
             <PageButtonInspector
               block={settingsBlock}
               activeTab={buttonInspectorTab}
@@ -816,7 +929,7 @@ export function PageBuilder({
         )}
 
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "text" && (
-          <RightSidebar title="Text settings" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange}>
+          <RightSidebar title="Text settings" onClose={() => showSectionSettings(settingsTarget.sectionId)} block={settingsBlock} layoutMode={layoutMode} onPlacementChange={onPlacementChange} onPropsChange={onBlockPropsChange}>
             <PageTextInspector
               block={settingsBlock}
               activeTab={textInspectorTab}
@@ -833,7 +946,7 @@ export function PageBuilder({
             onClose={() => showSectionSettings(settingsTarget.sectionId)}
             block={settingsBlock}
             layoutMode={layoutMode}
-            onPlacementChange={onPlacementChange}
+            onPlacementChange={onPlacementChange} onPropsChange={onBlockPropsChange}
           >
             <PagePdfInspector
               block={settingsBlock}
@@ -853,7 +966,7 @@ export function PageBuilder({
             onClose={() => showSectionSettings(settingsTarget.sectionId)}
             block={settingsBlock}
             layoutMode={layoutMode}
-            onPlacementChange={onPlacementChange}
+            onPlacementChange={onPlacementChange} onPropsChange={onBlockPropsChange}
           >
             <ArticleFeedInspector
               block={settingsBlock}
@@ -874,7 +987,7 @@ export function PageBuilder({
             onClose={() => showSectionSettings(settingsTarget.sectionId)}
             block={settingsBlock}
             layoutMode={layoutMode}
-            onPlacementChange={onPlacementChange}
+            onPlacementChange={onPlacementChange} onPropsChange={onBlockPropsChange}
           >
             <div className="page-builder-settings-content">
               <div className="page-builder-settings-fields">
@@ -914,7 +1027,7 @@ export function PageBuilder({
           />
         )}
 
-        {view === "canvas" && settingsTarget && settingsSection && (!settingsBlock || !["image", "button", "text", "accordion", "feature-card", "callout", "article-feed", "pdf-viewer", "office-locations", "company-history"].includes(settingsBlock.component)) && (
+        {view === "canvas" && !multiSelected && settingsTarget && settingsSection && (!settingsBlock || !["image", "button", "text", "accordion", "feature-card", "callout", "article-feed", "pdf-viewer", "office-locations", "company-history"].includes(settingsBlock.component)) && (
           <SectionSettingsDialog
             settingsSection={settingsSection}
             settingsBlock={settingsBlock}
@@ -950,5 +1063,6 @@ export function PageBuilder({
         )}
       </main>
     </div>
+    </PlacementBoundsContext.Provider>
   );
 }

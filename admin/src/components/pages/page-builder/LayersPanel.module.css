@@ -1,6 +1,7 @@
 .root {
   position: absolute;
-  top: 14px;
+  /* Seperempat tinggi area kerja dari atas, supaya tidak menabrak toolbar blok. */
+  top: calc((100dvh - 130px) * 0.25);
   left: 14px;
   z-index: 40;
   font-family: var(--ad-ui);
@@ -42,7 +43,7 @@
   left: 0;
   display: flex;
   width: 270px;
-  max-height: min(70vh, 520px);
+  max-height: min(520px, calc((100dvh - 130px) * 0.75 - 64px));
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
@@ -153,6 +154,18 @@
 .block:hover:not(.on) {
   background: var(--ad-hover);
   color: var(--ad-ink);
+}
+
+.blockName {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blocks > li {
+  min-width: 0;
 }
 
 .dot {

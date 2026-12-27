@@ -314,6 +314,16 @@ function safeFormAction(
   return action;
 }
 
+function safePrivacyUrl(value: unknown) {
+  const url = boundedString(value, 'Tautan kebijakan privasi', 500).trim();
+  if (!url) return url;
+  const isPath = url.startsWith('/') && !url.startsWith('//');
+  if ((!isPath && !/^https:\/\//i.test(url)) || url.includes('\\')) {
+    throw new BadRequestException('Tautan kebijakan privasi tidak valid');
+  }
+  return url;
+}
+
 function safeColor(value: unknown, label: string, fallback: string) {
   const color = boundedString(value, label, 7, fallback);
   if (!/^#[0-9a-f]{6}$/i.test(color)) {
@@ -377,6 +387,38 @@ const TEXT_BLEND_MODES = [
   'color',
   'luminosity',
 ] as const;
+
+const TEXT_FONT_FAMILIES = ['archivo', 'mono', 'serif'] as const;
+
+// Tipografi dasar blok teks. Semua opsional; yang kosong tidak disimpan sehingga
+// tampilan mengikuti ukuran kecil/sedang/besar dan font situs.
+function sanitizeTextTypography(inputProps: RecordValue) {
+  const result: Record<string, unknown> = {};
+  const optionalInteger = (
+    key: string,
+    label: string,
+    min: number,
+    max: number,
+  ) => {
+    const value = inputProps[key];
+    if (value === undefined || value === null || value === '') return;
+    result[key] = integer(value, label, min, max);
+  };
+  optionalInteger('fontSize', 'Ukuran font', 8, 200);
+  optionalInteger('lineHeight', 'Tinggi baris', 80, 250);
+  optionalInteger('letterSpacing', 'Spasi huruf', -10, 50);
+  const family = inputProps.fontFamily;
+  if (family !== undefined && family !== null && family !== '') {
+    if (
+      typeof family !== 'string' ||
+      !TEXT_FONT_FAMILIES.includes(family as (typeof TEXT_FONT_FAMILIES)[number])
+    ) {
+      throw new BadRequestException('Font teks tidak valid');
+    }
+    result.fontFamily = family;
+  }
+  return result;
+}
 
 function sanitizeTextDesign(inputProps: RecordValue) {
   const booleanOption = (key: string, label: string, fallback = false) => {
@@ -458,6 +500,29 @@ function sanitizeTextDesign(inputProps: RecordValue) {
       100,
       3000,
     ),
+  };
+}
+
+const BLOCK_MOTIONS = ['none', 'fade', 'rise', 'zoom'] as const;
+/** Jenis blok yang memvalidasi animasinya sendiri di dalam case masing-masing. */
+const BLOCKS_WITH_OWN_MOTION = new Set<string>(['text', 'image', 'button', 'spacer']);
+
+/** Animasi masuk umum untuk blok lain. Hanya disimpan bila bukan "none". */
+function sanitizeBlockMotion(inputProps: RecordValue): RecordValue {
+  const animation = inputProps.animation ?? 'none';
+  if (
+    typeof animation !== 'string' ||
+    !(BLOCK_MOTIONS as readonly string[]).includes(animation)
+  ) {
+    throw new BadRequestException('Animasi blok tidak valid');
+  }
+  if (animation === 'none') return {};
+  return {
+    animation,
+    animationDuration:
+      inputProps.animationDuration === undefined
+        ? 600
+        : integer(inputProps.animationDuration, 'Durasi animasi blok', 100, 3000),
   };
 }
 
@@ -562,6 +627,7 @@ function sanitizeBlock(
           : 'top',
         pinned: inputProps.pinned === true,
         manualHeight,
+        ...sanitizeTextTypography(inputProps),
         ...sanitizeTextDesign(inputProps),
       };
       break;
@@ -846,6 +912,13 @@ function sanitizeBlock(
           60,
           'Kirim',
         ),
+        consentEnabled: inputProps.consentEnabled === true,
+        consentText: boundedString(
+          inputProps.consentText,
+          'Teks persetujuan form',
+          200,
+        ),
+        privacyUrl: safePrivacyUrl(inputProps.privacyUrl),
         fields: fields.map((fieldValue, index) => {
           const field = asRecord(fieldValue, `Kolom form ${index + 1}`);
           const name = boundedString(field.name, 'Nama kolom form', 50);
@@ -1020,6 +1093,10 @@ function sanitizeBlock(
     case 'spacer':
       props = {};
       break;
+  }
+
+  if (!BLOCKS_WITH_OWN_MOTION.has(component)) {
+    props = { ...props, ...sanitizeBlockMotion(inputProps) };
   }
 
   return {

@@ -1,10 +1,18 @@
+import { InspectorTabs } from "./InspectorTabs";
 import { SelectControl } from "@/components/ui/SelectControl";
-import { useEffect, useState } from "react";
 import { Trash2, X } from "lucide-react";
 import type { PageBlockProps, PageBuilderBlock } from "@/features/pages/page-layout";
 import { BorderRadiusControl, boundedNumberProp, stringProp } from "./block-utils";
+import { ControlRow, NumberField, PairRow, Segmented } from "./typography-controls";
+import { InspectorSection } from "./InspectorSection";
 
 export type ButtonInspectorTab = "content" | "design" | "animation";
+
+const BUTTON_TABS = [
+  ["content", "Content"],
+  ["design", "Design"],
+  ["animation", "Animation"],
+] as const;
 
 export function PageButtonInspector({
   block,
@@ -22,12 +30,9 @@ export function PageButtonInspector({
   onClose: () => void;
 }) {
   const props = block.props;
-  const fontSize = boundedNumberProp(props, "fontSize", 12, 8, 48);
-  const [fontSizeInput, setFontSizeInput] = useState(String(fontSize));
-
-  useEffect(() => {
-    setFontSizeInput(String(fontSize));
-  }, [fontSize]);
+  const num = (key: string, fallback: number, min: number, max: number) =>
+    boundedNumberProp(props, key, fallback, min, max);
+  const buttonStyle = stringProp(props, "buttonStyle", "primary");
 
   return (
     <aside
@@ -35,33 +40,22 @@ export function PageButtonInspector({
       role="dialog"
       aria-label="Button settings"
     >
-      <div className="page-builder-image-inspector-tabs" role="tablist">
-        {(
-          [
-            ["content", "Content"],
-            ["design", "Design"],
-            ["animation", "Animation"],
-          ] as [ButtonInspectorTab, string][]
-        ).map(([tab, label]) => (
+      <InspectorTabs
+        label="Button settings"
+        tabs={BUTTON_TABS}
+        value={activeTab}
+        onChange={onTabChange}
+        trailing={
           <button
             type="button"
-            role="tab"
-            aria-selected={activeTab === tab}
-            key={tab}
-            onClick={() => onTabChange(tab)}
+            className="page-builder-image-inspector-close"
+            aria-label="Tutup pengaturan tombol"
+            onClick={onClose}
           >
-            {label}
+            <X size={15} />
           </button>
-        ))}
-        <button
-          type="button"
-          className="page-builder-image-inspector-close"
-          aria-label="Close button settings"
-          onClick={onClose}
-        >
-          <X size={15} />
-        </button>
-      </div>
+        }
+      />
 
       <div className="page-builder-image-inspector-body">
         {activeTab === "content" && (
@@ -92,205 +86,109 @@ export function PageButtonInspector({
         )}
 
         {activeTab === "design" && (
-          <div className="page-builder-button-design">
-            <label className="page-builder-button-style-label">
-              Button style
-              <span className="page-builder-button-style-control">
-                <span
-                  className={`page-builder-button-style-swatch is-${stringProp(props, "buttonStyle", "primary")}`}
-                  aria-hidden="true"
-                >
-                  Aa
-                </span>
+          <div className="page-builder-button-design pbi-flush">
+            <InspectorSection id="button.style" title="Style" summary={buttonStyle}>
+              <ControlRow label="Button style">
                 <SelectControl
                   aria-label="Button style"
-                  value={stringProp(props, "buttonStyle", "primary")}
-                  onChange={(event) =>
-                    onPropsChange({ buttonStyle: event.target.value })
-                  }
+                  value={buttonStyle}
+                  onChange={(event) => onPropsChange({ buttonStyle: event.target.value })}
                 >
                   <option value="primary">Primary Button</option>
                   <option value="secondary">Secondary Button</option>
                   <option value="outline">Outline Button</option>
                   <option value="text">Text Button</option>
                 </SelectControl>
-              </span>
-            </label>
+              </ControlRow>
+              <NumberField
+                label="Ukuran font"
+                rowLabel="Ukuran font"
+                value={num("fontSize", 12, 8, 48)}
+                min={8}
+                max={48}
+                unit="px"
+                onChange={(value) => onPropsChange({ fontSize: value })}
+              />
+              <ControlRow label="Layout">
+                <Segmented
+                  label="Button layout"
+                  value={stringProp(props, "buttonLayout", "fill") === "fit" ? "fit" : "fill"}
+                  options={[
+                    { value: "fit", title: "Fit", label: "Fit" },
+                    { value: "fill", title: "Fill", label: "Fill" },
+                  ]}
+                  onChange={(value) => onPropsChange({ buttonLayout: value })}
+                />
+              </ControlRow>
+            </InspectorSection>
 
-            <div className="page-builder-inspector-fields">
-              <label>
-                Font size
-                <span className="page-builder-image-unit-input">
-                  <input
-                    type="number"
-                    min={8}
-                    max={48}
-                    value={fontSizeInput}
-                    onChange={(event) => {
-                      const rawValue = event.target.value;
-                      setFontSizeInput(rawValue);
-                      if (!rawValue.trim()) return;
-                      const value = Number(rawValue);
-                      if (
-                        Number.isInteger(value) &&
-                        value >= 8 &&
-                        value <= 48
-                      ) {
-                        onPropsChange({ fontSize: value });
-                      }
-                    }}
-                    onBlur={() => {
-                      const parsedValue = Number(fontSizeInput);
-                      const nextFontSize = fontSizeInput.trim()
-                        ? Number.isFinite(parsedValue)
-                          ? Math.max(8, Math.min(48, Math.round(parsedValue)))
-                          : fontSize
-                        : fontSize;
-                      setFontSizeInput(String(nextFontSize));
-                      if (nextFontSize !== fontSize) {
-                        onPropsChange({ fontSize: nextFontSize });
-                      }
-                    }}
-                  />
-                  <span>px</span>
-                </span>
-              </label>
-            </div>
-
-            <div className="page-builder-button-layout-row">
-              <span>Layout</span>
-              <div role="group" aria-label="Button layout">
-                {(["fit", "fill"] as const).map((layout) => (
-                  <button
-                    type="button"
-                    key={layout}
-                    aria-pressed={
-                      stringProp(props, "buttonLayout", "fill") === layout
-                    }
-                    onClick={() => onPropsChange({ buttonLayout: layout })}
-                  >
-                    {layout === "fit" ? "Fit" : "Fill"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <details className="page-builder-inspector-disclosure page-builder-button-corners">
-              <summary>Corner radius</summary>
+            <InspectorSection id="button.corners" title="Corner radius" defaultOpen={false}>
               <BorderRadiusControl props={props} onChange={onPropsChange} />
-            </details>
+            </InspectorSection>
 
-            <div className="page-builder-image-transforms-heading">
-              <span>Transforms</span>
-              <span aria-hidden="true">···</span>
-            </div>
-            <div className="page-builder-image-transforms page-builder-button-transforms">
-              <label>
-                Opacity
-                <span className="page-builder-image-unit-input">
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={boundedNumberProp(props, "opacity", 100, 0, 100)}
-                    onChange={(event) =>
-                      onPropsChange({
-                        opacity: Number(event.target.value) || 0,
-                      })
-                    }
-                  />
-                  <span>%</span>
-                </span>
-              </label>
-              <label>
-                Rotate
-                <span className="page-builder-image-unit-input">
-                  <input
-                    type="number"
-                    min={-180}
-                    max={180}
-                    value={boundedNumberProp(props, "rotation", 0, -180, 180)}
-                    onChange={(event) =>
-                      onPropsChange({
-                        rotation: Number(event.target.value) || 0,
-                      })
-                    }
-                  />
-                  <span>°</span>
-                </span>
-              </label>
-              <div className="page-builder-button-scale-row">
-                <span>Scale</span>
+            <InspectorSection id="button.transform" title="Transform" defaultOpen={false}>
+              <NumberField
+                label="Opasitas"
+                rowLabel="Opasitas"
+                value={num("opacity", 100, 0, 100)}
+                min={0}
+                max={100}
+                unit="%"
+                onChange={(value) => onPropsChange({ opacity: value })}
+              />
+              <NumberField
+                label="Rotasi"
+                rowLabel="Rotasi"
+                value={num("rotation", 0, -180, 180)}
+                min={-180}
+                max={180}
+                unit="°"
+                onChange={(value) => onPropsChange({ rotation: value })}
+              />
+              <PairRow label="Skala">
                 {(["scaleX", "scaleY"] as const).map((key, index) => (
-                  <label className="page-builder-image-unit-input" key={key}>
-                    <input
-                      type="number"
-                      min={25}
-                      max={200}
-                      value={boundedNumberProp(props, key, 100, 25, 200)}
-                      aria-label={`Scale ${index === 0 ? "X" : "Y"}`}
-                      onChange={(event) =>
-                        onPropsChange({
-                          [key]: Number(event.target.value) || 100,
-                        })
-                      }
-                    />
-                    <span>{index === 0 ? "X" : "Y"}</span>
-                  </label>
+                  <NumberField
+                    key={key}
+                    label={`Skala ${index === 0 ? "X" : "Y"}`}
+                    prefix={index === 0 ? "X" : "Y"}
+                    value={num(key, 100, 25, 200)}
+                    min={25}
+                    max={200}
+                    unit="%"
+                    onChange={(value) => onPropsChange({ [key]: value })}
+                  />
                 ))}
-              </div>
-            </div>
+              </PairRow>
+            </InspectorSection>
           </div>
         )}
 
         {activeTab === "animation" && (
-          <div className="page-builder-inspector-fields">
-            <label>
-              Entrance
-              <SelectControl
-                value={stringProp(props, "animation", "none")}
-                onChange={(event) =>
-                  onPropsChange({ animation: event.target.value })
-                }
-              >
-                <option value="none">None</option>
-                <option value="fade">Fade</option>
-                <option value="rise">Rise</option>
-                <option value="zoom">Zoom</option>
-              </SelectControl>
-            </label>
-            <label>
-              Duration
-              <span className="page-builder-image-unit-input">
-                <input
-                  type="number"
-                  min={0.1}
-                  max={3}
-                  step={0.1}
-                  value={
-                    boundedNumberProp(
-                      props,
-                      "animationDuration",
-                      600,
-                      100,
-                      3000,
-                    ) / 1000
-                  }
-                  onChange={(event) =>
-                    onPropsChange({
-                      animationDuration: Math.max(
-                        100,
-                        Math.min(
-                          3000,
-                          Math.round(Number(event.target.value) * 1000 || 600),
-                        ),
-                      ),
-                    })
-                  }
-                />
-                <span>s</span>
-              </span>
-            </label>
+          <div className="page-builder-button-design pbi-flush">
+            <InspectorSection id="button.entrance" title="Entrance animation">
+              <ControlRow label="Entrance">
+                <SelectControl
+                  aria-label="Entrance"
+                  value={stringProp(props, "animation", "none")}
+                  onChange={(event) => onPropsChange({ animation: event.target.value })}
+                >
+                  <option value="none">None</option>
+                  <option value="fade">Fade</option>
+                  <option value="rise">Rise</option>
+                  <option value="zoom">Zoom</option>
+                </SelectControl>
+              </ControlRow>
+              <NumberField
+                label="Durasi animasi"
+                rowLabel="Durasi"
+                value={num("animationDuration", 600, 100, 3000) / 1000}
+                min={0.1}
+                max={3}
+                step={0.1}
+                unit="s"
+                onChange={(seconds) => onPropsChange({ animationDuration: Math.round(seconds * 1000) })}
+              />
+            </InspectorSection>
           </div>
         )}
       </div>

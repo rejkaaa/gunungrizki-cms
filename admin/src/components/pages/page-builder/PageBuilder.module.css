@@ -445,6 +445,11 @@
   padding: 16px 17px 20px;
 }
 
+/* Inspector berisi bagian lipat: rapat ke tepi panel */
+.builder :global(.page-builder-right-sidebar > .page-builder-settings-content:has(.pbi-section)) {
+  padding: 0;
+}
+
 .builder :global(.page-builder-context-tabs),
 .builder :global(.page-builder-image-inspector-tabs) {
   min-height: 46px;
@@ -481,39 +486,39 @@
   font-weight: 620;
 }
 
-.builder :global(.page-builder-inspector-fields input),
+.builder :global(.page-builder-inspector-fields input:not(.pbi-num input):not(.pbi-color input)),
 .builder :global(.page-builder-inspector-fields [data-select-control]),
 .builder :global(.page-builder-inspector-fields textarea),
-.builder :global(.page-builder-settings-fields input:not([type="checkbox"]):not([type="color"])),
+.builder :global(.page-builder-settings-fields input:not([type="checkbox"]):not([type="color"]):not(.pbi-num input):not(.pbi-color input)),
 .builder :global(.page-builder-settings-fields [data-select-control]),
 .builder :global(.page-builder-settings-fields textarea),
-.builder :global(.page-builder-right-sidebar-layout input),
-.builder :global(.page-builder-new-inspector input),
+.builder :global(.page-builder-right-sidebar-layout input:not(.pbi-num input):not(.pbi-color input)),
+.builder :global(.page-builder-new-inspector input:not(.pbi-num input):not(.pbi-color input)),
 .builder :global(.page-builder-new-inspector [data-select-control]),
 .builder :global(.page-builder-new-inspector textarea) {
-  min-height: 37px;
-  border-color: #d9deea;
-  border-radius: 6px;
-  background: #fff;
-  padding: 8px 10px;
-  color: #202a45;
+  min-height: 34px;
+  border-width: 0;
+  border-radius: 8px;
+  background: #f2f4f6;
+  padding: 7px 10px;
+  color: #1f2f36;
   font-family: inherit;
   font-size: 13px;
-  transition: border-color 130ms ease, box-shadow 130ms ease;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
 }
 
-.builder :global(.page-builder-inspector-fields input:focus-visible),
+.builder :global(.page-builder-inspector-fields input:not(.pbi-num input):not(.pbi-color input):focus-visible),
 .builder :global(.page-builder-inspector-fields [data-select-control]:focus-visible),
 .builder :global(.page-builder-inspector-fields textarea:focus-visible),
-.builder :global(.page-builder-settings-fields input:focus-visible),
+.builder :global(.page-builder-settings-fields input:not(.pbi-num input):not(.pbi-color input):focus-visible),
 .builder :global(.page-builder-settings-fields [data-select-control]:focus-visible),
 .builder :global(.page-builder-settings-fields textarea:focus-visible),
-.builder :global(.page-builder-new-inspector input:focus-visible),
+.builder :global(.page-builder-new-inspector input:not(.pbi-num input):not(.pbi-color input):focus-visible),
 .builder :global(.page-builder-new-inspector [data-select-control]:focus-visible),
 .builder :global(.page-builder-new-inspector textarea:focus-visible) {
-  border-color: #8794c2;
   outline: none;
-  box-shadow: 0 0 0 3px rgb(0 67 130 / 10%);
+  background: #e4e9ee;
+  box-shadow: none;
 }
 
 .builder :global(.page-builder-settings-note) {

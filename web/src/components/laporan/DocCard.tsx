@@ -39,15 +39,11 @@ export default function DocCard({ doc, year, index }: { doc: ArsipDoc; year: num
           )}
           <span className={s.ch}>
             <span className={s.cy}>{year}</span>
-            <span className={s.cb}>PDF</span>
           </span>
           <span className={s.ct}>{labelKategori(doc.category)}</span>
         </span>
         <span className={s.cm}>
-          <span>
-            <span className={s.cn}>{doc.title}</span>
-            <span className={s.cs}>PDF {doc.sizeLabel}</span>
-          </span>
+          <span className={s.cn}>{doc.title}</span>
           <Download size={18} className={s.dli} aria-hidden="true" />
         </span>
       </a>

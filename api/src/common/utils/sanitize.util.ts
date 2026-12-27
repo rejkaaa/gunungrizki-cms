@@ -72,6 +72,11 @@ export function cleanHtml(dirty: string): string {
           /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/,
         ],
         width: [/^\d+(\.\d+)?(px|%)$/],
+        'font-size': [/^\d{1,3}(\.\d{1,2})?px$/],
+        'letter-spacing': [/^-?\d{1,2}(\.\d{1,3})?(em|px)$/],
+        'font-family': [
+          /^(Archivo, sans-serif|"DM Mono", monospace|Georgia, serif)$/,
+        ],
       },
     },
 

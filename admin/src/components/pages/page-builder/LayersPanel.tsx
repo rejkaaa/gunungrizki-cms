@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Layers, Plus } from "lucide-react";
 import { TOOL_BY_TYPE } from "./block-utils";
+import { blockLayerName } from "./block-layer-name";
 import styles from "./LayersPanel.module.css";
 
-type LayerBlock = { id: string; component: string };
+type LayerBlock = { id: string; component: string; props?: Record<string, unknown> };
 type LayerSection = { id: string; blocks: LayerBlock[] };
 
 export function LayersPanel({
@@ -80,12 +81,20 @@ export function LayersPanel({
                 <ul className={styles.blocks}>
                   {section.blocks.map((block) => {
                     const on = selected?.sectionId === section.id && selected.blockId === block.id;
-                    const label = TOOL_BY_TYPE[block.component as keyof typeof TOOL_BY_TYPE]?.label ?? block.component;
+                    const typeLabel = TOOL_BY_TYPE[block.component as keyof typeof TOOL_BY_TYPE]?.label ?? block.component;
+                    const content = blockLayerName(block.component, block.props);
+                    const label = content || typeLabel;
                     return (
                       <li key={block.id}>
-                        <button type="button" className={`${styles.block} ${on ? styles.on : ""}`} onClick={() => onSelectBlock(section.id, block.id)}>
+                        <button
+                          type="button"
+                          className={`${styles.block} ${on ? styles.on : ""}`}
+                          title={content ? `${typeLabel}: ${content}` : typeLabel}
+                          aria-label={content ? `${typeLabel}: ${content}` : typeLabel}
+                          onClick={() => onSelectBlock(section.id, block.id)}
+                        >
                           <span className={styles.dot} aria-hidden="true" />
-                          {label}
+                          <span className={styles.blockName}>{label}</span>
                         </button>
                       </li>
                     );

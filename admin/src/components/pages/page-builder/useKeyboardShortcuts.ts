@@ -8,6 +8,7 @@ export function useKeyboardShortcuts({
   onEscape,
   onDuplicate,
   onNudge,
+  onSelectAll,
 }: {
   enabled: boolean;
   onUndo: () => void;
@@ -16,6 +17,7 @@ export function useKeyboardShortcuts({
   onEscape: () => void;
   onDuplicate: () => void;
   onNudge: (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => void;
+  onSelectAll: () => void;
 }) {
   useEffect(() => {
     if (!enabled) return;
@@ -50,6 +52,11 @@ export function useKeyboardShortcuts({
         onRedo();
         return;
       }
+      if (command && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        onSelectAll();
+        return;
+      }
       if (command && event.key.toLowerCase() === "d") {
         event.preventDefault();
         onDuplicate();
@@ -80,6 +87,7 @@ export function useKeyboardShortcuts({
     onDuplicate,
     onEscape,
     onNudge,
+    onSelectAll,
     onRedo,
     onUndo,
   ]);

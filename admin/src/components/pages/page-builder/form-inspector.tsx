@@ -21,6 +21,8 @@ import {
   Type,
 } from "lucide-react";
 import type { PageBlockProps } from "@/features/pages/page-layout";
+import { InspectorSection } from "./InspectorSection";
+import { ToggleRow } from "./typography-controls";
 import styles from "./form-inspector.module.css";
 
 /**
@@ -36,7 +38,7 @@ import styles from "./form-inspector.module.css";
  */
 
 const MAX_FIELDS = 12;
-const LIMITS = { actionUrl: 1000, submitLabel: 60, label: 80 } as const;
+const LIMITS = { actionUrl: 1000, submitLabel: 60, label: 80, consentText: 200, privacyUrl: 500 } as const;
 const CONFIRM_MS = 3500;
 
 const FIELD_TYPES = [
@@ -274,16 +276,16 @@ function FieldRow({
             onChange={(event: ChangeEvent<HTMLInputElement>) => onPatch({ required: event.target.checked })}
           />
           <span className={styles.track} aria-hidden="true" />
-              <span>Required</span>
+              <span>Wajib diisi</span>
         </label>
         <button
           type="button"
           className={cx(styles.delete, confirming && styles.deleteConfirm)}
-          aria-label={confirming ? `Confirm delete field ${shown}` : `Delete field ${shown}`}
+          aria-label={confirming ? `Konfirmasi hapus kolom ${shown}` : `Hapus kolom ${shown}`}
           onClick={onDelete}
         >
           <Trash2 size={14} aria-hidden="true" />
-          <span>{confirming ? "Confirm delete?" : "Delete"}</span>
+          <span>{confirming ? "Yakin hapus?" : "Hapus"}</span>
         </button>
       </div>
     </li>
@@ -433,7 +435,6 @@ export function FormInspector({
   return (
     <div className={styles.root}>
       <header className={styles.intro}>
-        <h2>Form</h2>
         <p>
           Pengunjung mengisi kolom di bawah, lalu data dikirim ke alamat tujuan yang Anda atur. Kiriman tidak
           disimpan di CMS ini.
@@ -441,16 +442,18 @@ export function FormInspector({
       </header>
 
       {/* ---------------- Pengiriman ---------------- */}
-      <section className={styles.group} aria-labelledby={`${uid}-h-send`}>
-        <div className={styles.groupHead}>
-          <h3 id={`${uid}-h-send`}>Submission</h3>
-          <span className={styles.method} title="Fixed submission method">
+      <InspectorSection
+        id="form.submission"
+        title="Submission"
+        action={
+          <span className={styles.method} title="Metode pengiriman tetap">
             POST
           </span>
-        </div>
+        }
+      >
         <TextField
           id={`${uid}-url`}
-          label="Destination URL"
+          label="URL tujuan"
           value={actionUrl}
           max={LIMITS.actionUrl}
           inputMode="url"
@@ -503,22 +506,24 @@ export function FormInspector({
             )}
           </div>
         </TextField>
-      </section>
+      </InspectorSection>
 
       {/* ---------------- Kolom ---------------- */}
-      <section className={styles.group} aria-labelledby={`${uid}-h-fields`}>
-        <div className={styles.groupHead}>
-          <h3 id={`${uid}-h-fields`}>Form fields</h3>
+      <InspectorSection
+        id="form.fields"
+        title="Form fields"
+        action={
           <span className={cx(styles.count, full && styles.countFull)}>
             {fields.length}/{MAX_FIELDS}
             <span className={styles.visuallyHidden}> kolom</span>
           </span>
-        </div>
+        }
+      >
         <p className={styles.help}>Urutan di sini sama dengan urutan di website. Gunakan panah untuk memindahkan.</p>
 
         {fields.length === 0 ? (
           <div className={styles.empty}>
-            <strong>No fields yet</strong>
+            <strong>Belum ada kolom</strong>
             <p>Formulir tidak akan tampil di website publik sampai ada setidaknya satu kolom.</p>
           </div>
         ) : (
@@ -550,26 +555,62 @@ export function FormInspector({
 
         <div>
           <button type="button" className={styles.add} ref={addButton} disabled={full} onClick={addField}>
-            <Plus size={15} aria-hidden="true" /> Add field
+            <Plus size={15} aria-hidden="true" /> Tambah kolom
           </button>
           {full && <p className={styles.limit}>Batas {MAX_FIELDS} kolom tercapai. Hapus satu untuk menambah.</p>}
         </div>
-      </section>
+      </InspectorSection>
+
+      {/* ---------------- Persetujuan data pribadi ---------------- */}
+      <InspectorSection
+        id="form.consent"
+        title="Privacy consent"
+        defaultOpen={props.consentEnabled === true}
+        summary={props.consentEnabled === true ? "Aktif" : "Nonaktif"}
+      >
+        <p className={styles.help}>
+          Menambah kotak centang wajib di atas tombol kirim, dengan tautan ke kebijakan privasi.
+          Formulir yang mengumpulkan data pribadi sebaiknya memakainya.
+        </p>
+        <ToggleRow
+          label="Minta persetujuan"
+          checked={props.consentEnabled === true}
+          onChange={(v) => onPropsChange({ consentEnabled: v })}
+        />
+        {props.consentEnabled === true && (
+          <>
+            <TextField
+              id={`${uid}-consent-text`}
+              label="Teks persetujuan"
+              value={str(props.consentText)}
+              max={LIMITS.consentText}
+              placeholder="Saya menyetujui data saya diproses untuk menanggapi permintaan ini sesuai"
+              onChange={(v) => onPropsChange({ consentText: v })}
+            />
+            <TextField
+              id={`${uid}-privacy-url`}
+              label="Tautan kebijakan privasi"
+              value={str(props.privacyUrl)}
+              max={LIMITS.privacyUrl}
+              placeholder="/kebijakan-privasi"
+              inputMode="url"
+              onChange={(v) => onPropsChange({ privacyUrl: v })}
+            />
+          </>
+        )}
+      </InspectorSection>
 
       {/* ---------------- Tombol kirim ---------------- */}
-      <section className={styles.group} aria-labelledby={`${uid}-h-submit`}>
-        <div className={styles.groupHead}>
-          <h3 id={`${uid}-h-submit`}>Submit button</h3>
-        </div>
+      <InspectorSection id="form.submit" title="Submit button">
         <TextField
           id={`${uid}-submit`}
-          label="Button label"
+          label="Label tombol"
           value={str(props.submitLabel)}
           max={LIMITS.submitLabel}
-          placeholder="Submit"
+          placeholder="Kirim"
           onChange={(v) => onPropsChange({ submitLabel: v })}
         />
-      </section>
+      </InspectorSection>
 
       <div className={styles.visuallyHidden} role="status" aria-live="polite">
         {announce}

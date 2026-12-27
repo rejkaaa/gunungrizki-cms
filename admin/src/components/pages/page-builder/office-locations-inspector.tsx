@@ -18,6 +18,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { PageBlockProps } from "@/features/pages/page-layout";
+import { InspectorSection } from "./InspectorSection";
 import styles from "./office-locations-inspector.module.css";
 
 /**
@@ -278,11 +279,11 @@ function OfficeCard({
           <span className={styles.index}>{index + 1}</span>
           <span className={styles.meta}>
             <span className={cx(styles.name, !name.trim() && styles.nameEmpty)}>
-              {name.trim() || "Unnamed location"}
+              {name.trim() || "Lokasi tanpa nama"}
             </span>
             <span className={styles.chips}>
-              <Chip tone={addressTone} label="Address" />
-              <Chip tone={coordTone} label="Coordinates" />
+              <Chip tone={addressTone} label="Alamat" />
+              <Chip tone={coordTone} label="Koordinat" />
               <Chip tone={waTone} label="WA" />
             </span>
           </span>
@@ -331,14 +332,14 @@ function OfficeCard({
 
             <TextField
               id={`${baseId}-name`}
-              label="Office name"
+              label="Nama kantor"
               value={name}
               max={LIMITS.name}
               onChange={(v) => onPatch({ name: v })}
             />
             <TextField
               id={`${baseId}-address`}
-              label="Full address"
+              label="Alamat lengkap"
               value={address}
               max={LIMITS.address}
               multiline
@@ -347,7 +348,7 @@ function OfficeCard({
 
             <div className={styles.coords}>
               <div className={styles.coordsHead}>
-                <strong>Map location</strong>
+                <strong>Lokasi peta</strong>
                 {address.trim() ? (
                   <a className={styles.mapsLink} href={mapsHref} target="_blank" rel="noopener noreferrer">
                     Cari di Google Maps <ExternalLink size={12} aria-hidden="true" />
@@ -361,7 +362,7 @@ function OfficeCard({
 
               <div className={styles.field}>
                 <div className={styles.label}>
-                  <label htmlFor={`${baseId}-paste`}>Paste coordinates</label>
+                  <label htmlFor={`${baseId}-paste`}>Tempel koordinat</label>
                 </div>
                 <input
                   id={`${baseId}-paste`}
@@ -438,7 +439,7 @@ function OfficeCard({
                 {cs === "coords" && (
                   <div className={cx(styles.status, styles.statusOk)}>
                     <Check size={14} aria-hidden="true" />
-                    <span>Map uses coordinates</span>
+                    <span>Peta memakai koordinat</span>
                   </div>
                 )}
                 {cs === "address" && (
@@ -471,7 +472,7 @@ function OfficeCard({
 
             <TextField
               id={`${baseId}-hours`}
-              label="Business hours"
+              label="Jam operasional"
               optional
               value={hours}
               max={LIMITS.hours}
@@ -524,7 +525,7 @@ function OfficeCard({
                 onClick={onDelete}
               >
                 <Trash2 size={14} aria-hidden="true" />
-                <span>{confirming ? "Confirm delete?" : "Delete location"}</span>
+                <span>{confirming ? "Yakin hapus?" : "Hapus lokasi"}</span>
               </button>
             </div>
           </div>
@@ -652,34 +653,37 @@ export function OfficeLocationsInspector({
 
   return (
     <div className={styles.root}>
-      <TextField
-        id={`${uid}-title`}
-        label="Display title"
-        value={str(props.title)}
-        max={LIMITS.title}
-        onChange={(v) => onPropsChange({ title: v })}
-      />
-      <TextField
-        id={`${uid}-description`}
-        label="Description"
-        value={str(props.description)}
-        max={LIMITS.description}
-        multiline
-        onChange={(v) => onPropsChange({ description: v })}
-      />
+      <InspectorSection id="offices.display" title="Display">
+        <TextField
+          id={`${uid}-title`}
+          label="Judul tampilan"
+          value={str(props.title)}
+          max={LIMITS.title}
+          onChange={(v) => onPropsChange({ title: v })}
+        />
+        <TextField
+          id={`${uid}-description`}
+          label="Deskripsi"
+          value={str(props.description)}
+          max={LIMITS.description}
+          multiline
+          onChange={(v) => onPropsChange({ description: v })}
+        />
+      </InspectorSection>
 
-      <div>
-        <div className={styles.sectionHead}>
-          <h3>Office locations</h3>
+      <InspectorSection
+        id="offices.list"
+        title="Office locations"
+        action={
           <span className={cx(styles.count, full && styles.countFull)}>
             {offices.length}/{MAX_OFFICES}
             <span className={styles.visuallyHidden}> locations</span>
           </span>
-        </div>
+        }
+      >
         <p className={styles.help}>
           Urutan di sini sama dengan urutan di website. Gunakan panah untuk memindahkan.
         </p>
-      </div>
 
       <ul className={styles.list}>
         {offices.map((office, index) => {
@@ -710,10 +714,11 @@ export function OfficeLocationsInspector({
 
       <div>
         <button type="button" className={styles.add} disabled={full} onClick={addOffice}>
-          <MapPin size={15} aria-hidden="true" /> Add location
+          <MapPin size={15} aria-hidden="true" /> Tambah lokasi
         </button>
         {full && <p className={styles.limit}>Batas {MAX_OFFICES} kantor tercapai. Hapus satu untuk menambah.</p>}
       </div>
+      </InspectorSection>
 
       <div className={styles.visuallyHidden} role="status" aria-live="polite">
         {announce}

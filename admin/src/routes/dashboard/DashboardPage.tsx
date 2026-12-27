@@ -1,11 +1,4 @@
-import {
-  ArrowRight,
-  FileArchive,
-  GalleryHorizontal,
-  Images,
-  Plus,
-  RotateCw,
-} from "lucide-react";
+import { ArrowRight, Plus, RotateCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import {
@@ -100,7 +93,7 @@ function DashboardSkeleton({ isAdmin }: { isAdmin: boolean }) {
 
       <section className={styles.panel} aria-label="Loading content overview">
         <div className={styles.metricsGrid}>
-          {Array.from({ length: 4 }, (_, index) => (
+          {Array.from({ length: 6 }, (_, index) => (
             <div className={styles.metricSkeleton} key={index}>
               <span className={styles.skeletonLabel} />
               <span className={styles.skeletonValue} />
@@ -121,17 +114,6 @@ function DashboardSkeleton({ isAdmin }: { isAdmin: boolean }) {
               <SkeletonRows count={4} />
             </section>
           )}
-          <section className={styles.panel}>
-            <PanelHeader id="loading-aset-situs" title="Site assets" detail="Media, dokumen, dan banner" />
-            <div className={styles.assetSkeletons}>
-              {Array.from({ length: 3 }, (_, index) => (
-                <div className={styles.assetSkeleton} key={index}>
-                  <span className={styles.skeletonLabel} />
-                  <span className={styles.skeletonValue} />
-                </div>
-              ))}
-            </div>
-          </section>
         </div>
       </div>
     </main>
@@ -271,6 +253,20 @@ export function DashboardPage() {
             hint="Lihat produk"
             tone="published"
           />
+          <KartuAngka
+            label="Active banners"
+            angka={ringkasan.sliderAktif}
+            to="/slider"
+            hint="Lihat banner"
+            tone="published"
+          />
+          <KartuAngka
+            label="Published documents"
+            angka={ringkasan.dokumen}
+            to="/laporan"
+            hint="Lihat dokumen"
+            tone="published"
+          />
         </div>
         {totalArtikel > 0 && (
           <div className={styles.split}>
@@ -363,40 +359,8 @@ export function DashboardPage() {
               )}
             </section>
           )}
-          <section className={styles.panel} aria-labelledby="aset-situs">
-            <PanelHeader id="aset-situs" title="Site assets" detail="Media, dokumen, dan banner" />
-            <ul className={styles.assetList}>
-              <AssetLink label="Saved media" count={ringkasan.media} to="/media" icon={Images} />
-              <AssetLink label="Published documents" count={ringkasan.dokumen} to="/laporan" icon={FileArchive} />
-              <AssetLink label="Active banners" count={ringkasan.sliderAktif} to="/slider" icon={GalleryHorizontal} />
-            </ul>
-          </section>
         </div>
       </div>
     </main>
-  );
-}
-
-function AssetLink({
-  label,
-  count,
-  to,
-  icon: Icon,
-}: {
-  label: string;
-  count: number;
-  to: string;
-  icon: typeof Images;
-}) {
-  return (
-    <li>
-      <Link className={styles.assetRow} to={to}>
-        <span className={styles.assetIcon}>
-          <Icon size={16} aria-hidden="true" />
-        </span>
-        <span>{label}</span>
-        <span className={styles.assetCount}>{count}</span>
-      </Link>
-    </li>
   );
 }

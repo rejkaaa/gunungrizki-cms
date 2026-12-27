@@ -1,10 +1,19 @@
+import { InspectorTabs } from "./InspectorTabs";
 import { SelectControl } from "@/components/ui/SelectControl";
 import { useState } from "react";
 import { ArrowLeft, Image as ImageIcon, Trash2, X } from "lucide-react";
 import type { PageBlockProps, PageBuilderBlock } from "@/features/pages/page-layout";
+import { ControlRow, NumberField, Segmented, ToggleRow } from "./typography-controls";
+import { InspectorSection } from "./InspectorSection";
 import { BorderRadiusControl, IMAGE_ASPECT_RATIOS, IMAGE_SHAPE_OPTIONS, boundedNumberProp, imageShapeClipPath, mediaProp, stringProp } from "./block-utils";
 
 export type ImageInspectorTab = "content" | "design" | "animation";
+
+const IMAGE_TABS = [
+  ["content", "Content"],
+  ["design", "Design"],
+  ["animation", "Animation"],
+] as const;
 
 export function PageImageInspector({
   block,
@@ -55,46 +64,35 @@ export function PageImageInspector({
       {activeTab === "design" && shapePickerOpen ? (
         <div className="page-builder-image-shape-header">
           <button type="button" onClick={() => setShapePickerOpen(false)}>
-            <ArrowLeft size={15} /> Back
+            <ArrowLeft size={15} /> Kembali
           </button>
-          <span>Shape</span>
+          <span>Bentuk</span>
           <button
             type="button"
             className="page-builder-image-inspector-close"
-          aria-label="Close image settings"
+          aria-label="Tutup pengaturan gambar"
             onClick={onClose}
           >
             <X size={15} />
           </button>
         </div>
       ) : (
-        <div className="page-builder-image-inspector-tabs" role="tablist">
-          {(
-            [
-              ["content", "Content"],
-              ["design", "Design"],
-              ["animation", "Animation"],
-            ] as [ImageInspectorTab, string][]
-          ).map(([tab, label]) => (
+        <InspectorTabs
+          label="Image settings"
+          tabs={IMAGE_TABS}
+          value={activeTab}
+          onChange={onTabChange}
+          trailing={
             <button
               type="button"
-              role="tab"
-              aria-selected={activeTab === tab}
-              key={tab}
-              onClick={() => onTabChange(tab)}
+              className="page-builder-image-inspector-close"
+              aria-label="Tutup pengaturan gambar"
+              onClick={onClose}
             >
-              {label}
+              <X size={15} />
             </button>
-          ))}
-          <button
-            type="button"
-            className="page-builder-image-inspector-close"
-          aria-label="Close image settings"
-            onClick={onClose}
-          >
-            <X size={15} />
-          </button>
-        </div>
+          }
+        />
       )}
 
       <div className="page-builder-image-inspector-body">
@@ -181,189 +179,127 @@ export function PageImageInspector({
               </div>
             </div>
           ) : (
-            <div className="page-builder-image-design">
-              <div className="page-builder-image-mode" aria-label="Image mode">
-                {(
-                  [
-                    ["fit", "Fit"],
-                    ["fill", "Fill"],
-                    ["shape", "Shape"],
-                  ] as ["fit" | "fill" | "shape", string][]
-                ).map(([mode, label]) => (
+            <div className="page-builder-image-design pbi-flush">
+              <InspectorSection id="image.display" title="Display" summary={imageMode}>
+                <Segmented
+                  label="Image mode"
+                  value={(imageMode === "fit" || imageMode === "shape" ? imageMode : "fill") as "fit" | "fill" | "shape"}
+                  options={[
+                    { value: "fit", title: "Fit", label: "Fit" },
+                    { value: "fill", title: "Fill", label: "Fill" },
+                    { value: "shape", title: "Shape", label: "Shape" },
+                  ]}
+                  onChange={(mode) => {
+                    setImageMode(mode);
+                    if (mode === "shape") setShapePickerOpen(true);
+                  }}
+                />
+                {imageMode === "shape" && (
                   <button
                     type="button"
-                    key={mode}
-                    aria-pressed={imageMode === mode}
-                    onClick={() => {
-                      setImageMode(mode);
-                      if (mode === "shape") setShapePickerOpen(true);
-                    }}
+                    className="pbi-link-button"
+                    onClick={() => setShapePickerOpen(true)}
                   >
-                    {label}
+                    Pilih bentuk dan rasio
                   </button>
-                ))}
-              </div>
+                )}
+              </InspectorSection>
 
-              <details className="page-builder-inspector-disclosure">
-                <summary>Corner radius</summary>
+              <InspectorSection id="image.corners" title="Corner radius" defaultOpen={false}>
                 <BorderRadiusControl props={props} onChange={onPropsChange} />
-              </details>
+              </InspectorSection>
 
-              <details className="page-builder-inspector-disclosure">
-                <summary>Image Effect</summary>
-                <label>
-                  Effect
+              <InspectorSection
+                id="image.effects"
+                title="Image Effect"
+                summary={
+                  [props.overlay === true ? "Overlay" : "", props.lightbox === true ? "Lightbox" : ""]
+                    .filter(Boolean)
+                    .join(", ") || undefined
+                }
+              >
+                <ControlRow label="Effect">
                   <SelectControl
+                    aria-label="Effect"
                     value={stringProp(props, "imageEffect", "none")}
-                    onChange={(event) =>
-                      onPropsChange({ imageEffect: event.target.value })
-                    }
+                    onChange={(event) => onPropsChange({ imageEffect: event.target.value })}
                   >
                     <option value="none">Original</option>
                     <option value="grayscale">Black &amp; white</option>
                     <option value="warm">Warm</option>
                     <option value="contrast">Contrast</option>
                   </SelectControl>
-                </label>
-              </details>
-
-              <label className="page-builder-image-toggle">
-                <span>Overlay</span>
-                <input
-                  type="checkbox"
+                </ControlRow>
+                <ToggleRow
+                  label="Overlay"
                   checked={props.overlay === true}
-                  onChange={(event) =>
-                    onPropsChange({ overlay: event.target.checked })
-                  }
+                  onChange={(checked) => onPropsChange({ overlay: checked })}
                 />
-                <span
-                  className="page-builder-toggle-track"
-                  aria-hidden="true"
-                />
-              </label>
-              <label className="page-builder-image-toggle">
-                <span>Lightbox</span>
-                <input
-                  type="checkbox"
+                <ToggleRow
+                  label="Lightbox"
                   checked={props.lightbox === true}
-                  onChange={(event) =>
-                    onPropsChange({ lightbox: event.target.checked })
-                  }
+                  onChange={(checked) => onPropsChange({ lightbox: checked })}
                 />
-                <span
-                  className="page-builder-toggle-track"
-                  aria-hidden="true"
-                />
-              </label>
+              </InspectorSection>
 
-              <div className="page-builder-image-transforms-heading">
-                <span>Transforms</span>
-                <span aria-hidden="true">···</span>
-              </div>
-              <div className="page-builder-image-transforms">
-                <label>
-                  Opacity
-                  <span className="page-builder-image-unit-input">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={boundedNumberProp(props, "opacity", 100, 0, 100)}
-                      onChange={(event) =>
-                        onPropsChange({
-                          opacity: Number(event.target.value) || 0,
-                        })
-                      }
-                    />
-                    <span>%</span>
-                  </span>
-                </label>
-                <label>
-                  Rotate
-                  <span className="page-builder-image-unit-input">
-                    <input
-                      type="number"
-                      min={-180}
-                      max={180}
-                      value={boundedNumberProp(props, "rotation", 0, -180, 180)}
-                      onChange={(event) =>
-                        onPropsChange({
-                          rotation: Number(event.target.value) || 0,
-                        })
-                      }
-                    />
-                    <span>°</span>
-                  </span>
-                </label>
-                <label>
-                  Scale
-                  <span className="page-builder-image-unit-input">
-                    <input
-                      type="number"
-                      min={25}
-                      max={200}
-                      value={boundedNumberProp(props, "scale", 100, 25, 200)}
-                      onChange={(event) =>
-                        onPropsChange({
-                          scale: Number(event.target.value) || 100,
-                        })
-                      }
-                    />
-                    <span>%</span>
-                  </span>
-                </label>
-              </div>
+              <InspectorSection id="image.transform" title="Transform" defaultOpen={false}>
+                <NumberField
+                  label="Opasitas"
+                  rowLabel="Opasitas"
+                  value={boundedNumberProp(props, "opacity", 100, 0, 100)}
+                  min={0}
+                  max={100}
+                  unit="%"
+                  onChange={(value) => onPropsChange({ opacity: value })}
+                />
+                <NumberField
+                  label="Rotasi"
+                  rowLabel="Rotasi"
+                  value={boundedNumberProp(props, "rotation", 0, -180, 180)}
+                  min={-180}
+                  max={180}
+                  unit="°"
+                  onChange={(value) => onPropsChange({ rotation: value })}
+                />
+                <NumberField
+                  label="Skala"
+                  rowLabel="Skala"
+                  value={boundedNumberProp(props, "scale", 100, 25, 200)}
+                  min={25}
+                  max={200}
+                  unit="%"
+                  onChange={(value) => onPropsChange({ scale: value })}
+                />
+              </InspectorSection>
             </div>
           ))}
 
         {activeTab === "animation" && (
-          <div className="page-builder-inspector-fields">
-            <label>
-              Entrance
-              <SelectControl
-                value={stringProp(props, "animation", "none")}
-                onChange={(event) =>
-                  onPropsChange({ animation: event.target.value })
-                }
-              >
-                <option value="none">None</option>
-                <option value="fade">Fade</option>
-                <option value="rise">Rise</option>
-                <option value="zoom">Zoom</option>
-              </SelectControl>
-            </label>
-            <label>
-              Duration
-              <span className="page-builder-image-unit-input">
-                <input
-                  type="number"
-                  min={0.1}
-                  max={3}
-                  step={0.1}
-                  value={
-                    boundedNumberProp(
-                      props,
-                      "animationDuration",
-                      600,
-                      100,
-                      3000,
-                    ) / 1000
-                  }
-                  onChange={(event) =>
-                    onPropsChange({
-                      animationDuration: Math.max(
-                        100,
-                        Math.min(
-                          3000,
-                          Math.round(Number(event.target.value) * 1000 || 600),
-                        ),
-                      ),
-                    })
-                  }
-                />
-                <span>s</span>
-              </span>
-            </label>
+          <div className="page-builder-image-design pbi-flush">
+            <InspectorSection id="image.entrance" title="Entrance animation">
+              <ControlRow label="Entrance">
+                <SelectControl
+                  aria-label="Entrance"
+                  value={stringProp(props, "animation", "none")}
+                  onChange={(event) => onPropsChange({ animation: event.target.value })}
+                >
+                  <option value="none">None</option>
+                  <option value="fade">Fade</option>
+                  <option value="rise">Rise</option>
+                  <option value="zoom">Zoom</option>
+                </SelectControl>
+              </ControlRow>
+              <NumberField
+                label="Durasi animasi"
+                rowLabel="Durasi"
+                value={boundedNumberProp(props, "animationDuration", 600, 100, 3000) / 1000}
+                min={0.1}
+                max={3}
+                step={0.1}
+                unit="s"
+                onChange={(seconds) => onPropsChange({ animationDuration: Math.round(seconds * 1000) })}
+              />
+            </InspectorSection>
           </div>
         )}
       </div>
