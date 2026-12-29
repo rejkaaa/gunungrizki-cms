@@ -9,6 +9,7 @@ import Header from "@/components/layout/Header";
 import PublicRouteMotion from "@/components/layout/PublicRouteMotion";
 import SmoothScrollRoot from "@/components/layout/SmoothScrollRoot";
 import WhatsAppFab from "@/components/layout/WhatsAppFab";
+import Announcements from "@/components/announcements/Announcements";
 import JsonLd from "@/components/seo/JsonLd";
 import { organizationJsonLd } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/api";
@@ -86,6 +87,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </main>
         <Footer />
         <WhatsAppFab />
+        <Announcements />
       </body>
     </html>
   );

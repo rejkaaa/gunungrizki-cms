@@ -1,0 +1,148 @@
+.split {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+}
+
+.list {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  margin: 0;
+  border-right: 1px solid var(--ad-line);
+  padding: 12px;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  padding: 8px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.item:hover {
+  background: var(--ad-hover);
+}
+
+.item[aria-current="true"] {
+  border-color: var(--ad-accent);
+  background: var(--ad-accent-soft);
+}
+
+.thumb,
+.mark {
+  display: grid;
+  width: 48px;
+  height: 60px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--ad-idle-soft);
+  color: var(--ad-idle);
+  object-fit: cover;
+}
+
+.markCRITICAL {
+  background: color-mix(in srgb, var(--ad-danger) 12%, transparent);
+  color: var(--ad-danger);
+}
+
+.markIMPORTANT {
+  background: var(--ad-wait-soft);
+  color: var(--ad-wait);
+}
+
+.markINFO {
+  background: var(--ad-accent-soft);
+  color: var(--ad-accent);
+}
+
+.copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  border-radius: 99px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lvCRITICAL {
+  background: color-mix(in srgb, var(--ad-danger) 12%, transparent);
+  color: var(--ad-danger);
+}
+
+.lvIMPORTANT {
+  background: var(--ad-wait-soft);
+  color: var(--ad-wait);
+}
+
+.lvINFO {
+  background: var(--ad-accent-soft);
+  color: var(--ad-accent);
+}
+
+.st_live {
+  background: var(--ad-ok-soft);
+  color: var(--ad-ok);
+}
+
+.st_scheduled {
+  background: var(--ad-wait-soft);
+  color: var(--ad-wait);
+}
+
+.st_ended,
+.st_hidden {
+  background: var(--ad-idle-soft);
+  color: var(--ad-idle);
+}
+
+.meta {
+  overflow: hidden;
+  color: var(--ad-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list {
+    border-right: 0;
+    border-bottom: 1px solid var(--ad-line);
+  }
+}

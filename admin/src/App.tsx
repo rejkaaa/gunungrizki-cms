@@ -12,6 +12,7 @@ import { ProductListPage } from "@/routes/products/ProductListPage";
 import { ProductFormPage } from "@/routes/products/ProductFormPage";
 import { DocumentListPage } from "@/routes/documents/DocumentListPage";
 import { SliderListPage } from "@/routes/sliders/SliderListPage";
+import { AnnouncementsPage } from "@/routes/announcements/AnnouncementsPage";
 import { SiteSettingsPage } from "@/routes/site-settings/SiteSettingsPage";
 import { RedirectsPage } from "@/routes/site-settings/RedirectsPage";
 import { ActivityPage } from "./routes/audit/ActivityPage";
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="/produk/:id" element={<ProductFormPage />} />
           <Route path="/laporan" element={<DocumentListPage />} />
           <Route path="/slider" element={<SliderListPage />} />
+          <Route path="/pengumuman" element={<AnnouncementsPage />} />
           <Route path="/pengaturan-seo" element={<SiteSettingsPage />} />
           <Route path="/pengalihan" element={<RedirectsPage />} />
           <Route path="/kategori" element={<Navigate to="/artikel?tab=kategori" replace />} />

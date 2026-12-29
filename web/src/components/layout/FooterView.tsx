@@ -50,7 +50,13 @@ export default function FooterView({
           <dl className={s.fc}>
             <div>
               <dt>Kantor Pusat</dt>
-              <dd><address>{office.address}</address></dd>
+              <dd>
+                <address>
+                  <a href="https://maps.app.goo.gl/dDJgfA2jtVGy3NgHA" target="_blank" rel="noopener noreferrer">
+                    {office.address}
+                  </a>
+                </address>
+              </dd>
             </div>
             <div>
               <dt>Email</dt>

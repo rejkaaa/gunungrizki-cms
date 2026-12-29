@@ -40,6 +40,25 @@ export type Post = {
   categoryId?: string | null;
 };
 
+export type PublishedPostSummary = Pick<
+  Post,
+  | "id"
+  | "title"
+  | "slug"
+  | "excerpt"
+  | "publishedAt"
+  | "featuredImage"
+  | "featuredImageFocalX"
+  | "featuredImageFocalY"
+  | "updatedAt"
+  | "noindex"
+  | "gallery"
+  | "categories"
+  | "category"
+  | "categoryIds"
+  | "categoryId"
+>;
+
 export type Category = {
   id: string;
   name: string;
@@ -231,12 +250,38 @@ export type SliderItem = {
   mobileImage?: Media | null;
 };
 
+export type AnnouncementItem = {
+  id: string;
+  title: string;
+  summary: string;
+  body: string | null;
+  level: "CRITICAL" | "IMPORTANT" | "INFO";
+  popup: boolean;
+  imageOnly: boolean;
+  linkUrl: string | null;
+  linkText: string | null;
+  endsAt: string | null;
+  image: {
+    storedName: string;
+    width: number | null;
+    height: number | null;
+    alt: string;
+  } | null;
+};
+
 const configuredApiUrl = process.env.API_URL ?? "http://localhost:3000/api";
 const trimmedApiUrl = configuredApiUrl.replace(/\/+$/, "");
 const API_URL = /\/api$/i.test(trimmedApiUrl)
   ? trimmedApiUrl
   : `${trimmedApiUrl}/api`;
-const MEDIA_BASE = API_URL.replace(/\/api$/i, "");
+// Browser-visible media URLs must use the public API host. `API_URL` is server-only,
+// so client components would otherwise fall back to localhost in their bundle.
+const configuredPublicApiUrl = process.env.NEXT_PUBLIC_API_URL ?? configuredApiUrl;
+const trimmedPublicApiUrl = configuredPublicApiUrl.replace(/\/+$/, "");
+const PUBLIC_API_URL = /\/api$/i.test(trimmedPublicApiUrl)
+  ? trimmedPublicApiUrl
+  : `${trimmedPublicApiUrl}/api`;
+const MEDIA_BASE = PUBLIC_API_URL.replace(/\/api$/i, "");
 
 export function mediaUrl(
   media: Pick<Media, "storedName">,
@@ -251,7 +296,7 @@ export function pagePdfAssetUrl(
   action: "preview" | "download" = "preview",
 ): string {
   return (
-    API_URL +
+    PUBLIC_API_URL +
     "/page-assets/pdf/" +
     encodeURIComponent(assetId) +
     "/" +
@@ -295,6 +340,11 @@ export function getPostByPreviewToken(token: string) {
 export function getPublishedPosts(kategori?: string) {
   const qs = kategori ? `?kategori=${encodeURIComponent(kategori)}` : "";
   return fetchJson<Post[]>(`/posts/published${qs}`);
+}
+
+export function getPublishedPostSummaries(kategori?: string) {
+  const qs = kategori ? `?kategori=${encodeURIComponent(kategori)}` : "";
+  return fetchJson<PublishedPostSummary[]>(`/posts/published-summary${qs}`);
 }
 
 export function getRelatedPosts(postId: string) {
@@ -355,6 +405,10 @@ export function getPublishedDocumentArchive() {
 export function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export async function getActiveAnnouncements() {
+  return (await fetchJson<AnnouncementItem[]>("/announcements/active")) ?? [];
 }
 
 export function getActiveSliders() {

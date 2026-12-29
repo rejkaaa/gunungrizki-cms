@@ -1,5 +1,6 @@
 import type { Media } from "@/features/posts/usePosts";
 import { hasCompanyHistoryContent } from "@/components/pages/page-builder/company-history";
+import { hasVisionMissionContent } from "@/components/pages/page-builder/vision-mission";
 
 export const PAGE_BLOCK_TYPES = [
   "heading",
@@ -21,6 +22,7 @@ export const PAGE_BLOCK_TYPES = [
   "callout",
   "article-feed",
   "company-history",
+  "vision-mission",
 ] as const;
 
 export const ACTIVE_BLOCK_TYPES = [
@@ -38,6 +40,7 @@ export const ACTIVE_BLOCK_TYPES = [
   "callout",
   "article-feed",
   "company-history",
+  "vision-mission",
 ] as const;
 
 export const LEGACY_BLOCK_TYPES = [
@@ -337,6 +340,14 @@ export function toPersistedPageLayout(
             return persistedEntry;
           });
         }
+        if (block.component === "vision-mission" && Array.isArray(props.missions)) {
+          props.missions = props.missions.map((mission) => {
+            if (!isRecord(mission)) return mission;
+            const persisted = { ...mission };
+            delete persisted.media;
+            return persisted;
+          });
+        }
         return { ...block, props: props as PersistedPageBlockProps };
       }),
     })),
@@ -464,6 +475,8 @@ export function hasRenderablePageContent(layout: PageLayoutEditorData) {
           return typeof props.categorySlug === "string" && props.categorySlug.trim().length > 0;
         case "company-history":
           return hasCompanyHistoryContent(props);
+        case "vision-mission":
+          return hasVisionMissionContent(props);
         case "line":
         case "shape":
         case "spacer":

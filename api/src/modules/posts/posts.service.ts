@@ -271,6 +271,55 @@ export class PostsService {
     return posts.map((post) => withCategoryResponse(withoutPreviewToken(post)));
   }
 
+  async findPublishedSummary(categorySlug?: string) {
+    const where: Prisma.PostWhereInput = {
+      status: PostStatus.PUBLISHED,
+      deletedAt: null,
+      ...(categorySlug
+        ? {
+            categories: { some: { slug: categorySlug } },
+            ...(categorySlug === AWARDS_CATEGORY_SLUG
+              ? {}
+              : { NOT: { categories: { some: { slug: AWARDS_CATEGORY_SLUG } } } }),
+          }
+        : {}),
+    };
+
+    const posts = await this.prisma.post.findMany({
+      where,
+      orderBy: { publishedAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        excerpt: true,
+        publishedAt: true,
+        updatedAt: true,
+        noindex: true,
+        featuredImageFocalX: true,
+        featuredImageFocalY: true,
+        featuredImage: {
+          select: { id: true, filename: true, storedName: true, alt: true, width: true, height: true },
+        },
+        gallery: {
+          orderBy: { order: 'asc' },
+          select: {
+            order: true,
+            media: {
+              select: { id: true, filename: true, storedName: true, alt: true, width: true, height: true },
+            },
+          },
+        },
+        categories: {
+          orderBy: { order: 'asc' },
+          select: { id: true, name: true, slug: true },
+        },
+      },
+    });
+
+    return posts.map((post) => withCategoryResponse(post));
+  }
+
   async findBySlug(slug: string) {
     const post = await this.prisma.post.findUnique({
       where: { slug },

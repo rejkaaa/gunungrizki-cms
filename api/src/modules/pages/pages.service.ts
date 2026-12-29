@@ -33,6 +33,10 @@ import {
   collectCompanyHistoryMediaIds,
 } from './company-history.util';
 import {
+  attachVisionMissionMedia,
+  collectVisionMissionMediaIds,
+} from './vision-mission.util';
+import {
   getStaticMenuLinkCatalog,
   getStaticMenuLinkDefinition,
   StaticMenuLinkKey,
@@ -1135,6 +1139,9 @@ export class PagesService {
         if (block.component === 'company-history') {
           for (const id of collectCompanyHistoryMediaIds(block.props)) ids.add(id);
         }
+        if (block.component === 'vision-mission') {
+          for (const id of collectVisionMissionMediaIds(block.props)) ids.add(id);
+        }
       }
     }
 
@@ -1171,6 +1178,9 @@ export class PagesService {
         if (block.component === 'company-history') {
           for (const id of collectCompanyHistoryMediaIds(block.props)) ids.add(id);
         }
+        if (block.component === 'vision-mission') {
+          for (const id of collectVisionMissionMediaIds(block.props)) ids.add(id);
+        }
       }
     }
 
@@ -1194,6 +1204,15 @@ export class PagesService {
       sections: layout.sections.map((section) => ({
         ...section,
         blocks: section.blocks.map((block): HydratedPageBuilderBlock => {
+          if (block.component === 'vision-mission') {
+            return {
+              ...block,
+              props: attachVisionMissionMedia(
+                block.props,
+                (id) => byId.get(id),
+              ) as HydratedPageBlockProps,
+            };
+          }
           if (block.component === 'company-history') {
             return {
               ...block,

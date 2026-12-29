@@ -5,6 +5,7 @@ import {
   GalleryHorizontal,
   Images,
   LayoutDashboard,
+  Megaphone,
   Monitor,
   Package,
   ScrollText,
@@ -48,6 +49,7 @@ export const menuGroups: MenuGroup[] = [
     items: [
       { to: "/laporan", label: "Reports", icon: FileArchive },
       { to: "/slider", label: "Homepage Slider", icon: GalleryHorizontal },
+      { to: "/pengumuman", label: "Announcements", icon: Megaphone },
       { to: "/pengaturan-seo", label: "SEO Settings", icon: Search },
     ],
   },

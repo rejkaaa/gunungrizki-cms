@@ -2,9 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { WA_NUMBER } from "@/lib/kontak";
 import s from "./WhatsAppFab.module.css";
 
-const WA_NUMBER = "6281226620088";
 const WA_TEXT = "Halo BPR Gunung Rizki, saya ingin bertanya tentang layanan.";
 const HREF = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(WA_TEXT)}`;
 
@@ -30,6 +30,15 @@ export default function WhatsAppFab() {
   }, [isHome]);
 
   const visible = state === "on";
+
+  // Bagi status tombol ke komponen lain (ikon lonceng pengumuman naik di atasnya).
+  useEffect(() => {
+    document.documentElement.dataset.waOn = state === "on" ? "1" : "0";
+    return () => {
+      delete document.documentElement.dataset.waOn;
+    };
+  }, [state]);
+
   return (
     <a
       className={`${s.fab} ${state === "on" ? s.on : state === "off" ? s.off : ""}`}

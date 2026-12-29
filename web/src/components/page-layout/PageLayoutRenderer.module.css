@@ -726,6 +726,9 @@
   aspect-ratio: 210 / 330;
   border: 0;
   background: var(--page-surface-raised, #eceef3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .form {

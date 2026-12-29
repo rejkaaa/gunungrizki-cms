@@ -167,6 +167,7 @@ model Media {
   categoryImages      ProductCategory[] @relation("ProductCategoryImage")
   sliders             Slider[]  @relation("SliderImage")
   mobileSliders       Slider[]  @relation("SliderMobileImage")
+  announcements       Announcement[] @relation("AnnouncementImage")
 
   @@map("media")
 }
@@ -560,6 +561,38 @@ model Slider {
 
   @@index([isActive, order])
   @@map("sliders")
+}
+
+enum AnnouncementLevel {
+  CRITICAL
+  IMPORTANT
+  INFO
+}
+
+/// Pengumuman situs publik: pop-up sekali per pengunjung + daftar di ikon lonceng.
+model Announcement {
+  id        String            @id @default(uuid())
+  title     String
+  summary   String // ringkasan teks, wajib: gambar tidak boleh jadi satu-satunya isi
+  body      String?           @db.Text // teks polos, paragraf dipisah baris kosong
+  level     AnnouncementLevel @default(INFO)
+  showPopup Boolean           @default(false) // CRITICAL selalu pop-up
+  imageOnly Boolean           @default(false) // pop-up hanya gambar; tidak untuk CRITICAL
+  linkUrl   String?
+  linkText  String?
+  imageAlt  String?
+  startsAt  DateTime?
+  endsAt    DateTime?
+  isActive  Boolean           @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  imageId String?
+  image   Media?  @relation("AnnouncementImage", fields: [imageId], references: [id], onDelete: SetNull)
+
+  @@index([isActive, startsAt, endsAt])
+  @@map("announcements")
 }
 
 model Category {

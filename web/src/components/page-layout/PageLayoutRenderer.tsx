@@ -4,6 +4,8 @@ import { OfficeLocator } from "./blocks/office-locator/OfficeLocator";
 import { normalizeOfficeLocations } from "./blocks/office-locator/office-locations";
 import { ArticleFeed, type ArticleFeedResult } from "./blocks/article-feed/ArticleFeed";
 import { CompanyHistory, companyHistoryHasRenderableEntries } from "./blocks/company-history/CompanyHistory";
+import { VisionMission, visionMissionHasContent } from "./blocks/vision-mission/VisionMission";
+import PdfDocumentViewer from "./blocks/PdfDocumentViewer";
 import type { CSSProperties } from "react";
 import type {
   HydratedPageBuilderBlock,
@@ -555,11 +557,11 @@ function BlockContent({
 
     return (
       <div className={`${styles.pdfViewer} ${landscape ? styles.pdfLandscape : ""}`}>
-        <iframe
+        <PdfDocumentViewer
           className={styles.pdfFrame}
           src={previewUrl}
           title={title}
-          loading="lazy"
+          landscape={landscape}
         />
       </div>
     );
@@ -597,6 +599,16 @@ function BlockContent({
         props={props}
         headingId={`company-history-${block.id}`}
         mediaUrl={(media) => media.storedName ? mediaUrl(media, "large") : null}
+      />
+    );
+  }
+
+  if (component === "vision-mission") {
+    return (
+      <VisionMission
+        props={props}
+        headingId={`vision-mission-${block.id}`}
+        mediaUrl={(media) => (media.storedName ? mediaUrl(media, "large") : null)}
       />
     );
   }
@@ -825,8 +837,10 @@ export function PageLayoutRenderer({
         {layout.sections.map((section) => {
           const blocks = section.blocks.filter(
             (block) =>
-              block.component !== "company-history" ||
-              companyHistoryHasRenderableEntries(block.props),
+              (block.component !== "company-history" ||
+                companyHistoryHasRenderableEntries(block.props)) &&
+              (block.component !== "vision-mission" ||
+                visionMissionHasContent(block.props)),
           );
           if (!blocks.length) return null;
           const standaloneArticleFeed =
@@ -886,7 +900,7 @@ export function PageLayoutRenderer({
               {blocks.map((block) => (
                 <div
                   key={block.id}
-                  className={`${styles.block} ${block.component === "text" ? styles.textBlock : block.component === "heading" ? styles.headingBlock : ""} ${block.component === "article-feed" ? styles.articleFeedBlock : ""} ${block.component === "company-history" ? styles.companyHistoryBlock : ""}`}
+                  className={`${styles.block} ${block.component === "text" ? styles.textBlock : block.component === "heading" ? styles.headingBlock : ""} ${block.component === "article-feed" ? styles.articleFeedBlock : ""} ${block.component === "company-history" || block.component === "vision-mission" ? styles.companyHistoryBlock : ""}`}
                   data-block-animation={blockEntrance(block)}
                   data-vertical-align={
                     block.component === "text" || block.component === "heading"

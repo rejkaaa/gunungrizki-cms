@@ -19,7 +19,8 @@ export type PageBlockType =
   | "feature-card"
   | "callout"
   | "article-feed"
-  | "company-history";
+  | "company-history"
+  | "vision-mission";
 
 export type PageSectionPadding = 13 | 26 | 39;
 

@@ -28,7 +28,12 @@ const toView = (product: Product): ProductView => ({
   name: product.name,
   summary: product.summary,
   image: product.featuredImage
-    ? { src: mediaUrl(product.featuredImage, "medium"), alt: product.featuredImage.alt ?? product.name }
+    ? {
+        src: mediaUrl(product.featuredImage, "large"),
+        alt: product.featuredImage.alt ?? product.name,
+        width: product.featuredImage.width,
+        height: product.featuredImage.height,
+      }
     : null,
   interestRate: product.interestRate,
   interestNote: product.interestNote,

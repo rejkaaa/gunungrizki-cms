@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { cleanHtml } from '../../common/utils/sanitize.util';
 import { sanitizeCompanyHistoryProps } from './company-history.util';
+import { sanitizeVisionMissionProps } from './vision-mission.util';
 
 export const PAGE_BLOCK_TYPES = [
   'heading',
@@ -22,6 +23,7 @@ export const PAGE_BLOCK_TYPES = [
   'callout',
   'article-feed',
   'company-history',
+  'vision-mission',
 ] as const;
 
 export type PageBlockType = (typeof PAGE_BLOCK_TYPES)[number];
@@ -1075,6 +1077,10 @@ function sanitizeBlock(
     }
     case 'company-history': {
       props = sanitizeCompanyHistoryProps(inputProps);
+      break;
+    }
+    case 'vision-mission': {
+      props = sanitizeVisionMissionProps(inputProps);
       break;
     }
     case 'gallery': {

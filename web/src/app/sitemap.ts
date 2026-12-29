@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import {
-  getPublishedPosts,
+  getPublishedPostSummaries,
   getCategories,
   getProductCategories,
   getPublishedPages,
@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
 
   const [posts, categories, productCategories, cmsPages] = await Promise.all([
-    getPublishedPosts(),
+    getPublishedPostSummaries(),
     getCategories(),
     getProductCategories(),
     getPublishedPages(),

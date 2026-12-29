@@ -48,17 +48,3 @@
   font-weight: 650;
 }
 
-.visitTitle {
-  margin: 0;
-  font-size: clamp(1.6rem, 3vw, 2.25rem);
-  font-weight: 650;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-
-.visitText {
-  margin: 0.9rem 0 0;
-  max-width: 42ch;
-  color: var(--rz-ink2);
-}

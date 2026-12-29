@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
   FileText,
   History,
+  Target,
   Link2,
   Megaphone,
   MapPin,
@@ -24,6 +25,7 @@ import {
 } from "@/features/pages/page-layout";
 import type { Media } from "@/features/posts/usePosts";
 import { COMPANY_HISTORY_DEFAULT_PROPS } from "./company-history";
+import { VISION_MISSION_DEFAULT_PROPS } from "./vision-mission";
 
 export type ToolDefinition<TType extends PageBlockType = PageBlockType> = {
   type: TType;
@@ -305,6 +307,16 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     height: 24,
     minWidth: 12,
     props: COMPANY_HISTORY_DEFAULT_PROPS,
+  },
+  {
+    type: "vision-mission",
+    label: "Vision & mission",
+    description: "Visi yang terisi warna saat digulir, lalu misi satu per satu.",
+    icon: Target,
+    width: 24,
+    height: 24,
+    minWidth: 12,
+    props: VISION_MISSION_DEFAULT_PROPS,
   },
   {
     type: "heading",

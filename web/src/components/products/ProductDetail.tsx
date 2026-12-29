@@ -1,15 +1,14 @@
 import type { CSSProperties } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import ContourArt from "@/components/illustrations/ContourArt";
 import { mediaUrl, type Product } from "@/lib/api";
-import { OFFICE_DEFAULT } from "@/lib/footer-data";
 import { waLink } from "@/lib/kontak";
 import { EFORM_URL } from "@/lib/produk-kategori";
 import { angkaBesar, barisSpesifikasi } from "@/lib/produk-tampil";
 import { categoryTheme } from "./DynamicProductCategoryPage";
 import p from "./Produk.module.css";
+import ProductHero from "./ProductHero";
+import ProductFacts from "./ProductFacts";
 import s from "./ProductDetail.module.css";
 
 const urutkan = <T extends { order: number }>(items: T[] | undefined) =>
@@ -51,7 +50,6 @@ export default function ProductDetail({ product }: { product: Product }) {
     rates: product.rates,
     specs: urutkan(product.specs),
   });
-  const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(OFFICE_DEFAULT.address)}`;
   const tanya = waLink(`Halo BPR Gunung Rizki, saya ingin bertanya tentang ${product.name}.`);
 
   return (
@@ -68,59 +66,25 @@ export default function ProductDetail({ product }: { product: Product }) {
         </nav>
 
         <article className={p.sw}>
-          <div className={p["cb-top"]}>
-            {product.featuredImage ? (
-              <>
-                <Image
-                  src={mediaUrl(product.featuredImage, "large")}
-                  alt={product.featuredImage.alt ?? product.name}
-                  fill
-                  priority
-                  sizes="(max-width: 1248px) 100vw, 1248px"
-                  className={p.photo}
-                />
-                <span className={p.shade} aria-hidden="true" />
-              </>
-            ) : (
-              <ContourArt
-                className={p.pa}
-                viewBox="0 0 600 600"
-                align="xMaxYMax slice"
-                cx={470}
-                cy={470}
-                count={26}
-                step={26}
-                r0={20}
-                phase={theme.phase}
-                highlight={[8, 16]}
-              />
-            )}
-            <div className={p["cb-tc"]}>
-              <h1 className={p["cb-name"]}>{product.name}</h1>
-              {product.summary ? <p className={p["cb-desc"]}>{product.summary}</p> : null}
-              {tags.length > 0 ? (
-                <div className={p["c-tags"]}>
-                  {tags.map((t) => (
-                    <span key={t} className={p["c-tag"]}>{t}</span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-            {figure ? (
-              <div className={p["cb-fig"]}>
-                <b>{figure.nilai}</b>
-                <small>{figure.label}</small>
-              </div>
-            ) : null}
-          </div>
-
-          {specs.length > 0 ? (
-            <dl className={p["cb-specs"]}>
-              {specs.map(([k, v], i) => (
-                <div key={`${k}-${i}`}><dt>{k}</dt><dd>{v}</dd></div>
-              ))}
-            </dl>
-          ) : null}
+          <ProductHero
+            as="h1"
+            priority
+            name={product.name}
+            summary={product.summary}
+            tags={tags}
+            phase={theme.phase}
+            image={
+              product.featuredImage
+                ? {
+                    src: mediaUrl(product.featuredImage, "large"),
+                    alt: product.featuredImage.alt ?? product.name,
+                    width: product.featuredImage.width,
+                    height: product.featuredImage.height,
+                  }
+                : null
+            }
+          />
+          <ProductFacts figure={figure} specs={specs} />
 
           {adaIsi(product.content) ? (
             <section className={s.keterangan} aria-labelledby="keterangan-produk">
@@ -148,24 +112,6 @@ export default function ProductDetail({ product }: { product: Product }) {
           Informasi mengacu pada ketentuan BPR Gunung Rizki dan dapat berubah. Besaran dan ketentuan terbaru
           dijelaskan petugas di kantor.
         </p>
-
-        <section className={p["c-visit"]} aria-labelledby="datang-ke-kantor">
-          <div>
-            <h2 id="datang-ke-kantor" className={s.visitTitle}>Datang ke kantor, kami jelaskan langsung</h2>
-            <p className={s.visitText}>Petugas menjelaskan syarat dan biaya, lalu membantu prosesnya dari awal.</p>
-          </div>
-          <div>
-            <address>{OFFICE_DEFAULT.address}</address>
-            <div className={p["c-act"]}>
-              <a className={`${p["c-bt"]} ${p.s}`} href={mapUrl} target="_blank" rel="noopener noreferrer">
-                Kunjungi kantor <ArrowUpRight size={19} strokeWidth={1.8} aria-hidden="true" />
-              </a>
-              <a className={`${p["c-bt"]} ${p.o}`} href={waLink("Halo BPR Gunung Rizki.")} target="_blank" rel="noopener noreferrer">
-                Chat WhatsApp
-              </a>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   );

@@ -61,6 +61,8 @@ function rawName(component: string, props: LayerProps) {
     case "article-feed":
     case "company-history":
       return str(props.title);
+    case "vision-mission":
+      return str(props.vision);
     default:
       return "";
   }

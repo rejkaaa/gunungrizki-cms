@@ -37,6 +37,11 @@ export class PostsController {
     return this.postsService.findPublished(kategori);
   }
 
+  @Get('published-summary')
+  findPublishedSummary(@Query('kategori') kategori?: string) {
+    return this.postsService.findPublishedSummary(kategori);
+  }
+
   @Get('preview/:token')
   findByPreviewToken(@Param('token') token: string) {
     return this.postsService.findByPreviewToken(token);

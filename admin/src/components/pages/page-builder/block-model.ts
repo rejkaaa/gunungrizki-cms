@@ -64,7 +64,7 @@ export function createBlockForSection(
   const definition = TOOL_BY_TYPE[type];
   const block = createBlock(type);
   const zIndex = section.blocks.length + 1;
-  const firstRow = type === "company-history" && section.blocks.length === 0;
+  const firstRow = (type === "company-history" || type === "vision-mission") && section.blocks.length === 0;
   return {
     ...block,
     x: 0,

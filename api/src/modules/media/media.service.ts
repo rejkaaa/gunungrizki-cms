@@ -223,6 +223,7 @@ export class MediaService {
       sebagaiGambarProduk,
       diKategoriProduk,
       diSlider,
+      diPengumuman,
       sebagaiCoverLaporan,
     ] = await Promise.all([
       this.prisma.post.findMany({
@@ -280,6 +281,10 @@ export class MediaService {
           imageId: true,
           mobileImageId: true,
         },
+      }),
+      this.prisma.announcement.findMany({
+        where: { imageId: id },
+        select: { id: true, title: true },
       }),
       this.prisma.document.findMany({
         where: { coverImageId: id },
@@ -374,6 +379,13 @@ export class MediaService {
         id: s.id,
         judul: s.title ?? 'Banner tanpa judul',
         rute: '/slider',
+      })),
+      ...diPengumuman.map((a) => ({
+        jenis: 'Pengumuman' as const,
+        peran: 'Gambar pengumuman',
+        id: a.id,
+        judul: a.title,
+        rute: '/pengumuman',
       })),
       ...sebagaiCoverLaporan.map((document) => ({
         jenis: 'Laporan' as const,

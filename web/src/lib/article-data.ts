@@ -1,4 +1,4 @@
-import { mediaUrl, type Post } from "@/lib/api";
+import { mediaUrl, type PublishedPostSummary } from "@/lib/api";
 import { AWARDS_CATEGORY_SLUG } from "./article-constants";
 
 export { AWARDS_CATEGORY_SLUG } from "./article-constants";
@@ -20,7 +20,7 @@ export type ArticleCard = {
 /** Kategori CMS yang dianggap event (tidak peka huruf besar/kecil). */
 export const EVENT_CATEGORY = "event";
 
-export function categoriesOfPost(post: Pick<Post, "categories" | "category">) {
+export function categoriesOfPost(post: Pick<PublishedPostSummary, "categories" | "category">) {
   return post.categories?.length ? post.categories : post.category ? [post.category] : [];
 }
 
@@ -31,7 +31,7 @@ const fmt = new Intl.DateTimeFormat("id-ID", {
   timeZone: "UTC",
 });
 
-export function toArticleCards(posts: readonly Post[] | null | undefined): ArticleCard[] {
+export function toArticleCards(posts: readonly PublishedPostSummary[] | null | undefined): ArticleCard[] {
   return (posts ?? []).map((p) => {
     const categories = categoriesOfPost(p);
     const categoryNames = categories.map((category) => category.name);

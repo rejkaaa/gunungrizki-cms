@@ -50,6 +50,7 @@ import { useCanvasZoom, type CanvasZoomPreset } from "./page-builder/useCanvasZo
 import { useKeyboardShortcuts } from "./page-builder/useKeyboardShortcuts";
 import { mediaUrl } from "@/features/media/useMedia";
 import { CompanyHistoryInspector } from "./page-builder/CompanyHistoryInspector";
+import { VisionMissionInspector } from "./page-builder/VisionMissionInspector";
 import styles from "./page-builder/PageBuilder.module.css";
 
 export function PageBuilder({
@@ -180,7 +181,7 @@ export function PageBuilder({
   };
 
   const addBlock = (type: ActivePageBlockType) => {
-    const needsSettings = ["image", "button", "video", "form", "accordion", "feature-card", "callout", "pdf-viewer", "office-locations", "company-history"].includes(type);
+    const needsSettings = ["image", "button", "video", "form", "accordion", "feature-card", "callout", "pdf-viewer", "office-locations", "company-history", "vision-mission"].includes(type);
     const section =
       value.sections.find((item) => item.id === activeSectionId) ??
       value.sections.find((item) => item.id === selected?.sectionId) ??
@@ -1015,6 +1016,40 @@ export function PageBuilder({
           </RightSidebar>
         )}
 
+        {view === "canvas" && settingsTarget && settingsSection && settingsBlock?.component === "vision-mission" && (
+          <RightSidebar
+            title="Vision & mission settings"
+            onClose={() => showSectionSettings(settingsTarget.sectionId)}
+            block={settingsBlock}
+            layoutMode={layoutMode}
+            onPlacementChange={onPlacementChange} onPropsChange={onBlockPropsChange}
+          >
+            <div className="page-builder-settings-content">
+              <div className="page-builder-settings-fields">
+                <VisionMissionInspector
+                  props={settingsBlock.props}
+                  mediaUrl={mediaUrl}
+                  onPropsChange={(partial) =>
+                    updateBlockProps(settingsTarget.sectionId, settingsBlock.id, {
+                      ...settingsBlock.props,
+                      ...partial,
+                    })
+                  }
+                />
+              </div>
+              <footer className="page-builder-dialog-footer">
+                <button
+                  type="button"
+                  className="page-builder-delete-button"
+                  onClick={() => removeBlock(settingsTarget.sectionId, settingsBlock.id)}
+                >
+                  <Trash2 size={14} /> Hapus blok
+                </button>
+              </footer>
+            </div>
+          </RightSidebar>
+        )}
+
         {view === "canvas" && settingsTarget && settingsSection && settingsBlock && ["accordion", "feature-card", "callout", "office-locations"].includes(settingsBlock.component) && (
           <NewBlockInspector
             block={settingsBlock}
@@ -1027,7 +1062,7 @@ export function PageBuilder({
           />
         )}
 
-        {view === "canvas" && !multiSelected && settingsTarget && settingsSection && (!settingsBlock || !["image", "button", "text", "accordion", "feature-card", "callout", "article-feed", "pdf-viewer", "office-locations", "company-history"].includes(settingsBlock.component)) && (
+        {view === "canvas" && !multiSelected && settingsTarget && settingsSection && (!settingsBlock || !["image", "button", "text", "accordion", "feature-card", "callout", "article-feed", "pdf-viewer", "office-locations", "company-history", "vision-mission"].includes(settingsBlock.component)) && (
           <SectionSettingsDialog
             settingsSection={settingsSection}
             settingsBlock={settingsBlock}

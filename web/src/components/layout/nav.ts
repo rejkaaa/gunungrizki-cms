@@ -5,6 +5,7 @@ import type {
   StaticMenuLinkCatalogItem,
   StaticMenuLinkKey,
 } from "@/lib/api";
+import { WA_NUMBER } from "@/lib/kontak";
 
 export type NavLink = {
   label: string;
@@ -22,7 +23,7 @@ export type NavItem = {
 
 export const CONTACT_ITEM: NavLink = {
   label: "Hubungi CS",
-  href: "https://wa.me/6281226620088",
+  href: `https://wa.me/${WA_NUMBER}`,
   external: true,
 };
 

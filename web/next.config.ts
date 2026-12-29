@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
-const apiUrl = new URL(process.env.API_URL ?? "http://localhost:3000/api");
+const publicApiUrl = new URL(
+  process.env.NEXT_PUBLIC_API_URL ?? process.env.API_URL ?? "http://localhost:3000/api",
+);
 
 // Header keamanan untuk semua halaman. Sengaja tanpa CSP berbasis sumber (script/img/frame)
 // agar peta, PDF, dan formulir dari Page Builder tidak terblokir; yang dipasang hanya
@@ -30,9 +32,9 @@ const nextConfig: NextConfig = {
     dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
     remotePatterns: [
       {
-        protocol: apiUrl.protocol.slice(0, -1) as "http" | "https",
-        hostname: apiUrl.hostname,
-        port: apiUrl.port,
+        protocol: publicApiUrl.protocol.slice(0, -1) as "http" | "https",
+        hostname: publicApiUrl.hostname,
+        port: publicApiUrl.port,
         pathname: "/uploads/**",
       },
     ],

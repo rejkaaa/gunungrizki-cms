@@ -1,10 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import ContourArt from "@/components/illustrations/ContourArt";
-import ProductCalc from "./ProductCalc";
-import { waLink } from "@/lib/kontak";
+import ProductHero from "./ProductHero";
+import ProductFacts from "./ProductFacts";
 import { angkaBesar, barisSpesifikasi, type BarisBunga, type SatuanBunga } from "@/lib/produk-tampil";
 import s from "./Produk.module.css";
 
@@ -13,7 +11,7 @@ export type ProductView = {
   slug: string;
   name: string;
   summary: string | null;
-  image: { src: string; alt: string } | null;
+  image: { src: string; alt: string; width: number | null; height: number | null } | null;
   interestRate: string | null;
   interestNote: string | null;
   minimumAmount: string | null;
@@ -117,59 +115,8 @@ export default function ProductBrowser({ products, type, phase }: Props) {
 
       <div className={s["cb-stage"]} id="produk-panel" role="tabpanel" aria-labelledby={`produk-tab-${at}`}>
         <div key={`product-info-${p.id}`} className={ready ? s.sw : undefined}>
-          <div className={s["cb-top"]}>
-            {p.image ? (
-              <>
-                <Image src={p.image.src} alt={p.image.alt} fill sizes="(max-width: 900px) 100vw, 60vw" className={s.photo} />
-              </>
-            ) : (
-              <ContourArt className={s.pa} viewBox="0 0 600 600" align="xMaxYMax slice" cx={470} cy={470} count={26} step={26} r0={20} phase={phase + at * 0.9} highlight={[8, 16]} />
-            )}
-            <div className={s["cb-tc"]}>
-              <h2 className={s["cb-name"]}>{p.name}</h2>
-              {p.summary ? <p className={s["cb-desc"]}>{p.summary}</p> : null}
-              {tags.length > 0 ? (
-                <div className={s["c-tags"]}>
-                  {tags.map((t) => (
-                    <span key={t} className={s["c-tag"]}>{t}</span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-            {fig ? (
-              <div className={s["cb-fig"]}>
-                <b>{fig.nilai}</b>
-                <small>{fig.label}</small>
-              </div>
-            ) : null}
-          </div>
-
-          {specs.length > 0 ? (
-            <dl className={s["cb-specs"]}>
-              {specs.map(([k, v]) => (
-                <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-              ))}
-            </dl>
-          ) : null}
-
-        </div>
-
-        <ProductCalc
-          key={p.id}
-          type={type}
-          interestRate={p.interestRate}
-          rateUnit={p.rateUnit}
-          rates={p.rates}
-          minimumAmount={p.minimumAmount}
-          amountMax={p.amountMax}
-          tenorMin={p.tenorMin}
-          tenorMax={p.tenorMax}
-        />
-
-        <div className={s["c-act"]}>
-          <a className={`${s["c-bt"]} ${s.o}`} href={waLink(`Halo BPR Gunung Rizki, saya ingin bertanya tentang ${p.name}.`)} target="_blank" rel="noopener noreferrer">
-            Tanya produk ini
-          </a>
+          <ProductHero name={p.name} summary={p.summary} tags={tags} image={p.image} phase={phase + at * 0.9} />
+          <ProductFacts figure={fig} specs={specs} />
         </div>
       </div>
     </div>

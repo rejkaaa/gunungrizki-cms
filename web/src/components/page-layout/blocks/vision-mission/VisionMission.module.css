@@ -1,0 +1,492 @@
+/* ==========================================================================
+   Blok Visi dan Misi (`vision-mission`)
+   Tanpa JavaScript / reduced-motion: semua teks bertumpuk dan terbaca penuh.
+   Dengan efek: root[data-motion="on"] menyalakan panggung lengket + isi warna kata.
+   ========================================================================== */
+
+.root {
+  --vm-ink: var(--page-ink, #1b2a22);
+  --vm-muted: var(--page-muted, #4a5a50);
+  --vm-line: var(--page-line, rgba(27, 42, 34, 0.16));
+  --vm-blue: #004382;
+  --vm-cream: #f7f1e3;
+  --vm-accent: #f48121;
+  --vm-top: var(--hdr-h, 4rem);
+  --vm-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  container-type: inline-size;
+  container-name: vm;
+  position: relative;
+  width: 100%;
+  color: var(--vm-ink);
+  font-family: inherit;
+  line-height: 1.5;
+}
+.root,
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+}
+.root :focus-visible {
+  outline: 2px solid var(--vm-accent);
+  outline-offset: 3px;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.k {
+  margin: 0 0 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+/* ---- panggung lengket (bingkai) ---- */
+.sk {
+  position: relative;
+}
+
+/* ---- Visi: latar biru penuh lebar ---- */
+.vision {
+  position: relative;
+  background: var(--vm-blue);
+  color: var(--vm-cream);
+  /* biru melebar sampai tepi layar tanpa menambah lebar halaman */
+  box-shadow: 0 0 0 100vmax var(--vm-blue);
+  clip-path: inset(0 -100vmax);
+}
+.vision .sk {
+  min-height: 24rem;
+  padding: 5rem var(--rz-gutter, 1.25rem);
+  background: radial-gradient(46% 70% at 64% 48%, rgba(244, 129, 33, 0.16), transparent 70%);
+}
+.vi {
+  max-width: 78rem;
+  margin-inline: auto;
+}
+.q {
+  max-width: 19ch;
+  margin: 0;
+  font-size: clamp(2.4rem, 9cqi, 6.6rem);
+  font-weight: 700;
+  font-stretch: 110%;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: normal;
+}
+.w {
+  display: inline-block;
+}
+.top,
+.hint,
+.done {
+  display: none;
+}
+
+/* ---- Misi ---- */
+.missions {
+  position: relative;
+  padding-block: 5rem;
+}
+.mi {
+  display: grid;
+  gap: 3.5rem;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: var(--rz-gutter, 1.25rem);
+}
+.mh .k {
+  color: var(--vm-muted);
+  opacity: 1;
+}
+.rail {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage {
+  display: grid;
+  gap: 4rem;
+}
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  align-items: center;
+}
+.no {
+  margin: 0 0 1.1rem;
+  color: var(--vm-accent);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.mt {
+  max-width: 17ch;
+  margin: 0;
+  font-size: clamp(1.8rem, 6cqi, 3.6rem);
+  font-weight: 700;
+  font-stretch: 106%;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.panel {
+  display: grid;
+  align-content: end;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 26rem;
+  padding: 1.75rem;
+  border-radius: 22px;
+  background: var(--vm-blue);
+  color: var(--vm-cream);
+  justify-self: start;
+}
+.frame {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  max-height: min(100%, 38rem);
+  margin: 0;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 22px;
+  background: #0b2238;
+  justify-self: start;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* angka + keterangan di bawah judul bila ada foto */
+.wj {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 30rem;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--vm-line);
+}
+.wj .pl {
+  color: var(--vm-muted);
+  opacity: 1;
+}
+.wj p {
+  max-width: 36ch;
+  margin: 0.2rem 0 0;
+  color: var(--vm-muted);
+}
+.pl {
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.fg {
+  font-size: clamp(2.6rem, 7cqi, 4.4rem);
+  font-weight: 700;
+  font-stretch: 108%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.panel p {
+  max-width: 30ch;
+  margin: 0.4rem 0 0;
+  color: #e6dcc7;
+}
+
+@container vm (min-width: 54rem) {
+  .item {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 2rem clamp(2rem, 5cqi, 4.5rem);
+  }
+  .mt {
+    font-size: clamp(1.8rem, 4.4cqi, 3.1rem);
+  }
+  .panel,
+  .frame {
+    max-width: none;
+    max-height: min(100%, 38rem);
+    aspect-ratio: 16 / 10;
+    justify-self: stretch;
+  }
+}
+
+/* ==========================================================================
+   Efek gulir (hanya saat JavaScript menyalakan data-motion="on")
+   ========================================================================== */
+.root[data-motion="on"] .vision {
+  height: calc((100svh - var(--vm-top)) * 3.4);
+  box-shadow: 0 0 0 100vmax var(--vm-blue);
+}
+.root[data-motion="on"] .vision .sk,
+.root[data-motion="on"] .missions .sk {
+  position: sticky;
+  top: var(--vm-top);
+  height: calc(100svh - var(--vm-top));
+  min-height: 26rem;
+  overflow: hidden;
+}
+.root[data-motion="on"] .vision .sk {
+  padding-block: 0;
+}
+.root[data-motion="on"] .vi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+}
+.root[data-motion="on"] .vi .k {
+  display: none;
+}
+
+/* kata terisi warna huruf demi huruf */
+.root[data-motion="on"] .w {
+  --w: 0;
+  position: relative;
+  margin-bottom: -0.14em;
+  padding-bottom: 0.14em;
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-image: linear-gradient(
+    90deg,
+    var(--vm-cream) 0,
+    var(--vm-cream) calc(var(--w) * 118% - 18%),
+    rgba(247, 241, 227, 0.2) calc(var(--w) * 118%),
+    rgba(247, 241, 227, 0.2) 100%
+  );
+}
+.root[data-motion="on"] .w[data-em] {
+  background-image: linear-gradient(
+    90deg,
+    var(--vm-accent) 0,
+    var(--vm-accent) calc(var(--w) * 118% - 18%),
+    rgba(247, 241, 227, 0.2) calc(var(--w) * 118%),
+    rgba(247, 241, 227, 0.2) 100%
+  );
+}
+.root[data-motion="on"] .w[data-em]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0.1em;
+  left: 0;
+  height: 0.07em;
+  border-radius: 99px;
+  background: var(--vm-accent);
+  transform: scaleX(var(--u, 0));
+  transform-origin: left;
+}
+
+.root[data-motion="on"] .top {
+  position: absolute;
+  top: 1.75rem;
+  right: var(--rz-gutter, 1.25rem);
+  left: var(--rz-gutter, 1.25rem);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  max-width: 78rem;
+  margin-inline: auto;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.track {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(247, 241, 227, 0.2);
+}
+.track i {
+  display: block;
+  height: 100%;
+  background: var(--vm-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.top b {
+  min-width: 3.4rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.root[data-motion="on"] .hint {
+  position: absolute;
+  bottom: 2rem;
+  left: var(--rz-gutter, 1.25rem);
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: #e6dcc7;
+  font-size: 0.85rem;
+  transition: opacity 0.5s var(--vm-ease);
+}
+.hint i {
+  display: block;
+  width: 1px;
+  height: 2.2rem;
+  background: currentColor;
+  transform-origin: top;
+  animation: vmHint 1.8s var(--vm-ease) infinite;
+}
+@keyframes vmHint {
+  0% { transform: scaleY(0); }
+  60% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+.root[data-motion="on"] .done {
+  position: absolute;
+  right: var(--rz-gutter, 1.25rem);
+  bottom: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.6s var(--vm-ease), transform 0.8s var(--vm-ease);
+}
+.root[data-motion="on"] .done[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+.done svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: var(--vm-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: vmBob 1.6s ease-in-out infinite;
+}
+@keyframes vmBob {
+  50% { transform: translateY(4px); }
+}
+
+/* misi bergantian */
+.root[data-motion="on"] .missions {
+  height: calc((100svh - var(--vm-top)) * (var(--vm-n, 1) * 1.1));
+  padding-block: 0;
+}
+.root[data-motion="on"] .mi {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  gap: 1.5rem;
+  padding-block: 2.25rem 2rem;
+}
+.root[data-motion="on"] .mh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.root[data-motion="on"] .mh .k {
+  margin: 0;
+}
+.root[data-motion="on"] .rail {
+  display: flex;
+  gap: 0.5rem;
+}
+.rail button {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 3.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vm-muted);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.rail b {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s;
+}
+.rail i {
+  position: relative;
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--vm-line);
+}
+.rail i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--vm-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s var(--vm-ease);
+}
+.rail button[data-on="true"] i::after {
+  transform: none;
+}
+.rail button[aria-current="true"] b {
+  color: var(--vm-ink);
+}
+.root[data-motion="on"] .stage {
+  position: relative;
+  display: block;
+  min-height: 0;
+}
+.root[data-motion="on"] .item {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.6s var(--vm-ease), transform 0.8s var(--vm-ease), visibility 0s 0.6s;
+}
+.root[data-motion="on"] .item[data-state="past"] {
+  transform: translateY(-28px);
+}
+.root[data-motion="on"] .item[data-state="on"] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+@container vm (max-width: 53.9rem) {
+  .root[data-motion="on"] .item {
+    align-content: start;
+  }
+  .root[data-motion="on"] .panel,
+  .root[data-motion="on"] .frame {
+    max-width: none;
+  }
+  .root[data-motion="on"] .mh .k {
+    display: none;
+  }
+  .root[data-motion="on"] .rail {
+    width: 100%;
+  }
+  .root[data-motion="on"] .rail li {
+    flex: 1;
+  }
+  .root[data-motion="on"] .top {
+    top: 1.25rem;
+  }
+  .q {
+    max-width: none;
+  }
+}

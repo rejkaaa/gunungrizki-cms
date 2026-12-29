@@ -47,6 +47,7 @@ async function bootstrap() {
   app.enableCors({
     origin: origins,
     credentials: true,
+    exposedHeaders: ['Accept-Ranges', 'Content-Length', 'Content-Range'],
   });
 
   await app.listen(3000, '0.0.0.0');

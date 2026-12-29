@@ -22,6 +22,7 @@ import { OfficeLocator } from "@public/components/page-layout/blocks/office-loca
 import { normalizeOfficeLocations } from "@public/components/page-layout/blocks/office-locator/office-locations";
 import { ArticleFeedCanvasPreview } from "./ArticleFeedCanvasPreview";
 import { CompanyHistoryPreview } from "./CompanyHistoryPreview";
+import { VisionMissionPreview } from "./VisionMissionPreview";
 import {
   plainText,
   type PageBlockProps,
@@ -626,6 +627,9 @@ export function EditorBlock({
         )}
         {component === "company-history" && (
           <CompanyHistoryPreview props={props} />
+        )}
+        {component === "vision-mission" && (
+          <VisionMissionPreview props={props} />
         )}
         {component === "form" && <FormPreview props={props} />}
         {component === "accordion" && (

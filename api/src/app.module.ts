@@ -15,6 +15,7 @@ import { DocumentsModule } from './modules/documents/documents.module';
 import { DocumentCategoriesModule } from './modules/document-categories/document-categories.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { SlidersModule } from './modules/slider/sliders.module';
+import { AnnouncementsModule } from './modules/announcements/announcements.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
@@ -61,6 +62,7 @@ import { validateEnv } from './common/utils/validate-env';
     DocumentCategoriesModule,
     CategoriesModule,
     SlidersModule,
+    AnnouncementsModule,
     AuditModule,
     UsersModule,
     DashboardModule,
