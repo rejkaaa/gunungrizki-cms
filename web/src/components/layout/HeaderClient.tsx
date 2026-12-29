@@ -131,6 +131,8 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  /* Grup panel seluler yang sedang disembunyikan (indeks item). Semua terbuka secara awal. */
+  const [hiddenGroups, setHiddenGroups] = useState<ReadonlySet<number>>(() => new Set());
 
   const headerRef = useRef<HTMLElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
@@ -262,6 +264,14 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
   }, [mobileOpen]);
 
   useEffect(() => clearCloseTimer, [clearCloseTimer]);
+
+  const toggleGroup = (i: number) =>
+    setHiddenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
 
   const toggleMobile = () => {
     closeMenus();
@@ -426,21 +436,38 @@ export default function HeaderClient({ items, logoWhite, logoColor }: Props) {
             const style = { "--i": i } as CSSProperties;
 
             if (links.length) {
+              const hidden = hiddenGroups.has(i);
+              const listId = `${uid}-g${i}`;
               return (
-                <section key={`${item.label}-${i}`} className={styles.group} style={style}>
-                  <p className={cx(styles.groupLabel, active && styles.groupActive)}>{item.label}</p>
-                  <ul className={styles.groupList}>
-                    {links.map((l) => (
-                      <li key={`${l.href}-${l.label}`}>
-                        <NavAnchor
-                          link={l}
-                          active={isLinkActive(pathname, l)}
-                          className={styles.panelLink}
-                          onNavigate={closeAll}
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                <section
+                  key={`${item.label}-${i}`}
+                  className={cx(styles.group, hidden && styles.groupHidden)}
+                  style={style}
+                >
+                  <button
+                    type="button"
+                    className={cx(styles.groupToggle, active && styles.groupActive)}
+                    aria-expanded={!hidden}
+                    aria-controls={listId}
+                    onClick={() => toggleGroup(i)}
+                  >
+                    <span className={styles.groupLabel}>{item.label}</span>
+                    <ChevronIcon />
+                  </button>
+                  <div id={listId} className={styles.groupBody}>
+                    <ul className={styles.groupList}>
+                      {links.map((l) => (
+                        <li key={`${l.href}-${l.label}`}>
+                          <NavAnchor
+                            link={l}
+                            active={isLinkActive(pathname, l)}
+                            className={styles.panelLink}
+                            onNavigate={closeAll}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </section>
               );
             }

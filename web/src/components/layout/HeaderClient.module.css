@@ -330,11 +330,13 @@
 /* ---- Panel seluler ----------------------------------------------------- */
 .panel {
   position: fixed;
-  inset: 0;
+  /* Panel dimulai tepat di bawah bar logo, sehingga isi yang digulir terpotong
+     di tepi atas panel dan tidak pernah tembus ke belakang logo. */
+  inset: calc(var(--hdr-h, 4rem) + env(safe-area-inset-top, 0px)) 0 0 0;
   z-index: -1; /* di bawah bar header, di dalam stacking context header */
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(var(--hdr-h, 4rem) + env(safe-area-inset-top, 0px) + 1rem)
+  padding: 1rem
     max(var(--h-gutter), env(safe-area-inset-right, 0px))
     calc(2rem + env(safe-area-inset-bottom, 0px))
     max(var(--h-gutter), env(safe-area-inset-left, 0px));
@@ -374,18 +376,32 @@
   }
 }
 
+.groupToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--h-ink2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.groupToggle:hover,
+.groupActive {
+  color: var(--h-ink);
+}
 .groupLabel {
-  margin: 0 0 0.35rem;
   font-size: 0.8rem;
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--h-ink2);
 }
-.groupActive {
-  color: var(--h-ink);
-}
-.groupActive::before {
+.groupActive .groupLabel::before {
   content: "";
   display: inline-block;
   width: 6px;
@@ -394,6 +410,30 @@
   border-radius: 50%;
   background: var(--h-accent);
   vertical-align: middle;
+}
+.groupToggle .chevron {
+  flex: none;
+  transition: transform 0.4s var(--h-ease);
+}
+.groupHidden .groupToggle .chevron {
+  transform: rotate(-90deg);
+}
+/* Lipat/buka: tinggi dianimasikan lewat grid, tanpa JavaScript pengukur. */
+.groupBody {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: 0.35rem;
+  transition: grid-template-rows 0.4s var(--h-ease), margin-top 0.4s var(--h-ease);
+}
+.groupBody > .groupList {
+  min-height: 0;
+  overflow: hidden;
+}
+.groupHidden .groupBody {
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.4s var(--h-ease), margin-top 0.4s var(--h-ease), visibility 0s 0.4s;
 }
 .groupList {
   list-style: none;
